@@ -1,8 +1,10 @@
 extends Node2D
 
-const WORLD_WIDTH := 5120.0
+const WORLD_WIDTH := 7680.0
 const WORLD_HEIGHT := 1440.0
 const COMMAND_X := 3840.0
+const STATION_X := 4332.0
+const HOLDING_X := 5600.0
 
 @onready var geometry: Node2D = $Geometry
 
@@ -47,10 +49,10 @@ func _build_complex() -> void:
 	# Command decks are bolted to columns, then to the blast wall.
 	_add_deck(Rect2(3880, 1180, 180, 26))
 	_add_deck(Rect2(4060, 1080, 228, 26))
-	_add_solid(Rect2(4288, 40, 44, 1040), "res://assets/tile_metal_wall.png")
-	_add_deck(Rect2(4480, 1180, 220, 26))
-	_add_deck(Rect2(4740, 1080, 200, 26))
-	_add_deck(Rect2(4960, 1180, 120, 26))
+	# The blast wall stays shut at the floor. A service passage crosses it higher up.
+	_add_solid(Rect2(4288, 40, 44, 616), "res://assets/tile_metal_wall.png")
+	_add_solid(Rect2(4288, 784, 44, 296), "res://assets/tile_metal_wall.png")
+	_add_station()
 
 
 func _add_backgrounds() -> void:
@@ -76,6 +78,10 @@ func _add_arch(x: float, title: String, metal: bool) -> void:
 	left_post.z_index = 3
 	right_post.z_index = 3
 	beam.z_index = 3
+	# The arch is a doorway. Posts and beam stay visible, and the hero walks and shoots through.
+	left_post.collision_layer = 0
+	right_post.collision_layer = 0
+	beam.collision_layer = 0
 	var cap_path := "res://assets/ledge_metal.png" if metal else "res://assets/ledge_rock.png"
 	var cap := _make_stretch_sprite(cap_path, Vector2(210.0, _shelf_height(cap_path, 210.0)))
 	cap.position = Vector2(-10.0, -6.0)
@@ -145,6 +151,11 @@ func _add_clues() -> void:
 	_add_clue(Vector2(4180, 1120), "Crew is held past this door")
 	_add_clue(Vector2(2920, 1076), "High road. Scout drone, any gun.")
 	_add_clue(Vector2(3000, 1204), "Sentry gun. Any weapon brings it down.")
+	_add_clue(Vector2(4380, 1120), "Station hall. Crew held deeper.")
+	_add_clue(Vector2(4860, 820), "Stores above. Service passage left.")
+	_add_clue(Vector2(5160, 900), "Stores. Medkit and scatter ammo.")
+	_add_clue(Vector2(3180, 700), "Drop to the Deep Tunnels.")
+	_add_clue(Vector2(5720, 1120), "Holding. The crew is here.")
 
 
 func _add_clue(at: Vector2, text: String) -> void:
@@ -155,6 +166,43 @@ func _add_clue(at: Vector2, text: String) -> void:
 	label.add_theme_font_size_override("font_size", 13)
 	label.add_theme_color_override("font_color", Color(0.96, 0.9, 0.62))
 	geometry.add_child(label)
+
+
+func _add_station() -> void:
+	_add_arch(4380, "Station Hall", true)
+	_add_arch(5680, "Holding", true)
+	_add_cover(Rect2(5000, 1228, 78, 52))
+	_add_cover(Rect2(5900, 1228, 78, 52))
+
+	# Climb from the station hall to the stores and the service passage.
+	# Keep the climb clear of the Station Hall arch beam.
+	_add_deck(Rect2(4640, 1180, 180, 26))
+	_add_deck(Rect2(4840, 1080, 180, 26))
+	_add_deck(Rect2(4640, 980, 180, 26))
+	_add_deck(Rect2(4840, 880, 200, 26))
+	_add_deck(Rect2(5060, 980, 160, 26))
+
+	# Stores sit off the climb, with a floor, a back wall, and a low roof.
+	_add_deck(Rect2(5140, 980, 400, 28))
+	_add_solid(Rect2(5520, 820, 28, 160), "res://assets/tile_metal_wall.png")
+	_add_solid(Rect2(5140, 800, 408, 24), "res://assets/tile_metal_wall.png")
+	var stores := Label.new()
+	stores.text = "STORES"
+	stores.position = Vector2(5280, 930)
+	stores.z_index = 8
+	stores.add_theme_font_size_override("font_size", 14)
+	stores.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
+	geometry.add_child(stores)
+
+	# High passage back to the tunnels. The left end drops. The right end meets the climb.
+	_add_solid(Rect2(2980, 760, 2140, 24), "res://assets/tile_metal_platform.png", true, Vector2.ZERO, true, Color(0.72, 0.74, 0.78))
+	_add_solid(Rect2(2980, 632, 2140, 24), "res://assets/tile_metal_wall.png", false, Vector2.ZERO, true, Color(0.42, 0.44, 0.48))
+	_add_platform(Rect2(5000, 760, 160, 24), true)
+
+	# Holding room decks, then the walk-out floor.
+	_add_deck(Rect2(6040, 1180, 200, 26))
+	_add_deck(Rect2(6280, 1080, 200, 26))
+	_add_deck(Rect2(7000, 1180, 180, 26))
 
 
 func _add_deck(rect: Rect2) -> void:

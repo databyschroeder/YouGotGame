@@ -44,8 +44,8 @@ func _process(delta: float) -> void:
 	if player == null:
 		return
 
-	# They wait in the open past the blast door, then walk out behind the player.
-	if door_open and player.global_position.x > 4640.0 and not player.dead:
+	# They wait in the holding room, then walk out behind the player.
+	if door_open and player.global_position.x > 5960.0 and not player.dead:
 		following = true
 
 	var moving := false

@@ -4,7 +4,9 @@ const PLACES := [
 	{"name": "Cave Mouth", "x1": 1280.0, "arrival": ""},
 	{"name": "Waterfall Cavern", "x1": 2560.0, "arrival": "The cave mouth opens into the Waterfall Cavern."},
 	{"name": "Deep Tunnels", "x1": 3840.0, "arrival": "The falls close behind you. These are the Deep Tunnels."},
-	{"name": "Command Complex", "x1": 5120.0, "arrival": "Cut rock gives way to steel. This is the Command Complex."},
+	{"name": "Command Complex", "x1": 4332.0, "arrival": "Cut rock gives way to steel. This is the Command Complex."},
+	{"name": "Station Hall", "x1": 5600.0, "arrival": "The blast door opens into the station hall. The crew is held deeper in."},
+	{"name": "Holding", "x1": 7680.0, "arrival": "This is the holding room. The station crew is here."},
 ]
 
 const MISSION := [
@@ -12,7 +14,8 @@ const MISSION := [
 	"Beacon found. The crew was taken deeper. Climb the falls and take the SMG.",
 	"SMG recovered. The high rock runs on above the path. The blast door needs the Scatter Gun.",
 	"Scatter Gun ready. Break the blast door. The same gun opens the locked medkit at the cave mouth.",
-	"Door is down. The crew is ahead. Walk them out to the green exit.",
+	"Door is down. The crew is held deeper in the station. Stores are above. A service passage runs back to the tunnels.",
+	"The crew is with you. Walk them out to the green exit.",
 	"The crew is clear of the mountain.",
 ]
 
@@ -30,6 +33,7 @@ const MISSION := [
 
 var remaining := 0
 var door_open := false
+var crew_found := false
 var won := false
 var mission_step := -1
 var beacon_time := 0.0
@@ -58,6 +62,7 @@ func _process(delta: float) -> void:
 	hint_label.text = Controls.hint_text()
 	_update_place()
 	_pulse_beacon(delta)
+	_watch_crew()
 	if player.dead:
 		return
 	if arrival_timer > 0.0:
@@ -109,6 +114,9 @@ func _on_exit_entered(body: Node) -> void:
 	if not door_open:
 		message_label.text = "The crew is behind the blast door. The Scatter Gun breaks it."
 		return
+	if not crew_found:
+		message_label.text = "The crew is still held deeper in the station."
+		return
 	won = true
 	status_label.text = "Crew extracted."
 	_refresh_mission()
@@ -125,6 +133,8 @@ func _refresh_mission() -> void:
 
 func _mission_step() -> int:
 	if won:
+		return 6
+	if crew_found:
 		return 5
 	if door_open:
 		return 4
@@ -138,23 +148,77 @@ func _mission_step() -> int:
 
 
 func _update_place() -> void:
-	var index := _place_index(player.global_position.x)
-	location_label.text = PLACES[index]["name"]
+	var place := _place_name(player.global_position)
+	location_label.text = place
+	var index := _place_index(place)
 	if index == place_index:
 		return
 	place_index = index
-	var arrival: String = PLACES[index]["arrival"]
+	var arrival := _arrival_for(place)
 	if arrival == "" or player.dead:
 		return
 	message_label.text = arrival
 	arrival_timer = 4.0
 
 
-func _place_index(x: float) -> int:
-	for index in PLACES.size():
-		if x < PLACES[index]["x1"]:
-			return index
-	return PLACES.size() - 1
+func _place_name(pos: Vector2) -> String:
+	if pos.y < 860.0 and pos.x >= 2960.0 and pos.x <= 5160.0:
+		return "Service Passage"
+	if pos.y < 1020.0 and pos.x >= 5080.0 and pos.x <= 5600.0:
+		return "Stores"
+	for place in PLACES:
+		if pos.x < place["x1"]:
+			return place["name"]
+	return PLACES[PLACES.size() - 1]["name"]
+
+
+func _place_index(place: String) -> int:
+	match place:
+		"Cave Mouth":
+			return 0
+		"Waterfall Cavern":
+			return 1
+		"Deep Tunnels":
+			return 2
+		"Command Complex":
+			return 3
+		"Station Hall":
+			return 4
+		"Stores":
+			return 5
+		"Service Passage":
+			return 6
+		"Holding":
+			return 7
+	return 0
+
+
+func _arrival_for(place: String) -> String:
+	match place:
+		"Waterfall Cavern":
+			return "The cave mouth opens into the Waterfall Cavern."
+		"Deep Tunnels":
+			return "The falls close behind you. These are the Deep Tunnels."
+		"Command Complex":
+			return "Cut rock gives way to steel. This is the Command Complex."
+		"Station Hall":
+			return "The blast door opens into the station hall. The crew is held deeper in."
+		"Stores":
+			return "These are the station stores. A medkit and scatter ammo are here."
+		"Service Passage":
+			return "This service passage runs back to the Deep Tunnels."
+		"Holding":
+			return "This is the holding room. The station crew is here."
+	return ""
+
+
+func _watch_crew() -> void:
+	if crew_found or not door_open or player.dead:
+		return
+	if player.global_position.x > 5960.0:
+		crew_found = true
+		mission_step = -1
+		_refresh_mission()
 
 
 func _refresh_status() -> void:

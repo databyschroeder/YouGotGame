@@ -1,6 +1,6 @@
 extends Area2D
 
-@export var amount := 3
+@export var amount := 4
 
 
 func _ready() -> void:

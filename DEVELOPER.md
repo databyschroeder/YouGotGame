@@ -2,11 +2,11 @@
 
 This is the living guide for building You Got Game. `README.md` is for someone playing the game. This file is for changing it.
 
-Update this guide in the same change as the code. If a change moves a pickup, adds a room, changes a control, or replaces a system, edit the matching section below and add a line to the log at the bottom.
+Update this guide in the same change as the code. If a change moves a pickup, adds a room, changes a control, or replaces a system, edit the matching section below, check or leave the matching box in the build checklist, and add a line to the log at the bottom.
 
 ## What this is right now
 
-A Godot 4.8 side-scroller. The camera stays locked to the side. One continuous mountain, 5120 by 1440 pixels, runs from the cave mouth to extraction. The on-screen job is a rescue: reach the crew beacon, take the SMG, take the Scatter Gun, break the blast door, and walk the station crew out.
+A Godot 4.8 side-scroller. The camera stays locked to the side. One continuous mountain, 7680 by 1440 pixels, runs from the cave mouth to extraction. The on-screen job is a rescue: reach the crew beacon, take the SMG, take the Scatter Gun, break the blast door, find the crew in the holding room, and walk them out.
 
 There are no phase walls. Location names change as the player walks. The only hard lock is the command blast door, and only the Scatter Gun breaks it.
 
@@ -30,6 +30,8 @@ $godot = "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64_console
 & $godot --headless --path . -s res://tools/smg_climb_test.gd
 & $godot --headless --path . -s res://tools/cover_test.gd
 & $godot --headless --path . -s res://tools/climb_test.gd
+& $godot --headless --path . -s res://tools/station_test.gd
+& $godot --headless --path . -s res://tools/station_route_test.gd
 ```
 
 Each test prints a `*_PASS` line and exits 0. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
@@ -42,6 +44,7 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | `scenes/main.tscn` | The run: player, pickups, enemies, beacon, blast door, extract zone, HUD |
 | `scenes/level.tscn` | Empty level node. Geometry is built in code |
 | `scripts/main.gd` | Mission text, location name, win and death |
+| `scripts/station_map.gd` | Map of rooms already walked |
 | `scripts/level.gd` | Backgrounds, floor, rock rises, command decks |
 | `scripts/player.gd` | Move, jump, dash, aim, shoot, ledge grab, jumping soldiers |
 | `scripts/controls.gd` | Keyboard, mouse, and controller. Autoload `Controls` |
@@ -71,10 +74,11 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | 1 | Player x is past 1180 and y is below 1100 | Climb the falls and take the SMG |
 | 2 | SMG unlocked | Cross the tunnels and find the Scatter Gun |
 | 3 | Scatter Gun unlocked | Break the blast door, and the locked medkit opens with the same gun |
-| 4 | Door opened | Walk the crew out |
-| 5 | Player enters the extract zone after the door is open | Crew is clear |
+| 4 | Door opened | Crew is held deeper. Stores are above. A service passage runs back to the tunnels |
+| 5 | Player reaches the holding room | Walk the crew out |
+| 6 | Player enters the extract zone with the crew found | Crew is clear |
 
-The beacon itself is the `Beacon` node in `scenes/main.tscn`, labeled `CREW BEACON`, sitting on the ground before the waterfall climb. That label draws above the soldiers so the words stay readable. The cave-mouth seal is labeled `LOCKED MEDKIT`. Three painted crew members stand past the blast door, labeled `STATION CREW`, using `assets/crew_0.png` through `crew_2.png` and a walk frame for each. They face the door until the player reaches them, then they walk out behind the player. The extract zone is `ExitZone` at the far right of the command complex, labeled `WALK THEM OUT`. `tools/prepare_crew.py` keys those crew paintings.
+The beacon itself is the `Beacon` node in `scenes/main.tscn`, labeled `CREW BEACON`, sitting on the ground before the waterfall climb. That label draws above the soldiers so the words stay readable. The cave-mouth seal is labeled `LOCKED MEDKIT`. Three painted crew members stand in the holding room, labeled `STATION CREW`, using `assets/crew_0.png` through `crew_2.png` and a walk frame for each. They face the door until the player reaches the holding room, then they walk out behind the player. The extract zone is `ExitZone` past the holding room, labeled `WALK THEM OUT`. The exit stays shut until the crew has been found. `tools/prepare_crew.py` keys those crew paintings. The map in the top-right marks rooms already walked.
 
 To change the story, edit `MISSION` and `_mission_step()` together, then update the "How to play" section of `README.md`.
 
@@ -89,7 +93,11 @@ Places, from `PLACES` in `scripts/main.gd`:
 | 0 to 1280 | Cave Mouth |
 | 1280 to 2560 | Waterfall Cavern. Arrival line plays once |
 | 2560 to 3840 | Deep Tunnels. Arrival line plays once |
-| 3840 to 5120 | Command Complex. Arrival line plays once |
+| 3840 to 4332 | Command Complex. Arrival line plays once |
+| 4332 to 5600 | Station Hall. Arrival line plays once |
+| 5600 to 7680 | Holding. Arrival line plays once |
+| Above the station, y below 1020, x 5080 to 5600 | Stores |
+| High passage, y below 860, x 2960 to 5160 | Service Passage |
 
 The cave wall is one repeating rock face, `assets/tile_rock_wall.png`, until the command arch. Steel plating starts there, at the gateway, so the mountain does not fade between photographs. Floors show a thin ground lip. Shelves, balconies, and catwalks use `assets/ledge_rock.png` and `assets/ledge_metal.png` at their real proportions, with the underside visible. A high road runs through the deep tunnels. Signs name the SMG cache, the high-road drone, the sentry, and the Scatter Gun door.
 
@@ -115,7 +123,7 @@ Rock in the cave is built with `_add_outcrop()` in `scripts/level.gd`. An outcro
 | `(2780, 1180, 260, 100)` | First tunnel rise |
 | `(3340, 1170, 280, 110)` | Second tunnel rise |
 
-Command decks are one-way platforms on metal columns, built with `_add_deck()`. The blast wall is a solid at x = 4288 from y = 40 down to the door. The door scene sits at `(4288, 1080)`.
+Command decks are one-way platforms on metal columns, built with `_add_deck()`. The blast wall is at x = 4288. It stays shut at the floor, and a gap lets the service passage cross higher up. The door scene sits at `(4288, 1080)`. Past the door, station decks climb to the stores and the passage. The passage floor is one-way, so the climb can jump up through it. The left end drops into the Deep Tunnels.
 
 Important scene positions in `scenes/main.tscn`:
 
@@ -123,18 +131,21 @@ Important scene positions in `scenes/main.tscn`:
 | --- | --- | --- |
 | Player | `(280, 1240)` | Cave mouth spawn, to the right of the sealed cache |
 | CacheSeal | `(160, 1080)` | Rock seal, 200 pixels tall, four scatter hits |
-| Medkit | `(96, 1236)` | Heals 3, only if the player is hurt |
+| Medkit | `(96, 1236)` | Restores full health, only if the player is hurt |
 | Beacon | `(1220, 1248)` | Distress marker |
 | SMG | `(1720, 1048)` | On the cache rock |
 | Scatter | `(4160, 1048)` | On the command deck |
 | Door | `(4288, 1080)` | Six scatter hits |
-| ExitZone | `(5000, 1210)` | Crew extraction |
+| StoresMedkit | `(5260, 944)` | Medkit in the stores |
+| ScatterAmmo | `(5400, 944)` | Scatter ammo in the stores |
+| Crew | `(6120, 1240)` and the next two | Holding room |
+| ExitZone | `(7400, 1210)` | Crew extraction, after the crew is found |
 
 If you move a rock, move the pickup or enemy that stands on it. A standing body belongs at `top - 40`.
 
 ## Player, combat, and collision
 
-Jump velocity is -740 and gravity is 1800, so a full jump clears about 150 pixels. That is enough for the 100-pixel rock steps and for hopping a soldier. Soldiers are solid. While the player's feet are above an enemy's head, or while dashing, the player ignores that enemy and passes over.
+Jump velocity is -800 and gravity is 1800, so a full jump clears about 178 pixels. That is enough for the 100-pixel rock steps and for hopping a soldier. Soldiers are solid. While the player's feet are above an enemy's head, or while dashing, the player ignores that enemy and passes over.
 
 Ledge grab happens on the way down, within 24 pixels of either end of a node in the `ledge` group. Jump or up climbs. Down or away drops. Outcrops and command decks both register a ledge rect.
 
@@ -153,7 +164,7 @@ Shield troops ignore shots that come from the direction they are facing. Rifleme
 
 Facing follows walking. The mouse turns him after it moves, and while he stands still the gun stays on that aim. Walking without a recent mouse move returns facing to the walk, so a parked cursor does not leave him facing left. Shooting also aims at the mouse. S or Down crouches on the ground and drops from a ledge while hanging. Crouch lowers the body to 48 pixels and the gun. Low cover is 52 pixels tall, in the `cover` group, and draws in front of the player. Sight rays aim at `player.sight_point()`, the head when standing and the crouched head when down, so low rock hides a crouch and not a stand. Tall outcrops hide either. `tools/cover_test.gd` checks both.
 
-The player starts with 10 health. Enemy shots deal 1, and a hit grants 0.85 seconds of invulnerability. A medkit restores 3. Weapon numbers live in `scripts/weapons.gd`. The pistol has infinite ammo. The SMG and Scatter Gun get their ammo when picked up. Held-weapon art and grip points live in `scripts/gun_visual.gd`. The painted pistol is removed from the hero walk frames, including the short barrel and trigger that still showed past the fingers. At the hero's 100-pixel height that leftover read as a stick. The held pistol, SMG, and Scatter Gun are drawn over the hands at a size that still reads as a gun. The grip stays in those hands, and the barrel turns with the aim, including up toward a drone. While the hero is standing still, the gun stays on the mouse after the mouse has moved. Walking without a recent mouse move returns facing to the walk. The shot leaves the barrel. The body leans a little toward the aim. `hero_visual.gd` and `enemy_visual.gd` play four walk frames in step order: a stride, the rear boot lifted low, both boots down, and the front boot reaching forward. The rear boot stays near the ground. Step rate follows distance traveled, about 52 pixels a step for the hero and 40 for a soldier. Standing shows the feet-together frame and a small breath. A shot kicks the body and the gun back. A shadow sits under the feet. Drones and turrets stay whole sprites.
+The player starts with 20 health. Enemy shots deal 1, and a hit grants 0.85 seconds of invulnerability. A medkit restores full health. Walk-through arches keep their posts and beam as pictures, and those pieces do not block walking, jumping, or shots. Drone hit boxes cover the drone sprite, and the tunnel drone sits clear of the high-road platform so a shot from the floor can reach it. Weapon numbers live in `scripts/weapons.gd`. The pistol has infinite ammo. The SMG and Scatter Gun get their ammo when picked up. Held-weapon art and grip points live in `scripts/gun_visual.gd`. The painted pistol is removed from the hero walk frames, including the short barrel and trigger that still showed past the fingers. At the hero's 100-pixel height that leftover read as a stick. The held pistol, SMG, and Scatter Gun are drawn over the hands at a size that still reads as a gun. The grip stays in those hands, and the barrel turns with the aim, including up toward a drone. While the hero is standing still, the gun stays on the mouse after the mouse has moved. Walking without a recent mouse move returns facing to the walk. The shot leaves the barrel. The body leans a little toward the aim. `hero_visual.gd` and `enemy_visual.gd` play four walk frames in step order: a stride, the rear boot lifted low, both boots down, and the front boot reaching forward. The rear boot stays near the ground. Step rate follows distance traveled, about 52 pixels a step for the hero and 40 for a soldier. Standing shows the feet-together frame and a small breath. A shot kicks the body and the gun back. A shadow sits under the feet. Drones and turrets stay whole sprites.
 
 ## Art
 
@@ -163,27 +174,72 @@ Generated character and weapon art is chroma-keyed by `tools/prepare_art.py`. So
 
 New level art should be a mass that meets the floor or a wall. A thin rectangle floating in front of the painting is what made the old shelves look fake.
 
-## What we are building toward
+## Goal
 
-The mountain should keep feeling like one place a person can stay in for a long time. The next growth, after this rescue slice, is:
+You Got Game is a side-scrolling rescue inside one mountain. The player goes in after a distress call, learns the place by walking it, finds the gun each lock asks for, and brings the station crew out. The camera stays on the side. One mission line stays on screen. The mountain should feel like one real place a person can stay in. A full rescue should last for hours because the rooms connect, lock, and reopen.
 
-- More rooms behind the blast door, and another return passage besides the cave-mouth medkit and the waterfall balcony. The mountain is still one screen-width per place. Hours of play means more of these connected places, not a longer straight hall.
-- Side rooms with ammo and a shortcut. The cave-mouth medkit is the first of these.
-- A map of the rooms you have opened.
-- Ground and shelves shaped to the rock already painted in the backgrounds, so the collision and the picture are the same shape.
+The game is tested on this computer first. Later it should be a game a person can buy and play on their own machine. Art stays original. Length comes from opening the map.
 
-Keep the side-on camera. Keep one mission line on screen. Add length by opening the map, not by stacking another sealed room on the end.
+## Build checklist
+
+Check a box only when that piece is in the running game. Take the next work from the open boxes. After a change, check what landed and leave what is still missing.
+
+### Already built
+
+- [x] Side-on camera, 1280 by 720, local play in Godot
+- [x] Keyboard, mouse, and controller
+- [x] Move, jump, dash, crouch, ledge grab, and climb
+- [x] Facing follows walking. The mouse aims. The held gun stays in the hands and turns with the aim, including up toward a drone
+- [x] Pistol, SMG, and Scatter Gun, plus an SMG ammo crate
+- [x] Health 20, and a medkit that restores full health
+- [x] Riflemen, shield troops, sentry guns, and scout drones
+- [x] Low rock cover. Crouch hides. Standing shoots over it
+- [x] Four named places, walk-through arches, one cave wall, then steel
+- [x] Rock rises, ledge lips, a waterfall balcony, and a tunnel high road
+- [x] Crew beacon, locked medkit, weapon signs, station crew, and the walk-out exit
+- [x] Walk cycles for the hero, riflemen, shield troops, and crew
+- [x] Mission line, location name, restart, `README.md`, and this guide
+
+### Next slice: the station past the blast door
+
+- [x] The blast door opens into station rooms. The crew is held deeper in the complex
+- [x] One side room off that path holds ammo or a medkit
+- [x] One shortcut returns to the Deep Tunnels, so the walk back is a new route
+- [x] A simple map shows the rooms already walked
+
+### A rescue that lasts for hours
+
+- [ ] More connected rooms behind the station, and another return passage besides the cave-mouth medkit and the waterfall balcony
+- [ ] Further side rooms with ammo, a medkit, or a shortcut. The cave-mouth medkit is the first of these
+- [ ] Locks that send the player back through rooms already walked, once a new gun is in hand
+- [ ] Ground and shelves shaped to the rock already painted in the backgrounds
+- [ ] The opposite boot leads the next step. The current walk repeats the same lead leg
+- [ ] Sound for shots, hits, doors, and the cave
+- [ ] A save, so a long rescue can be left and continued
+
+### Ready to sell
+
+- [ ] A packaged build a person can install and play without this project folder
+- [ ] A title screen, pause, and a clear way to start a new rescue or continue one
+- [ ] A full playthrough of the finished mountain, from the cave mouth to walking the crew out
+
+Keep the side-on camera. Keep one mission line on screen. Add length by opening the map.
 
 ## When you change the game
 
 1. Change the code or scene.
 2. Update the section of this file that describes it.
-3. If a player would notice, update `README.md` too.
-4. Run the headless tests that cover the change. `smoke_test.gd` covers movement, the beacon, the door, and the mission advancing. The climb tests teleport to the SMG rock and the Scatter Gun deck, so a moved platform can fail them even when the game still feels fine.
-5. Add a dated line to the log.
+3. Check the matching box in the build checklist only if that piece is in the running game. Leave the rest open.
+4. If a player would notice, update `README.md` too.
+5. Run the headless tests that cover the change. `smoke_test.gd` covers movement, the beacon, the door, and the mission advancing. The climb tests teleport to the SMG rock and the Scatter Gun deck, so a moved platform can fail them even when the game still feels fine.
+6. Add a dated line to the log.
 
 ## Log
 
+- 2026-12-28: The hero starts with 20 health. A medkit restores full health.
+- 2026-12-28: Arches no longer block walking, jumping, or shots. The hero jumps higher, starts with 16 health, and a medkit heals 4. Drone shots connect, including the station drone past the blast door.
+- 2026-12-28: Opened the station past the blast door. The crew is held in the holding room, the stores hold a medkit and scatter ammo, a service passage drops back into the Deep Tunnels, and the map marks rooms already walked.
+- 2026-12-28: Wrote the game goal and a build checklist. Checked boxes are in the running game. Open boxes are the next work, starting with the station past the blast door.
 - 2026-12-28: The thin aim line past the held gun is gone. That line was the stick still showing in the hands. The gun still turns with the aim, including up toward a drone.
 - 2026-12-28: The leftover painted barrel and trigger are gone from the hero walk frames. The held gun turns with the aim, so it lifts toward a drone, and the grip stays in the hands.
 - 2026-12-28: The painted pistol is removed from the hero walk frames. At game height it showed as a stick beside the held gun. The held pistol stays drawn over the hands.

@@ -10,9 +10,10 @@ The Iron Guard has taken a civilian station inside the mountain. You start at th
 2. Climb the rock above the falls and take the SMG.
 3. Cross the Deep Tunnels into the Command Complex.
 4. Take the Scatter Gun and shoot the blast door until it breaks. Nothing else opens that door. The same gun opens the locked medkit on the left of the cave mouth.
-5. The station crew is waiting past the blast door. They are the people under the STATION CREW sign. Walk them out to the green exit. The medkit behind the locked door is there if you are hurt. It stays put while you are at full health.
+5. The blast door opens into the station hall. Climb the decks for the stores, which hold a medkit and scatter ammo. A service passage above the hall drops back into the Deep Tunnels.
+6. The station crew is held in the holding room, under the STATION CREW sign. Walk them out to the green exit. The medkit behind the locked door restores full health if you are hurt. It stays put while you are at full health.
 
-There are no phase walls. You walk from the Cave Mouth into the Waterfall Cavern, then the Deep Tunnels, then the Command Complex. Each crossing has a stone or steel arch with the name of the next place, and the picture and the floor change as you pass through. A line on screen names the place when you arrive.
+There are no phase walls. You walk from the Cave Mouth into the Waterfall Cavern, then the Deep Tunnels, then the Command Complex, then the Station Hall and the Holding room. Each crossing has a stone or steel arch with the name of the next place, and the picture and the floor change as you pass through. A line on screen names the place when you arrive. The map in the top-right marks the rooms you have already walked.
 
 Past the SMG cache, a thick rock balcony continues above the path. An ammo crate sits at the end of it. The ground route underneath stays open.
 

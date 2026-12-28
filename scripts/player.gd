@@ -5,13 +5,13 @@ signal weapon_changed(weapon_id: String, ammo: int)
 signal died
 
 const SPEED := 290.0
-const JUMP_VELOCITY := -740.0
+const JUMP_VELOCITY := -800.0
 const COYOTE_TIME := 0.10
 const JUMP_BUFFER := 0.12
 const DASH_SPEED := 640.0
 const DASH_TIME := 0.14
 const DASH_COOLDOWN := 0.55
-const MAX_HEALTH := 10
+const MAX_HEALTH := 20
 const GRAB_COOLDOWN := 0.22
 const HANG_PULL_TIME := 0.12
 
@@ -172,10 +172,10 @@ func add_ammo(weapon_id: String, amount: int) -> bool:
 	return true
 
 
-func heal(amount: int) -> bool:
+func heal(_amount: int = 0) -> bool:
 	if dead or health >= MAX_HEALTH:
 		return false
-	health = mini(health + amount, MAX_HEALTH)
+	health = MAX_HEALTH
 	health_changed.emit(health, MAX_HEALTH)
 	return true
 

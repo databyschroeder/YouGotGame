@@ -39,7 +39,7 @@ func _ready() -> void:
 		health = 3
 		speed = 90.0
 		sight_range = 480.0
-		_resize_hitbox(Vector2(54, 22), Vector2(0, 6))
+		_resize_hitbox(Vector2(72, 36), Vector2(0, 0))
 	if kind == "turret":
 		_resize_hitbox(Vector2(50, 58), Vector2(0, 8))
 	shoot_timer = randf_range(0.3, 0.9)
