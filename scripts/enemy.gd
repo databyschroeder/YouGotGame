@@ -180,7 +180,11 @@ func _can_see(player: Node2D) -> bool:
 	if global_position.distance_to(player.global_position) > sight_range:
 		return false
 	var space := get_world_2d().direct_space_state
-	var query := PhysicsRayQueryParameters2D.create(global_position, player.global_position)
+	var target := player.global_position
+	if player.has_method("sight_point"):
+		target = player.sight_point()
+	var eye := global_position + Vector2(0, -28)
+	var query := PhysicsRayQueryParameters2D.create(eye, target)
 	query.collision_mask = 1
 	query.exclude = [self]
 	var hit := space.intersect_ray(query)

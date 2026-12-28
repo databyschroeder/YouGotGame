@@ -11,7 +11,7 @@ const JUMP_BUFFER := 0.12
 const DASH_SPEED := 640.0
 const DASH_TIME := 0.14
 const DASH_COOLDOWN := 0.55
-const MAX_HEALTH := 6
+const MAX_HEALTH := 10
 const GRAB_COOLDOWN := 0.22
 const HANG_PULL_TIME := 0.12
 
@@ -45,11 +45,17 @@ var hang_side := 1.0
 var grab_cooldown := 0.0
 var pull_timer := 0.0
 var pull_target := Vector2.ZERO
+var crouching := false
+var stand_shape_pos := Vector2.ZERO
+var mouse_aim_timer := 0.0
+var last_mouse := Vector2.INF
+var aiming := false
 
 
 func _ready() -> void:
 	add_to_group("player")
 	camera.make_current()
+	stand_shape_pos = body_shape.position
 	_emit_weapon()
 	health_changed.emit(health, MAX_HEALTH)
 
@@ -109,13 +115,17 @@ func _physics_process(delta: float) -> void:
 		coyote_timer = 0.0
 
 	var direction := Controls.move_axis()
+	var wants_crouch := is_on_floor() and _wants_drop() and not Input.is_action_just_pressed("jump")
+	_set_crouch(wants_crouch)
+	var move_speed := SPEED * (0.45 if crouching else 1.0)
 	if direction != 0.0:
-		velocity.x = direction * SPEED
-		facing = sign(direction)
+		velocity.x = direction * move_speed
+		if not aiming:
+			facing = sign(direction)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, SPEED * 1.6)
 
-	if Input.is_action_just_pressed("dash") and dash_cooldown <= 0.0:
+	if Input.is_action_just_pressed("dash") and dash_cooldown <= 0.0 and not crouching:
 		dash_timer = DASH_TIME
 		dash_cooldown = DASH_COOLDOWN
 		if direction != 0.0:
@@ -182,20 +192,63 @@ func take_weapon_hit(damage: int, _weapon_id: String = "", _from_dir: Vector2 = 
 
 func _aim_gun() -> void:
 	var stick: Vector2 = Controls.stick_aim()
+	var mouse := get_viewport().get_mouse_position()
+	if last_mouse == Vector2.INF:
+		last_mouse = mouse
+	elif mouse.distance_to(last_mouse) > 2.0:
+		mouse_aim_timer = 1.4
+		last_mouse = mouse
+	else:
+		mouse_aim_timer = max(mouse_aim_timer - get_physics_process_delta_time(), 0.0)
+
+	aiming = false
 	if stick.length() > 0.28:
 		aim_dir = stick.normalized()
-	else:
+		aiming = true
+	elif mouse_aim_timer > 0.0 or Input.is_action_pressed("shoot"):
 		var mouse_aim := get_global_mouse_position() - gun.global_position
 		if mouse_aim.length() > 0.001:
 			aim_dir = mouse_aim.normalized()
+		aiming = true
+	else:
+		aim_dir = Vector2(facing, -0.15 if crouching else 0.0).normalized()
 
-	gun.rotation = aim_dir.angle()
-	gun.scale.y = -1.0 if aim_dir.x < 0.0 else 1.0
-	if abs(aim_dir.x) > 0.15:
+	if aiming and abs(aim_dir.x) > 0.15:
 		facing = sign(aim_dir.x)
-	gun.position = Vector2(18.0 * facing, -36.0)
+	# The gun stays in the painted hands and leans with the body. The laser and the shot follow the aim.
+	gun.rotation = hero_visual.rotation
+	gun.scale = Vector2(facing, 1.0)
+	var hand := Vector2(22.0 * facing, 4.0 if crouching else -26.0)
+	if hero_visual.has_method("hand_shift"):
+		var shift: Vector2 = hero_visual.hand_shift()
+		hand += Vector2(shift.x * facing, shift.y)
+	gun.position = hand
+	hero_visual.aiming = aiming
+	hero_visual.aim_tilt = clampf(aim_dir.angle() if facing > 0.0 else PI - aim_dir.angle(), -0.55, 0.55) if aiming else 0.0
+	if gun_visual:
+		gun_visual.aim_dir = aim_dir
 	if gun_visual:
 		muzzle.position = Vector2(gun_visual.muzzle_distance, 0.0)
+
+
+func _set_crouch(want: bool) -> void:
+	if crouching == want:
+		return
+	crouching = want
+	var rect := RectangleShape2D.new()
+	if crouching:
+		rect.size = Vector2(30, 48)
+		body_shape.position = stand_shape_pos + Vector2(0, 16)
+	else:
+		rect.size = Vector2(30, 80)
+		body_shape.position = stand_shape_pos
+	body_shape.shape = rect
+
+
+func sight_point() -> Vector2:
+	if crouching:
+		return global_position + Vector2(0, 2)
+	return global_position + Vector2(0, -28)
 
 
 func _try_shoot() -> void:
@@ -224,6 +277,10 @@ func _try_shoot() -> void:
 		bullet.life = data["lifetime"]
 		bullet.bullet_color = data["color"]
 		get_tree().current_scene.add_child(bullet)
+	if hero_visual.has_method("kick"):
+		hero_visual.kick()
+	if gun_visual.has_method("kick"):
+		gun_visual.kick()
 
 
 func _cycle_weapon(step: int) -> void:
@@ -247,9 +304,11 @@ func _emit_weapon() -> void:
 
 func _update_visual_state() -> void:
 	hero_visual.facing = facing
-	hero_visual.moving = abs(velocity.x) > 20.0 and not hanging
+	hero_visual.moving = abs(velocity.x) > 20.0 and not hanging and not crouching
 	hero_visual.on_floor = is_on_floor()
 	hero_visual.hanging = hanging or pull_timer > 0.0
+	hero_visual.crouching = crouching
+	hero_visual.speed = abs(velocity.x)
 
 
 func _sync_enemy_collision() -> void:
@@ -384,6 +443,8 @@ func _wants_climb() -> bool:
 
 
 func _wants_drop() -> bool:
+	if Input.is_action_pressed("crouch"):
+		return true
 	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
 		return true
 	var pads := Input.get_connected_joypads()

@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/level.tscn" id="2_level"]
@@ -9,6 +9,7 @@
 [ext_resource type="PackedScene" path="res://scenes/rubble.tscn" id="7_rubble"]
 [ext_resource type="PackedScene" path="res://scenes/medkit.tscn" id="8_medkit"]
 [ext_resource type="PackedScene" path="res://scenes/ammo_cache.tscn" id="9_ammo"]
+[ext_resource type="PackedScene" path="res://scenes/crew.tscn" id="10_crew"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_exit"]
 size = Vector2(80, 140)
@@ -56,13 +57,14 @@ color = Color(0.95, 0.72, 0.28, 0.9)
 polygon = PackedVector2Array(-6, -48, 6, -48, 6, -8, 16, 0, -16, 0, -6, -8)
 
 [node name="BeaconLabel" type="Label" parent="Beacon"]
-offset_left = -46.0
-offset_top = -72.0
-offset_right = 46.0
-offset_bottom = -50.0
+z_index = 8
+offset_left = -78.0
+offset_top = -132.0
+offset_right = 78.0
+offset_bottom = -110.0
 theme_override_colors/font_color = Color(0.98, 0.84, 0.42, 1)
 theme_override_font_sizes/font_size = 14
-text = "DISTRESS"
+text = "CREW BEACON"
 horizontal_alignment = 1
 
 [node name="Enemies" type="Node2D" parent="."]
@@ -128,9 +130,9 @@ kind = "rifleman"
 patrol_distance = 70.0
 
 [node name="ShieldA" parent="Enemies" instance=ExtResource("4_enemy")]
-position = Vector2(4600, 1245)
+position = Vector2(4460, 1245)
 kind = "shield"
-patrol_distance = 130.0
+patrol_distance = 40.0
 
 [node name="ShieldB" parent="Enemies" instance=ExtResource("4_enemy")]
 position = Vector2(4840, 1045)
@@ -139,6 +141,31 @@ patrol_distance = 60.0
 
 [node name="Door" parent="." instance=ExtResource("6_door")]
 position = Vector2(4288, 1080)
+
+[node name="Crew" type="Node2D" parent="."]
+
+[node name="CrewA" parent="Crew" instance=ExtResource("10_crew")]
+position = Vector2(4700, 1240)
+slot = 0
+
+[node name="CrewB" parent="Crew" instance=ExtResource("10_crew")]
+position = Vector2(4770, 1240)
+slot = 1
+
+[node name="CrewC" parent="Crew" instance=ExtResource("10_crew")]
+position = Vector2(4840, 1240)
+slot = 2
+
+[node name="CrewLabel" type="Label" parent="Crew"]
+z_index = 8
+offset_left = 4640.0
+offset_top = 1128.0
+offset_right = 4920.0
+offset_bottom = 1152.0
+theme_override_colors/font_color = Color(0.95, 0.9, 0.7, 1)
+theme_override_font_sizes/font_size = 14
+text = "STATION CREW"
+horizontal_alignment = 1
 
 [node name="ExitZone" type="Area2D" parent="."]
 position = Vector2(5000, 1210)
@@ -153,13 +180,14 @@ color = Color(0.28, 0.78, 0.46, 0.55)
 polygon = PackedVector2Array(-10, -70, 10, -70, 14, 70, -14, 70)
 
 [node name="ExitLabel" type="Label" parent="ExitZone"]
-offset_left = -50.0
+z_index = 8
+offset_left = -78.0
 offset_top = -96.0
-offset_right = 50.0
+offset_right = 78.0
 offset_bottom = -72.0
 theme_override_colors/font_color = Color(0.55, 0.95, 0.7, 1)
 theme_override_font_sizes/font_size = 14
-text = "EXTRACT"
+text = "WALK THEM OUT"
 horizontal_alignment = 1
 
 [node name="HUD" type="CanvasLayer" parent="."]
@@ -225,4 +253,4 @@ offset_right = 1256.0
 offset_bottom = 712.0
 theme_override_colors/font_color = Color(0.78, 0.86, 0.90, 1)
 theme_override_font_sizes/font_size = 16
-text = "Mission: Reach the station distress beacon. The crew called from the cavern."
+text = "Mission: Reach the crew beacon. The station crew called from the cavern."

@@ -28,6 +28,11 @@ func _build_complex() -> void:
 
 	# Rock rises out of the floor. Nothing hangs in the cave.
 	_add_outcrop(Rect2(420, 1170, 380, 110))
+	# Low rock. Stand and you can shoot over it. Crouch and it hides you.
+	_add_cover(Rect2(900, 1228, 78, 52))
+	_add_cover(Rect2(1880, 1228, 78, 52))
+	_add_cover(Rect2(2680, 1228, 78, 52))
+	_add_cover(Rect2(4000, 1228, 78, 52))
 	_add_outcrop(Rect2(1340, 1180, 240, 100))
 	_add_outcrop(Rect2(1560, 1080, 420, 200))
 	# A thick balcony grown off the cache rock. The floor path stays open underneath.
@@ -65,9 +70,12 @@ func _add_arch(x: float, title: String, metal: bool) -> void:
 	var path := "res://assets/tile_metal_wall.png" if metal else "res://assets/tile_rock_wall.png"
 	var tint := Color(0.48, 0.50, 0.54) if metal else Color(0.46, 0.48, 0.44)
 	# Short posts and a beam, sitting on the floor, with room to walk under the beam.
-	_add_solid(Rect2(x, 1160, 34, 120), path, false, Vector2.ZERO, true, tint)
-	_add_solid(Rect2(x + 156, 1160, 34, 120), path, false, Vector2.ZERO, true, tint)
+	var left_post := _add_solid(Rect2(x, 1160, 34, 120), path, false, Vector2.ZERO, true, tint)
+	var right_post := _add_solid(Rect2(x + 156, 1160, 34, 120), path, false, Vector2.ZERO, true, tint)
 	var beam := _add_solid(Rect2(x, 1088, 190, 72), path, false, Vector2.ZERO, true, tint)
+	left_post.z_index = 3
+	right_post.z_index = 3
+	beam.z_index = 3
 	var cap_path := "res://assets/ledge_metal.png" if metal else "res://assets/ledge_rock.png"
 	var cap := _make_stretch_sprite(cap_path, Vector2(210.0, _shelf_height(cap_path, 210.0)))
 	cap.position = Vector2(-10.0, -6.0)
@@ -83,6 +91,7 @@ func _add_arch(x: float, title: String, metal: bool) -> void:
 
 func _add_balcony(rect: Rect2) -> void:
 	var body := _add_ledge_body(rect, false, false)
+	body.z_index = 3
 	body.add_to_group("ledge")
 	body.set_meta("ledge_rect", Rect2(rect.position, Vector2(rect.size.x, 26.0)))
 	body.set_meta("metal", false)
@@ -90,9 +99,21 @@ func _add_balcony(rect: Rect2) -> void:
 
 func _add_outcrop(rect: Rect2) -> void:
 	var body := _add_ledge_body(rect, false, false)
+	body.z_index = 3
 	body.add_to_group("ledge")
 	body.set_meta("ledge_rect", Rect2(rect.position, Vector2(rect.size.x, 26.0)))
 	body.set_meta("metal", false)
+
+
+func _add_cover(rect: Rect2) -> void:
+	var body := _add_solid(rect, "res://assets/ledge_rock.png", false, Vector2.ZERO, false)
+	body.z_index = 3
+	body.add_to_group("cover")
+	var rock := _make_rock_support("res://assets/ledge_rock.png", rect.size)
+	body.add_child(rock)
+	var lip_h := minf(_shelf_height("res://assets/ledge_rock.png", rect.size.x), rect.size.y)
+	var lip := _make_stretch_sprite("res://assets/ledge_rock.png", Vector2(rect.size.x, lip_h))
+	body.add_child(lip)
 
 
 func _add_ledge_body(rect: Rect2, metal: bool, one_way: bool) -> StaticBody2D:
@@ -116,9 +137,12 @@ func _add_floor(rect: Rect2, metal: bool) -> void:
 
 
 func _add_clues() -> void:
-	_add_clue(Vector2(860, 1120), "SMG cache is up the falls")
+	_add_clue(Vector2(70, 1120), "Locked medkit. Scatter Gun opens it.")
+	_add_clue(Vector2(860, 1120), "SMG is up the falls")
+	_add_clue(Vector2(1120, 1068), "Crew beacon. They called from here.")
 	_add_clue(Vector2(1680, 1008), "SMG")
 	_add_clue(Vector2(3920, 1120), "Scatter Gun breaks the blast door")
+	_add_clue(Vector2(4180, 1120), "Crew is held past this door")
 	_add_clue(Vector2(2920, 1076), "High road. Scout drone, any gun.")
 	_add_clue(Vector2(3000, 1204), "Sentry gun. Any weapon brings it down.")
 

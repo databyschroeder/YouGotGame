@@ -69,7 +69,7 @@ func _run() -> void:
 		return
 
 	if main.get_node_or_null("Beacon") == null:
-		_fail("Distress beacon is missing")
+		_fail("Crew beacon is missing")
 		return
 
 	if main.get_node_or_null("PhaseGates") != null:

@@ -6,19 +6,19 @@ A side-scrolling rescue. The camera stays locked to the side, so the mountain do
 
 The Iron Guard has taken a civilian station inside the mountain. You start at the cave mouth with a pistol. The line at the bottom of the screen is the job, and it changes as you move through the mountain.
 
-1. Reach the distress beacon in the Waterfall Cavern.
-2. Climb the rock above the falls and take the SMG cache.
+1. Reach the crew beacon in the Waterfall Cavern. That marker is the distress call from the station crew.
+2. Climb the rock above the falls and take the SMG.
 3. Cross the Deep Tunnels into the Command Complex.
-4. Take the Scatter Gun and shoot the blast door until it breaks. Nothing else opens that door. The same gun opens the sealed cache on the left of the cave mouth.
-5. Walk to the green EXTRACT beacon and get the crew out. The medkit behind the cache is there if you are hurt. It stays put while you are at full health.
+4. Take the Scatter Gun and shoot the blast door until it breaks. Nothing else opens that door. The same gun opens the locked medkit on the left of the cave mouth.
+5. The station crew is waiting past the blast door. They are the people under the STATION CREW sign. Walk them out to the green exit. The medkit behind the locked door is there if you are hurt. It stays put while you are at full health.
 
 There are no phase walls. You walk from the Cave Mouth into the Waterfall Cavern, then the Deep Tunnels, then the Command Complex. Each crossing has a stone or steel arch with the name of the next place, and the picture and the floor change as you pass through. A line on screen names the place when you arrive.
 
 Past the SMG cache, a thick rock balcony continues above the path. An ammo crate sits at the end of it. The ground route underneath stays open.
 
-Painted signs tell you which gun a lock wants. The falls are marked for the SMG. The blast door is marked for the Scatter Gun.
+Painted signs tell you which gun a lock wants. The falls are marked for the SMG. The blast door is marked for the Scatter Gun. The cave-mouth seal is a locked medkit, and the marker by the falls is the crew beacon.
 
-Riflemen, shield troops, sentry guns, and scout drones are all targets you can bring down. A shield in front of you soaks shots, but it still breaks if you keep firing. Getting beside it, or using the Scatter Gun, is faster. Sentries and drones fall to any gun. Soldiers on the path can be jumped.
+Riflemen, shield troops, sentry guns, and scout drones are all targets you can bring down. A shield in front of you soaks shots, but it still breaks if you keep firing. Getting beside it, or using the Scatter Gun, is faster. Sentries and drones fall to any gun. The hero and the soldiers take steps when they walk: the rear boot lifts, the feet pass, and the front boot reaches forward. The gun stays in the hero's hands and leans with him. The laser shows where the shot will go. A shot kicks him back. Soldiers on the path can be jumped. Low rocks are cover: crouch behind one and the soldiers lose sight of you. Stand up and you can shoot over it. Tall rock hides you even while standing.
 
 If you die, press restart and the rescue begins again at the cave mouth.
 
@@ -36,7 +36,9 @@ Keyboard and mouse:
 | Switch weapon | Q / E or mouse wheel |
 | Grab a ledge | Jump into the end of a rock shelf as you fall |
 | Climb up | Space or W while hanging |
-| Drop from a ledge | S or Down |
+| Crouch | S or Down, while standing on the ground |
+| Hide | Crouch behind a low rock. Standing, you can shoot over it |
+| Drop from a ledge | S or Down, while hanging |
 | Restart | R |
 
 Controller:
@@ -49,7 +51,8 @@ Controller:
 | Aim | Right stick |
 | Shoot | Right trigger |
 | Switch weapon | LB / RB |
-| Drop from a ledge | Left stick down |
+| Crouch | Left stick down, while standing on the ground |
+| Drop from a ledge | Left stick down, while hanging |
 | Restart | Back |
 
 ## Weapons

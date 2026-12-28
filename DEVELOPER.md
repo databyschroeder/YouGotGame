@@ -6,7 +6,7 @@ Update this guide in the same change as the code. If a change moves a pickup, ad
 
 ## What this is right now
 
-A Godot 4.8 side-scroller. The camera stays locked to the side. One continuous mountain, 5120 by 1440 pixels, runs from the cave mouth to extraction. The on-screen job is a rescue: reach the distress beacon, take the SMG, take the Scatter Gun, break the blast door, and walk the crew out.
+A Godot 4.8 side-scroller. The camera stays locked to the side. One continuous mountain, 5120 by 1440 pixels, runs from the cave mouth to extraction. The on-screen job is a rescue: reach the crew beacon, take the SMG, take the Scatter Gun, break the blast door, and walk the station crew out.
 
 There are no phase walls. Location names change as the player walks. The only hard lock is the command blast door, and only the Scatter Gun breaks it.
 
@@ -28,6 +28,7 @@ $godot = "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64_console
 & $godot --headless --path . -s res://tools/ledge_test.gd
 & $godot --headless --path . -s res://tools/jump_enemy_test.gd
 & $godot --headless --path . -s res://tools/smg_climb_test.gd
+& $godot --headless --path . -s res://tools/cover_test.gd
 & $godot --headless --path . -s res://tools/climb_test.gd
 ```
 
@@ -55,6 +56,7 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | `shaders/edge_fade.gdshader` | Fades the left edge of a backdrop so the next place dissolves in |
 | `assets/` | Backgrounds, tiles, and character art |
 | `tools/prepare_art.py` | Turns generated source images into game PNGs |
+| `tools/prepare_walk.py` | Keys and aligns the walk frames for the hero, riflemen, and shields |
 | `tools/*.gd` | Headless tests |
 
 `scripts/phase_gate.gd` and `scenes/phase_gate.tscn` are leftover from the sealed-phase version. Nothing in `main.tscn` instances them.
@@ -65,14 +67,14 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 
 | Step | When it shows | Line |
 | --- | --- | --- |
-| 0 | Start | Reach the distress beacon |
+| 0 | Start | Reach the crew beacon |
 | 1 | Player x is past 1180 and y is below 1100 | Climb the falls and take the SMG |
 | 2 | SMG unlocked | Cross the tunnels and find the Scatter Gun |
-| 3 | Scatter Gun unlocked | Break the blast door, and the cave-mouth cache opens with the same gun |
+| 3 | Scatter Gun unlocked | Break the blast door, and the locked medkit opens with the same gun |
 | 4 | Door opened | Walk the crew out |
 | 5 | Player enters the extract zone after the door is open | Crew is clear |
 
-The beacon itself is the `Beacon` node in `scenes/main.tscn`, sitting on the ground before the waterfall climb. The extract zone is `ExitZone` at the far right of the command complex.
+The beacon itself is the `Beacon` node in `scenes/main.tscn`, labeled `CREW BEACON`, sitting on the ground before the waterfall climb. That label draws above the soldiers so the words stay readable. The cave-mouth seal is labeled `LOCKED MEDKIT`. Three painted crew members stand past the blast door, labeled `STATION CREW`, using `assets/crew_0.png` through `crew_2.png` and a walk frame for each. They face the door until the player reaches them, then they walk out behind the player. The extract zone is `ExitZone` at the far right of the command complex, labeled `WALK THEM OUT`. `tools/prepare_crew.py` keys those crew paintings.
 
 To change the story, edit `MISSION` and `_mission_step()` together, then update the "How to play" section of `README.md`.
 
@@ -149,7 +151,9 @@ The player mask is 5, which is world plus enemies. Enemy mask is 1, world only, 
 
 Shield troops ignore shots that come from the direction they are facing. Riflemen shoot when they can see the player. Sight is a raycast on the world layer, so rock blocks vision.
 
-Weapon numbers live in `scripts/weapons.gd`. The pistol has infinite ammo. The SMG and Scatter Gun get their ammo when picked up. Held-weapon art and grip points live in `scripts/gun_visual.gd`.
+Facing follows walking. The mouse turns him only after it moves, or while shooting, so a parked cursor does not leave him facing left. S or Down crouches on the ground and drops from a ledge while hanging. Crouch lowers the body to 48 pixels and the gun. Low cover is 52 pixels tall, in the `cover` group, and draws in front of the player. Sight rays aim at `player.sight_point()`, the head when standing and the crouched head when down, so low rock hides a crouch and not a stand. Tall outcrops hide either. `tools/cover_test.gd` checks both.
+
+The player starts with 10 health. Enemy shots deal 1, and a hit grants 0.85 seconds of invulnerability. A medkit restores 3. Weapon numbers live in `scripts/weapons.gd`. The pistol has infinite ammo. The SMG and Scatter Gun get their ammo when picked up. Held-weapon art and grip points live in `scripts/gun_visual.gd`. The pistol sprite stays hidden, because the walk frames already hold a pistol. The SMG and Scatter Gun draw over those hands. The held gun stays in those hands, leans with the body, and does not swing off the arms. The laser and the shot follow the aim, and the body leans a little toward it. `hero_visual.gd` and `enemy_visual.gd` play four walk frames in step order: a stride, the rear boot lifted low, both boots down, and the front boot reaching forward. The rear boot stays near the ground. Step rate follows distance traveled, about 52 pixels a step for the hero and 40 for a soldier. Standing shows the feet-together frame and a small breath. A shot kicks the body and the gun back. A shadow sits under the feet. Drones and turrets stay whole sprites.
 
 ## Art
 
@@ -180,6 +184,15 @@ Keep the side-on camera. Keep one mission line on screen. Add length by opening 
 
 ## Log
 
+- 2026-12-28: The station crew are painted people who wait past the blast door and walk out with the player. The crew beacon label stays readable above the soldiers, and the held gun leans with the hero's body.
+- 2026-12-28: The held gun stays in the hero's hands while the laser shows the aim. The beacon, locked medkit, and station crew are labeled in plain words, and the crew walks out with the player after the blast door opens.
+- 2026-12-28: Walk steps now follow a real stride. The rear boot lifts low, the feet pass, and the front boot reaches, for the hero, riflemen, and shield troops. Soldiers no longer kick the rear boot up, and the step rate follows how far they travel.
+- 2026-12-28: Walk frames now show a real step. The front boot lifts, the feet come together, and the rear boot lifts, for the hero, riflemen, and shield troops. The painted pistol stays in the hero's hands, and the SMG and Scatter Gun sit on those hands.
+- 2026-12-28: The hero, riflemen, and shield troops now play a walk cycle. The legs step past each other instead of swinging as one stiff piece. The painted weapon stays in both hands.
+- 2026-12-28: The hero's boots now meet the floor and the ledges, and the gun sits in his hands instead of up by the visor.
+- 2026-12-28: The hero and soldiers now step, lean, breathe, and kick when they shoot, so they no longer slide around as one still picture.
+- 2026-12-28: Facing now follows walking, and the mouse turns him only when it moves or he shoots. S crouches. Low rocks hide a crouch, tall rock hides a stand, and soldiers lose sight when the rock is in the way.
+- 2026-12-28: Raised the player health from 6 to 10. Shots still deal 1, and the medkit still heals 3.
 - 2026-12-28: Removed the photo crossfade. The cave is one rock wall until the command arch, then steel. Ledges keep their real shape, with a lip and an underside. Added a tunnel high road, sentry guns, and scout drones. Shields still soak frontal fire, but every target can be brought down, and signs say which gun a lock needs.
 - 2026-12-28: Blended the four places. Backdrops crossfade, the floor color changes with the cave, and a named arch marks each crossing. A thick balcony continues past the SMG cache with an ammo crate and a rifleman. The ground path underneath stays open. Arrival text names the new place for four seconds, then the mission line returns.
 - 2026-12-28: Added a sealed cache on the left of the cave mouth. Four Scatter Gun hits open it. The medkit inside heals 3 and is not consumed at full health. The mission line at the Scatter Gun tells the player they can go back for it.

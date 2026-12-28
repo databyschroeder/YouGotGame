@@ -31,7 +31,7 @@ func take_weapon_hit(_damage: int, weapon_id: String = "", _from_dir: Vector2 = 
 		return
 	hits_left -= 1
 	visual.modulate = Color(1.0, 0.82, 0.55)
-	label.text = "Cache seal  %d" % hits_left
+	label.text = "Locked medkit  %d" % hits_left
 	if hits_left <= 0:
 		opened_already = true
 		opened.emit()

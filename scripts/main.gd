@@ -8,11 +8,11 @@ const PLACES := [
 ]
 
 const MISSION := [
-	"Mission: Reach the station distress beacon. The crew called from the cavern.",
-	"Beacon is live. The crew was taken deeper. Climb the falls and take the SMG cache.",
+	"Mission: Reach the crew beacon. The station crew called from the cavern.",
+	"Beacon found. The crew was taken deeper. Climb the falls and take the SMG.",
 	"SMG recovered. The high rock runs on above the path. The blast door needs the Scatter Gun.",
-	"Scatter Gun ready. Break the blast door. The same gun opens the sealed cache back at the cave mouth.",
-	"Door is down. The crew is at the green beacon. Walk them out.",
+	"Scatter Gun ready. Break the blast door. The same gun opens the locked medkit at the cave mouth.",
+	"Door is down. The crew is ahead. Walk them out to the green exit.",
 	"The crew is clear of the mountain.",
 ]
 
@@ -107,7 +107,7 @@ func _on_exit_entered(body: Node) -> void:
 	if won or not body.is_in_group("player"):
 		return
 	if not door_open:
-		message_label.text = "The crew is behind the blast door. It breaks under scatter fire."
+		message_label.text = "The crew is behind the blast door. The Scatter Gun breaks it."
 		return
 	won = true
 	status_label.text = "Crew extracted."
