@@ -20,50 +20,74 @@ func _run() -> void:
 	var start_x := player.global_position.x
 	var start_y := player.global_position.y
 
-	_hold_key(KEY_D, true)
+	Input.action_press("move_right")
 	for i in 20:
 		await physics_frame
-	_hold_key(KEY_D, false)
+	Input.action_release("move_right")
 
 	if player.global_position.x <= start_x + 20.0:
 		_fail("Player did not move right")
 		return
 
-	_hold_key(KEY_SPACE, true)
+	Input.action_press("jump")
 	await physics_frame
-	_hold_key(KEY_SPACE, false)
+	Input.action_release("jump")
+	var peak_y := player.global_position.y
+	for i in 24:
+		await physics_frame
+		peak_y = min(peak_y, player.global_position.y)
+
+	if peak_y >= start_y - 120.0:
+		_fail("Jump is too short to reach the weapon platforms")
+		return
+
+	for i in 40:
+		await physics_frame
+		if player.is_on_floor():
+			break
+
+	var dash_x := player.global_position.x
+	Input.action_press("move_right")
+	Input.action_press("dash")
+	await physics_frame
+	await physics_frame
+	Input.action_release("dash")
 	for i in 8:
 		await physics_frame
+	Input.action_release("move_right")
 
-	if player.global_position.y >= start_y - 8.0:
-		_fail("Player did not jump")
+	if player.global_position.x <= dash_x + 12.0:
+		_fail("Player did not dash")
 		return
 
-	var target: Node = main.get_node("Targets/TargetA")
-	var bullet_scene: PackedScene = load("res://scenes/bullet.tscn")
-	var bullet := bullet_scene.instantiate()
-	bullet.global_position = target.global_position + Vector2(-40, 0)
-	bullet.direction = Vector2.RIGHT
-	main.add_child(bullet)
-	for i in 20:
-		await physics_frame
-
-	if is_instance_valid(target) and target.hits_left >= 2:
-		_fail("Bullet did not hit the first target")
+	if main.get_node("Pickups/SMG") == null or main.get_node("Pickups/Scatter") == null:
+		_fail("Weapon pickups are missing")
 		return
-	if not is_instance_valid(target):
-		_fail("One bullet should damage the target, not destroy it")
+
+	if main.get_node("Enemies").get_child_count() < 4:
+		_fail("Iron Guard enemies are missing")
+		return
+
+	if main.get_node("Door") == null:
+		_fail("Reinforced gate is missing")
+		return
+
+	player.unlock_weapon("scatter")
+	var door: Node = main.get_node("Door")
+	door.take_weapon_hit(1, "pistol", Vector2.RIGHT)
+	if not is_instance_valid(door):
+		_fail("Pistol should not break the gate")
+		return
+	for i in 6:
+		if is_instance_valid(door):
+			door.take_weapon_hit(1, "scatter", Vector2.RIGHT)
+	await process_frame
+	if is_instance_valid(door):
+		_fail("Scatter Gun did not break the gate")
 		return
 
 	print("SMOKE_TEST_PASS")
 	quit(0)
-
-
-func _hold_key(keycode: Key, pressed: bool) -> void:
-	var event := InputEventKey.new()
-	event.physical_keycode = keycode
-	event.pressed = pressed
-	Input.parse_input_event(event)
 
 
 func _fail(message: String) -> void:
