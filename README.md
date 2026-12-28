@@ -9,15 +9,16 @@ The Iron Guard has taken a civilian station inside the mountain. You start at th
 1. Reach the crew beacon in the Waterfall Cavern. That marker is the distress call from the station crew.
 2. Climb the rock above the falls and take the SMG.
 3. Cross the Deep Tunnels into the Command Complex.
-4. Take the Scatter Gun and shoot the blast door until it breaks. Nothing else opens that door. The same gun opens the locked medkit on the left of the cave mouth.
+4. Take the Scatter Gun and shoot the blast door until it breaks. Nothing else opens that door. The same gun opens the locked medkit on the left of the cave mouth, and the tunnel cache just inside the Deep Tunnels.
 5. The blast door opens into the station hall. Climb the decks for the stores, which hold a medkit and scatter ammo. A service passage above the hall drops back into the Deep Tunnels.
-6. The station crew is held in the holding room, under the STATION CREW sign. Walk them out to the green exit. The medkit behind the locked door restores full health if you are hurt. It stays put while you are at full health.
+6. The station crew is held in the holding room, under the STATION CREW sign. Records continues past holding. Climb to the armory for a medkit, SMG ammo, and the release that opens the walk-out gate. A return passage above Records drops back into the holding room.
+7. Take the crew through the open walk-out gate to the green exit. Medkits restore full health if you are hurt. They stay put while you are at full health.
 
-There are no phase walls. You walk from the Cave Mouth into the Waterfall Cavern, then the Deep Tunnels, then the Command Complex, then the Station Hall and the Holding room. Each crossing has a stone or steel arch with the name of the next place, and the picture and the floor change as you pass through. A line on screen names the place when you arrive. The map in the top-right marks the rooms you have already walked.
+There are no phase walls. You walk from the Cave Mouth into the Waterfall Cavern, then the Deep Tunnels, then the Command Complex, then the Station Hall, the Holding room, Records, and the Walk-out. Each crossing has a stone or steel arch with the name of the next place, and the picture and the floor change as you pass through. A line on screen names the place when you arrive. The map in the top-right marks the rooms you have already walked.
 
 Past the SMG cache, a thick rock balcony continues above the path. An ammo crate sits at the end of it. The ground route underneath stays open.
 
-Painted signs tell you which gun a lock wants. The falls are marked for the SMG. The blast door is marked for the Scatter Gun. The cave-mouth seal is a locked medkit, and the marker by the falls is the crew beacon.
+Painted signs tell you which gun a lock wants. The falls are marked for the SMG. The blast door and the tunnel cache are marked for the Scatter Gun. The cave-mouth seal is a locked medkit, the walk-out gate needs the armory release, and the marker by the falls is the crew beacon.
 
 Riflemen, shield troops, sentry guns, and scout drones are all targets you can bring down. A shield in front of you soaks shots, but it still breaks if you keep firing. Getting beside it, or using the Scatter Gun, is faster. Sentries and drones fall to any gun. The hero and the soldiers take steps when they walk: the rear boot lifts, the feet pass, and the front boot reaches forward. The gun stays in the hero's hands, large enough to read as a pistol, and turns with the aim, including up toward a drone. A shot kicks him back. Soldiers on the path can be jumped. Low rocks are cover: crouch behind one and the soldiers lose sight of you. Stand up and you can shoot over it. Tall rock hides you even while standing.
 

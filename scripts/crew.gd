@@ -52,6 +52,8 @@ func _process(delta: float) -> void:
 	var speed := 0.0
 	if following and not player.dead and main.get("won") != true:
 		var target_x := player.global_position.x - 48.0 - float(slot) * 38.0
+		if main.get("release_taken") != true:
+			target_x = minf(target_x, 9440.0)
 		var dx := target_x - global_position.x
 		if absf(dx) > 6.0:
 			speed = 250.0

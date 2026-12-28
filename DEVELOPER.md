@@ -6,9 +6,9 @@ Update this guide in the same change as the code. If a change moves a pickup, ad
 
 ## What this is right now
 
-A Godot 4.8 side-scroller. The camera stays locked to the side. One continuous mountain, 7680 by 1440 pixels, runs from the cave mouth to extraction. The on-screen job is a rescue: reach the crew beacon, take the SMG, take the Scatter Gun, break the blast door, find the crew in the holding room, and walk them out.
+A Godot 4.8 side-scroller. The camera stays locked to the side. One continuous mountain, 10240 by 1440 pixels, runs from the cave mouth to extraction. The on-screen job is a rescue: reach the crew beacon, take the SMG, take the Scatter Gun, break the blast door, find the crew in the holding room, take the armory release, and walk them out.
 
-There are no phase walls. Location names change as the player walks. The only hard lock is the command blast door, and only the Scatter Gun breaks it.
+There are no phase walls. Location names change as the player walks. The Scatter Gun opens the command blast door, the cave-mouth medkit, and the tunnel cache. The walk-out gate opens when the armory release is taken.
 
 Godot is installed at `C:\Users\jacki\AppData\Local\Godot\4.8\`. The project uses the GL Compatibility renderer so it runs on the Intel graphics in this machine. The window is 1280 by 720.
 
@@ -32,6 +32,8 @@ $godot = "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64_console
 & $godot --headless --path . -s res://tools/climb_test.gd
 & $godot --headless --path . -s res://tools/station_test.gd
 & $godot --headless --path . -s res://tools/station_route_test.gd
+& $godot --headless --path . -s res://tools/records_test.gd
+& $godot --headless --path . -s res://tools/records_route_test.gd
 ```
 
 Each test prints a `*_PASS` line and exits 0. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
@@ -41,7 +43,7 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | Path | Job |
 | --- | --- |
 | `project.godot` | Name, window, input map, autoloads, gravity |
-| `scenes/main.tscn` | The run: player, pickups, enemies, beacon, blast door, extract zone, HUD |
+| `scenes/main.tscn` | The run: player, pickups, enemies, beacon, blast door, walk-out gate, extract zone, HUD |
 | `scenes/level.tscn` | Empty level node. Geometry is built in code |
 | `scripts/main.gd` | Mission text, location name, win and death |
 | `scripts/station_map.gd` | Map of rooms already walked |
@@ -53,7 +55,9 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | `scripts/gun_visual.gd` | Held pistol, SMG, and scatter gun |
 | `scripts/enemy.gd` | Riflemen and shield troops |
 | `scripts/door.gd` | Blast door. Ignores every gun except the Scatter Gun |
-| `scripts/rubble.gd` | Cave-mouth cache seal. Same gun rule, four hits |
+| `scripts/rubble.gd` | Cave-mouth cache seal and tunnel cache seal. Same gun rule, four hits |
+| `scripts/walk_gate.gd` | Walk-out gate. Opens when the armory release is taken |
+| `scripts/release_pickup.gd` | Armory release. Opens the walk-out gate |
 | `scripts/medkit.gd` | Health pickup. Calls `player.heal()` and stays if health is full |
 | `scripts/ammo_cache.gd` | Adds ammo for a weapon the player already carries |
 | `shaders/edge_fade.gdshader` | Fades the left edge of a backdrop so the next place dissolves in |
@@ -73,12 +77,13 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | 0 | Start | Reach the crew beacon |
 | 1 | Player x is past 1180 and y is below 1100 | Climb the falls and take the SMG |
 | 2 | SMG unlocked | Cross the tunnels and find the Scatter Gun |
-| 3 | Scatter Gun unlocked | Break the blast door, and the locked medkit opens with the same gun |
+| 3 | Scatter Gun unlocked | Break the blast door. The same gun opens the cave-mouth medkit and the tunnel cache |
 | 4 | Door opened | Crew is held deeper. Stores are above. A service passage runs back to the tunnels |
-| 5 | Player reaches the holding room | Walk the crew out |
-| 6 | Player enters the extract zone with the crew found | Crew is clear |
+| 5 | Player reaches the holding room | Walk-out gate is sealed. The armory release is in Records |
+| 6 | Armory release taken | Walk the crew out |
+| 7 | Player enters the extract zone with the crew found and the release taken | Crew is clear |
 
-The beacon itself is the `Beacon` node in `scenes/main.tscn`, labeled `CREW BEACON`, sitting on the ground before the waterfall climb. That label draws above the soldiers so the words stay readable. The cave-mouth seal is labeled `LOCKED MEDKIT`. Three painted crew members stand in the holding room, labeled `STATION CREW`, using `assets/crew_0.png` through `crew_2.png` and a walk frame for each. They face the door until the player reaches the holding room, then they walk out behind the player. The extract zone is `ExitZone` past the holding room, labeled `WALK THEM OUT`. The exit stays shut until the crew has been found. `tools/prepare_crew.py` keys those crew paintings. The map in the top-right marks rooms already walked.
+The beacon itself is the `Beacon` node in `scenes/main.tscn`, labeled `CREW BEACON`, sitting on the ground before the waterfall climb. That label draws above the soldiers so the words stay readable. The cave-mouth seal and the tunnel cache are labeled `LOCKED MEDKIT`. Three painted crew members stand in the holding room, labeled `STATION CREW`, using `assets/crew_0.png` through `crew_2.png` and a walk frame for each. They face the door until the player reaches the holding room, then they walk out behind the player. They wait at the walk-out gate until the release is taken. The extract zone is `ExitZone` past the walk-out gate, labeled `WALK THEM OUT`. The exit stays shut until the crew has been found and the release has been taken. `tools/prepare_crew.py` keys those crew paintings. The map in the top-right marks rooms already walked.
 
 To change the story, edit `MISSION` and `_mission_step()` together, then update the "How to play" section of `README.md`.
 
@@ -96,8 +101,12 @@ Places, from `PLACES` in `scripts/main.gd`:
 | 3840 to 4332 | Command Complex. Arrival line plays once |
 | 4332 to 5600 | Station Hall. Arrival line plays once |
 | 5600 to 7680 | Holding. Arrival line plays once |
+| 7680 to 9200 | Records. Arrival line plays once |
+| 9200 to 10240 | Walk-out. Arrival line plays once |
 | Above the station, y below 1020, x 5080 to 5600 | Stores |
+| Above Records, y below 1020, x 8220 to 8840 | Armory |
 | High passage, y below 860, x 2960 to 5160 | Service Passage |
+| Return passage, y below 700, x 5820 to 9200 | Return Passage |
 
 The cave wall is one repeating rock face, `assets/tile_rock_wall.png`, until the command arch. Steel plating starts there, at the gateway, so the mountain does not fade between photographs. Floors show a thin ground lip. Shelves, balconies, and catwalks use `assets/ledge_rock.png` and `assets/ledge_metal.png` at their real proportions, with the underside visible. A high road runs through the deep tunnels. Signs name the SMG cache, the high-road drone, the sentry, and the Scatter Gun door.
 
@@ -108,6 +117,10 @@ Walk-through arches, built by `_add_arch()`:
 | 1000 | Waterfall Cavern | Rock |
 | 2520 | Deep Tunnels | Rock |
 | 3630 | Command Complex | Steel |
+| 4380 | Station Hall | Steel |
+| 5680 | Holding | Steel |
+| 7760 | Records | Steel |
+| 9280 | Walk-out | Steel |
 
 Each arch is a pair of short floor posts with a beam across them. The beam bottom is y = 1160, so a standing player walks under it.
 
@@ -123,7 +136,7 @@ Rock in the cave is built with `_add_outcrop()` in `scripts/level.gd`. An outcro
 | `(2780, 1180, 260, 100)` | First tunnel rise |
 | `(3340, 1170, 280, 110)` | Second tunnel rise |
 
-Command decks are one-way platforms on metal columns, built with `_add_deck()`. The blast wall is at x = 4288. It stays shut at the floor, and a gap lets the service passage cross higher up. The door scene sits at `(4288, 1080)`. Past the door, station decks climb to the stores and the passage. The passage floor is one-way, so the climb can jump up through it. The left end drops into the Deep Tunnels.
+Command decks are one-way platforms on metal columns, built with `_add_deck()`. The blast wall is at x = 4288. It stays shut at the floor, and a gap lets the service passage cross higher up. The door scene sits at `(4288, 1080)`. Past the door, station decks climb to the stores and the passage. The passage floor is one-way, so the climb can jump up through it. The left end drops into the Deep Tunnels. Past holding, Records climbs to the armory. The return passage floor is one-way at y = 640, and the left end drops into the holding room, clear of the stores roof. The walk-out wall is at x = 9480. The gate scene sits at `(9480, 1080)` until the release is taken.
 
 Important scene positions in `scenes/main.tscn`:
 
@@ -139,7 +152,13 @@ Important scene positions in `scenes/main.tscn`:
 | StoresMedkit | `(5260, 944)` | Medkit in the stores |
 | ScatterAmmo | `(5400, 944)` | Scatter ammo in the stores |
 | Crew | `(6120, 1240)` and the next two | Holding room |
-| ExitZone | `(7400, 1210)` | Crew extraction, after the crew is found |
+| TunnelSeal | `(2590, 1080)` | Tunnel cache, four scatter hits |
+| TunnelMedkit | `(2640, 1236)` | Behind the tunnel cache |
+| ArmoryMedkit | `(8600, 944)` | Medkit in the armory |
+| ArmoryAmmo | `(8520, 944)` | SMG ammo in the armory |
+| Release | `(8680, 944)` | Opens the walk-out gate |
+| WalkGate | `(9480, 1080)` | Sealed until the release is taken |
+| ExitZone | `(10000, 1210)` | Crew extraction, after the crew is found and the release is taken |
 
 If you move a rock, move the pickup or enemy that stands on it. A standing body belongs at `top - 40`.
 
@@ -209,9 +228,9 @@ Check a box only when that piece is in the running game. Take the next work from
 
 ### A rescue that lasts for hours
 
-- [ ] More connected rooms behind the station, and another return passage besides the cave-mouth medkit and the waterfall balcony
-- [ ] Further side rooms with ammo, a medkit, or a shortcut. The cave-mouth medkit is the first of these
-- [ ] Locks that send the player back through rooms already walked, once a new gun is in hand
+- [x] More connected rooms behind the station, and another return passage besides the cave-mouth medkit and the waterfall balcony
+- [x] Further side rooms with ammo, a medkit, or a shortcut. The cave-mouth medkit is the first of these
+- [x] Locks that send the player back through rooms already walked, once a new gun is in hand
 - [ ] Ground and shelves shaped to the rock already painted in the backgrounds
 - [ ] The opposite boot leads the next step. The current walk repeats the same lead leg
 - [ ] Sound for shots, hits, doors, and the cave
@@ -236,6 +255,7 @@ Keep the side-on camera. Keep one mission line on screen. Add length by opening 
 
 ## Log
 
+- 2026-12-28: Opened Records past the holding room. The armory holds a medkit, SMG ammo, and the walk-out release. A return passage drops back into the holding room. The Scatter Gun opens a tunnel cache, and the walk-out gate stays shut until the release is taken.
 - 2026-12-28: The hero starts with 20 health. A medkit restores full health.
 - 2026-12-28: Arches no longer block walking, jumping, or shots. The hero jumps higher, starts with 16 health, and a medkit heals 4. Drone shots connect, including the station drone past the blast door.
 - 2026-12-28: Opened the station past the blast door. The crew is held in the holding room, the stores hold a medkit and scatter ammo, a service passage drops back into the Deep Tunnels, and the map marks rooms already walked.

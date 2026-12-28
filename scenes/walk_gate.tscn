@@ -1,0 +1,27 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/walk_gate.gd" id="1_gate"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_gate"]
+size = Vector2(44, 200)
+
+[node name="WalkGate" type="StaticBody2D"]
+collision_layer = 9
+collision_mask = 0
+script = ExtResource("1_gate")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+position = Vector2(22, 100)
+shape = SubResource("RectangleShape2D_gate")
+
+[node name="Visual" type="Sprite2D" parent="."]
+centered = false
+
+[node name="Label" type="Label" parent="."]
+offset_left = -90.0
+offset_top = -28.0
+offset_right = 150.0
+offset_bottom = -4.0
+theme_override_colors/font_color = Color(1, 0.75, 0.4, 1)
+theme_override_font_sizes/font_size = 14
+text = "Needs the armory release."

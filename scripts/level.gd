@@ -1,10 +1,11 @@
 extends Node2D
 
-const WORLD_WIDTH := 7680.0
+const WORLD_WIDTH := 10240.0
 const WORLD_HEIGHT := 1440.0
 const COMMAND_X := 3840.0
 const STATION_X := 4332.0
 const HOLDING_X := 5600.0
+const RECORDS_X := 7680.0
 
 @onready var geometry: Node2D = $Geometry
 
@@ -156,6 +157,12 @@ func _add_clues() -> void:
 	_add_clue(Vector2(5160, 900), "Stores. Medkit and scatter ammo.")
 	_add_clue(Vector2(3180, 700), "Drop to the Deep Tunnels.")
 	_add_clue(Vector2(5720, 1120), "Holding. The crew is here.")
+	_add_clue(Vector2(2480, 1120), "Scatter Gun opens the tunnel cache.")
+	_add_clue(Vector2(7720, 1120), "Records. Armory release opens the walk-out.")
+	_add_clue(Vector2(8120, 820), "Armory above. Return passage right.")
+	_add_clue(Vector2(8460, 900), "Armory. Take the release.")
+	_add_clue(Vector2(5880, 560), "Drop to the holding floor.")
+	_add_clue(Vector2(9320, 1120), "Walk-out gate. Needs the armory release.")
 
 
 func _add_clue(at: Vector2, text: String) -> void:
@@ -203,6 +210,43 @@ func _add_station() -> void:
 	_add_deck(Rect2(6040, 1180, 200, 26))
 	_add_deck(Rect2(6280, 1080, 200, 26))
 	_add_deck(Rect2(7000, 1180, 180, 26))
+	_add_records()
+
+
+func _add_records() -> void:
+	_add_arch(7760, "Records", true)
+	_add_arch(9280, "Walk-out", true)
+	_add_cover(Rect2(7920, 1228, 78, 52))
+	_add_cover(Rect2(9000, 1228, 78, 52))
+
+	# Climb to the armory, clear of the Records arch.
+	_add_deck(Rect2(8040, 1180, 180, 26))
+	_add_deck(Rect2(8240, 1080, 180, 26))
+	_add_deck(Rect2(8040, 980, 180, 26))
+	_add_deck(Rect2(8220, 980, 620, 28))
+	_add_solid(Rect2(8820, 820, 28, 160), "res://assets/tile_metal_wall.png")
+	_add_solid(Rect2(8220, 800, 628, 24), "res://assets/tile_metal_wall.png")
+	var armory := Label.new()
+	armory.text = "ARMORY"
+	armory.position = Vector2(8560, 930)
+	armory.z_index = 8
+	armory.add_theme_font_size_override("font_size", 14)
+	armory.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
+	geometry.add_child(armory)
+
+	# Return passage back to the station hall. The left end drops.
+	_add_solid(Rect2(5820, 640, 3380, 24), "res://assets/tile_metal_platform.png", true, Vector2.ZERO, true, Color(0.72, 0.74, 0.78))
+	_add_solid(Rect2(5820, 512, 3380, 24), "res://assets/tile_metal_wall.png", false, Vector2.ZERO, true, Color(0.42, 0.44, 0.48))
+	# Climb to the return passage, clear of the armory roof and the Records floor climb.
+	_add_deck(Rect2(9000, 1180, 180, 26))
+	_add_deck(Rect2(9000, 1080, 180, 26))
+	_add_deck(Rect2(9000, 980, 180, 26))
+	_add_deck(Rect2(9000, 880, 180, 26))
+	_add_platform(Rect2(9000, 760, 160, 24), true)
+	_add_platform(Rect2(9000, 640, 160, 24), true)
+
+	# The walk-out gate sits in a short wall. The release opens it.
+	_add_solid(Rect2(9480, 40, 44, 1040), "res://assets/tile_metal_wall.png")
 
 
 func _add_deck(rect: Rect2) -> void:

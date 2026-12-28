@@ -1,19 +1,27 @@
 extends Control
 
 const ROOMS := [
-	{"name": "Cave", "rect": Rect2(8, 58, 52, 22)},
-	{"name": "Falls", "rect": Rect2(64, 58, 52, 22)},
-	{"name": "Tunnels", "rect": Rect2(120, 58, 58, 22)},
-	{"name": "Command", "rect": Rect2(182, 58, 58, 22)},
-	{"name": "Station", "rect": Rect2(120, 32, 58, 22)},
-	{"name": "Stores", "rect": Rect2(182, 32, 58, 22)},
-	{"name": "Passage", "rect": Rect2(64, 8, 114, 20)},
-	{"name": "Holding", "rect": Rect2(182, 8, 58, 20)},
+	{"name": "Cave", "rect": Rect2(8, 94, 52, 20)},
+	{"name": "Falls", "rect": Rect2(64, 94, 52, 20)},
+	{"name": "Tunnels", "rect": Rect2(120, 94, 58, 20)},
+	{"name": "Command", "rect": Rect2(182, 94, 58, 20)},
+	{"name": "Station", "rect": Rect2(8, 70, 58, 20)},
+	{"name": "Stores", "rect": Rect2(70, 70, 58, 20)},
+	{"name": "Holding", "rect": Rect2(132, 70, 58, 20)},
+	{"name": "Records", "rect": Rect2(194, 70, 58, 20)},
+	{"name": "Passage", "rect": Rect2(8, 46, 78, 20)},
+	{"name": "Return", "rect": Rect2(90, 46, 78, 20)},
+	{"name": "Armory", "rect": Rect2(172, 46, 80, 20)},
+	{"name": "Walk-out", "rect": Rect2(48, 22, 204, 20)},
 ]
 
 const WORLD := [
+	{"name": "Armory", "rect": Rect2(8220, 820, 620, 200)},
+	{"name": "Return", "rect": Rect2(5820, 500, 3380, 200)},
 	{"name": "Stores", "rect": Rect2(5080, 820, 500, 200)},
 	{"name": "Passage", "rect": Rect2(2960, 620, 2200, 200)},
+	{"name": "Walk-out", "rect": Rect2(9200, 980, 1040, 460)},
+	{"name": "Records", "rect": Rect2(7680, 980, 1520, 460)},
 	{"name": "Holding", "rect": Rect2(5600, 980, 2080, 460)},
 	{"name": "Station", "rect": Rect2(4332, 980, 1268, 460)},
 	{"name": "Command", "rect": Rect2(3840, 980, 492, 460)},
@@ -54,8 +62,8 @@ func _room_at(pos: Vector2) -> String:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 248, 102), Color(0.02, 0.03, 0.04, 0.78))
-	draw_string(ThemeDB.fallback_font, Vector2(8, 14), "MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.95, 0.9, 0.7))
+	draw_rect(Rect2(0, 0, 260, 122), Color(0.02, 0.03, 0.04, 0.78))
+	draw_string(ThemeDB.fallback_font, Vector2(8, 16), "MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.95, 0.9, 0.7))
 	for room in ROOMS:
 		var rect: Rect2 = room["rect"]
 		var name: String = room["name"]
@@ -66,4 +74,4 @@ func _draw() -> void:
 			fill = Color(0.42, 0.62, 0.48, 0.98)
 		draw_rect(rect, fill)
 		var ink := Color(0.55, 0.58, 0.60) if not visited.get(name, false) else Color(0.92, 0.94, 0.88)
-		draw_string(ThemeDB.fallback_font, rect.position + Vector2(4, 15), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ink)
+		draw_string(ThemeDB.fallback_font, rect.position + Vector2(4, 14), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ink)

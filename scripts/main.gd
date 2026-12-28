@@ -7,15 +7,18 @@ const PLACES := [
 	{"name": "Command Complex", "x1": 4332.0, "arrival": "Cut rock gives way to steel. This is the Command Complex."},
 	{"name": "Station Hall", "x1": 5600.0, "arrival": "The blast door opens into the station hall. The crew is held deeper in."},
 	{"name": "Holding", "x1": 7680.0, "arrival": "This is the holding room. The station crew is here."},
+	{"name": "Records", "x1": 9200.0, "arrival": "This is Records. The armory release is above. A return passage runs back to the holding room."},
+	{"name": "Walk-out", "x1": 10240.0, "arrival": "This is the walk-out. The gate opens with the armory release."},
 ]
 
 const MISSION := [
 	"Mission: Reach the crew beacon. The station crew called from the cavern.",
 	"Beacon found. The crew was taken deeper. Climb the falls and take the SMG.",
 	"SMG recovered. The high rock runs on above the path. The blast door needs the Scatter Gun.",
-	"Scatter Gun ready. Break the blast door. The same gun opens the locked medkit at the cave mouth.",
+	"Scatter Gun ready. Break the blast door. The same gun opens the cave-mouth medkit and the tunnel cache.",
 	"Door is down. The crew is held deeper in the station. Stores are above. A service passage runs back to the tunnels.",
-	"The crew is with you. Walk them out to the green exit.",
+	"The crew is with you. The walk-out gate is sealed. The armory release is in Records.",
+	"Release taken. Walk the crew out to the green exit.",
 	"The crew is clear of the mountain.",
 ]
 
@@ -34,6 +37,7 @@ const MISSION := [
 var remaining := 0
 var door_open := false
 var crew_found := false
+var release_taken := false
 var won := false
 var mission_step := -1
 var beacon_time := 0.0
@@ -117,6 +121,9 @@ func _on_exit_entered(body: Node) -> void:
 	if not crew_found:
 		message_label.text = "The crew is still held deeper in the station."
 		return
+	if not release_taken:
+		message_label.text = "The walk-out gate needs the armory release."
+		return
 	won = true
 	status_label.text = "Crew extracted."
 	_refresh_mission()
@@ -133,6 +140,8 @@ func _refresh_mission() -> void:
 
 func _mission_step() -> int:
 	if won:
+		return 7
+	if release_taken:
 		return 6
 	if crew_found:
 		return 5
@@ -162,10 +171,14 @@ func _update_place() -> void:
 
 
 func _place_name(pos: Vector2) -> String:
+	if pos.y < 700.0 and pos.x >= 5820.0 and pos.x <= 9200.0:
+		return "Return Passage"
 	if pos.y < 860.0 and pos.x >= 2960.0 and pos.x <= 5160.0:
 		return "Service Passage"
 	if pos.y < 1020.0 and pos.x >= 5080.0 and pos.x <= 5600.0:
 		return "Stores"
+	if pos.y < 1020.0 and pos.x >= 8220.0 and pos.x <= 8840.0:
+		return "Armory"
 	for place in PLACES:
 		if pos.x < place["x1"]:
 			return place["name"]
@@ -190,6 +203,14 @@ func _place_index(place: String) -> int:
 			return 6
 		"Holding":
 			return 7
+		"Records":
+			return 8
+		"Armory":
+			return 9
+		"Return Passage":
+			return 10
+		"Walk-out":
+			return 11
 	return 0
 
 
@@ -209,6 +230,14 @@ func _arrival_for(place: String) -> String:
 			return "This service passage runs back to the Deep Tunnels."
 		"Holding":
 			return "This is the holding room. The station crew is here."
+		"Records":
+			return "This is Records. The armory release is above. A return passage runs back to the holding room."
+		"Armory":
+			return "This is the armory. The release here opens the walk-out gate."
+		"Return Passage":
+			return "This return passage runs back to the holding room."
+		"Walk-out":
+			return "This is the walk-out. The gate opens with the armory release."
 	return ""
 
 
@@ -225,7 +254,23 @@ func _refresh_status() -> void:
 	if won:
 		return
 	var gate := "Blast door sealed" if not door_open else "Blast door open"
+	if release_taken:
+		gate = "Walk-out open"
+	elif crew_found:
+		gate = "Walk-out sealed"
 	status_label.text = "Iron Guard ahead: %d    %s" % [remaining, gate]
+
+
+func take_release() -> void:
+	if release_taken:
+		return
+	release_taken = true
+	var gate := get_node_or_null("WalkGate")
+	if gate and gate.has_method("open_gate"):
+		gate.open_gate()
+	mission_step = -1
+	_refresh_status()
+	_refresh_mission()
 
 
 func show_note(text: String) -> void:

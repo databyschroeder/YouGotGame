@@ -27,8 +27,8 @@ func _run() -> void:
 		_fail("Crew is not held deeper in the station. x=%s" % crew.global_position.x)
 		return
 	var exit_zone: Node2D = main.get_node("ExitZone")
-	if exit_zone.global_position.x < 7000.0:
-		_fail("Exit is not past the holding room. x=%s" % exit_zone.global_position.x)
+	if exit_zone.global_position.x < 9600.0:
+		_fail("Exit is not past the walk-out gate. x=%s" % exit_zone.global_position.x)
 		return
 
 	var player: CharacterBody2D = main.get_node("Player")

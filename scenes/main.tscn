@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/level.tscn" id="2_level"]
@@ -11,6 +11,8 @@
 [ext_resource type="PackedScene" path="res://scenes/ammo_cache.tscn" id="9_ammo"]
 [ext_resource type="PackedScene" path="res://scenes/crew.tscn" id="10_crew"]
 [ext_resource type="Script" path="res://scripts/station_map.gd" id="11_map"]
+[ext_resource type="PackedScene" path="res://scenes/walk_gate.tscn" id="12_gate"]
+[ext_resource type="PackedScene" path="res://scenes/release_pickup.tscn" id="13_release"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_exit"]
 size = Vector2(80, 140)
@@ -22,7 +24,7 @@ script = ExtResource("1_main")
 visible = false
 z_index = -30
 color = Color(0.02, 0.03, 0.04, 1)
-polygon = PackedVector2Array(0, 0, 7680, 0, 7680, 1440, 0, 1440)
+polygon = PackedVector2Array(0, 0, 10240, 0, 10240, 1440, 0, 1440)
 
 [node name="Level" parent="." instance=ExtResource("2_level")]
 
@@ -41,6 +43,14 @@ position = Vector2(5400, 944)
 weapon_id = "scatter"
 amount = 12
 
+[node name="ArmoryAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(8520, 944)
+weapon_id = "smg"
+amount = 40
+
+[node name="Release" parent="Pickups" instance=ExtResource("13_release")]
+position = Vector2(8680, 944)
+
 [node name="SMG" parent="Pickups" instance=ExtResource("5_pickup")]
 position = Vector2(1720, 1048)
 weapon_id = "smg"
@@ -57,6 +67,15 @@ position = Vector2(96, 1236)
 
 [node name="StoresMedkit" parent="." instance=ExtResource("8_medkit")]
 position = Vector2(5260, 944)
+
+[node name="TunnelSeal" parent="." instance=ExtResource("7_rubble")]
+position = Vector2(2590, 1080)
+
+[node name="TunnelMedkit" parent="." instance=ExtResource("8_medkit")]
+position = Vector2(2640, 1236)
+
+[node name="ArmoryMedkit" parent="." instance=ExtResource("8_medkit")]
+position = Vector2(8600, 944)
 
 [node name="Beacon" type="Node2D" parent="."]
 position = Vector2(1220, 1248)
@@ -163,8 +182,26 @@ position = Vector2(6760, 1245)
 kind = "rifleman"
 patrol_distance = 70.0
 
+[node name="RecordsRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(8120, 1245)
+kind = "rifleman"
+patrol_distance = 80.0
+
+[node name="RecordsShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(8880, 1245)
+kind = "shield"
+patrol_distance = 50.0
+
+[node name="RecordsDrone" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(8700, 1080)
+kind = "drone"
+patrol_distance = 90.0
+
 [node name="Door" parent="." instance=ExtResource("6_door")]
 position = Vector2(4288, 1080)
+
+[node name="WalkGate" parent="." instance=ExtResource("12_gate")]
+position = Vector2(9480, 1080)
 
 [node name="Crew" type="Node2D" parent="."]
 
@@ -192,7 +229,7 @@ text = "STATION CREW"
 horizontal_alignment = 1
 
 [node name="ExitZone" type="Area2D" parent="."]
-position = Vector2(7400, 1210)
+position = Vector2(10000, 1210)
 collision_layer = 0
 collision_mask = 2
 
@@ -280,9 +317,9 @@ theme_override_font_sizes/font_size = 16
 text = "Mission: Reach the crew beacon. The station crew called from the cavern."
 
 [node name="Map" type="Control" parent="HUD"]
-offset_left = 1004.0
+offset_left = 988.0
 offset_top = 104.0
 offset_right = 1256.0
-offset_bottom = 210.0
+offset_bottom = 234.0
 mouse_filter = 2
 script = ExtResource("11_map")
