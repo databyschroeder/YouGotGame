@@ -43,6 +43,8 @@ var mission_step := -1
 var beacon_time := 0.0
 var place_index := 0
 var arrival_timer := 0.0
+var save_timer := 0.0
+var continued := false
 
 
 func _ready() -> void:
@@ -61,6 +63,8 @@ func _ready() -> void:
 	_refresh_status()
 	_refresh_mission()
 	Sfx.set_place("Cave Mouth")
+	if not SaveGame.in_test() and SaveGame.has_save():
+		load_rescue()
 
 
 func _process(delta: float) -> void:
@@ -77,16 +81,28 @@ func _process(delta: float) -> void:
 			_refresh_mission()
 		return
 	_refresh_mission()
+	if not player.dead and not won:
+		save_timer += delta
+		if save_timer >= 4.0:
+			save_timer = 0.0
+			save_rescue()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save_rescue()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("restart"):
+		SaveGame.clear_save()
 		get_tree().reload_current_scene()
 
 
 func _on_enemy_died() -> void:
 	remaining = max(remaining - 1, 0)
 	_refresh_status()
+	save_rescue()
 
 
 func _on_health_changed(current: int, maximum: int) -> void:
@@ -111,6 +127,7 @@ func _on_door_opened() -> void:
 	door_open = true
 	_refresh_status()
 	_refresh_mission()
+	save_rescue()
 
 
 func _on_exit_entered(body: Node) -> void:
@@ -128,6 +145,7 @@ func _on_exit_entered(body: Node) -> void:
 	won = true
 	status_label.text = "Crew extracted."
 	_refresh_mission()
+	SaveGame.clear_save()
 
 
 func _refresh_mission() -> void:
@@ -165,6 +183,7 @@ func _update_place() -> void:
 		return
 	place_index = index
 	Sfx.set_place(place)
+	save_rescue()
 	var arrival := _arrival_for(place)
 	if arrival == "" or player.dead:
 		return
@@ -250,6 +269,7 @@ func _watch_crew() -> void:
 		crew_found = true
 		mission_step = -1
 		_refresh_mission()
+		save_rescue()
 
 
 func _refresh_status() -> void:
@@ -273,6 +293,127 @@ func take_release() -> void:
 	mission_step = -1
 	_refresh_status()
 	_refresh_mission()
+	save_rescue()
+
+
+func save_rescue(force: bool = false) -> void:
+	if player.dead or won:
+		return
+	if SaveGame.in_test() and not force:
+		return
+	var gone: Array = []
+	for path in _saved_nodes():
+		if get_node_or_null(path) == null:
+			gone.append(path)
+	var map := get_node_or_null("HUD/Map")
+	var visited := {}
+	if map:
+		visited = map.visited.duplicate()
+	SaveGame.write_save({
+		"x": player.global_position.x,
+		"y": player.global_position.y,
+		"health": player.health,
+		"weapon_id": player.weapon_id,
+		"unlocked": player.unlocked.duplicate(),
+		"ammo": player.ammo.duplicate(),
+		"facing": player.facing,
+		"door_open": door_open,
+		"crew_found": crew_found,
+		"release_taken": release_taken,
+		"gone": gone,
+		"visited": visited,
+	})
+
+
+func load_rescue() -> void:
+	var data := SaveGame.read_save()
+	if data.is_empty():
+		return
+	player.global_position = Vector2(float(data.get("x", 280.0)), float(data.get("y", 1240.0)))
+	player.health = int(data.get("health", player.MAX_HEALTH))
+	player.facing = float(data.get("facing", 1.0))
+	var unlocked: Dictionary = data.get("unlocked", {})
+	for weapon_id in unlocked:
+		player.unlocked[weapon_id] = bool(unlocked[weapon_id])
+	var ammo: Dictionary = data.get("ammo", {})
+	for weapon_id in ammo:
+		player.ammo[weapon_id] = int(ammo[weapon_id])
+	player.weapon_id = str(data.get("weapon_id", "pistol"))
+	player.health_changed.emit(player.health, player.MAX_HEALTH)
+	player._emit_weapon()
+
+	door_open = bool(data.get("door_open", false))
+	crew_found = bool(data.get("crew_found", false))
+	release_taken = bool(data.get("release_taken", false))
+	for path in data.get("gone", []):
+		var node := get_node_or_null(str(path))
+		if node:
+			node.queue_free()
+	if door_open and get_node_or_null("Door"):
+		door.queue_free()
+	if release_taken:
+		var gate := get_node_or_null("WalkGate")
+		if gate:
+			gate.queue_free()
+	if crew_found:
+		for crew in get_node("Crew").get_children():
+			if crew.get("following") != null:
+				crew.following = true
+	var map := get_node_or_null("HUD/Map")
+	if map:
+		var visited: Dictionary = data.get("visited", {})
+		for room in visited:
+			map.visited[room] = bool(visited[room])
+	remaining = 0
+	for enemy in enemies.get_children():
+		if is_instance_valid(enemy) and not enemy.is_queued_for_deletion():
+			remaining += 1
+	continued = true
+	mission_step = -1
+	_refresh_status()
+	_refresh_mission()
+	message_label.text = "Rescue continued."
+	arrival_timer = 3.0
+	Sfx.set_place(_place_name(player.global_position))
+
+
+func _saved_nodes() -> Array[String]:
+	return [
+		"Pickups/SMG",
+		"Pickups/Scatter",
+		"Pickups/SMGAmmo",
+		"Pickups/ScatterAmmo",
+		"Pickups/ArmoryAmmo",
+		"Pickups/Release",
+		"Medkit",
+		"StoresMedkit",
+		"TunnelMedkit",
+		"ArmoryMedkit",
+		"CacheSeal",
+		"TunnelSeal",
+		"Door",
+		"WalkGate",
+		"Enemies/MouthA",
+		"Enemies/MouthB",
+		"Enemies/Balcony",
+		"Enemies/RifleA",
+		"Enemies/RifleB",
+		"Enemies/RifleC",
+		"Enemies/RifleD",
+		"Enemies/Sentry",
+		"Enemies/DroneA",
+		"Enemies/DroneB",
+		"Enemies/DroneC",
+		"Enemies/RifleF",
+		"Enemies/ShieldA",
+		"Enemies/ShieldB",
+		"Enemies/StationRifle",
+		"Enemies/HoldingShield",
+		"Enemies/HoldingRifle",
+		"Enemies/RecordsRifle",
+		"Enemies/RecordsShield",
+		"Enemies/RecordsDrone",
+	]
 
 
 func show_note(text: String) -> void:

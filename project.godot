@@ -22,6 +22,7 @@ Controls="*res://scripts/controls.gd"
 WeaponDB="*res://scripts/weapons.gd"
 Art="*res://scripts/art.gd"
 Sfx="*res://scripts/sfx.gd"
+SaveGame="*res://scripts/save_game.gd"
 
 [display]
 

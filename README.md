@@ -24,7 +24,9 @@ Riflemen, shield troops, sentry guns, and scout drones are all targets you can b
 
 Shots, hits, doors, and pickups make sound. The cave has a low rumble and drips. Past the command arch the station has a quieter steel hum.
 
-If you die, press restart and the rescue begins again at the cave mouth.
+The rescue saves as you go, and again when you close the window. Open the game again and it continues from that save. R starts a new rescue at the cave mouth.
+
+If you die, press R and the rescue begins again at the cave mouth.
 
 ## Controls
 
@@ -43,7 +45,7 @@ Keyboard and mouse:
 | Crouch | S or Down, while standing on the ground |
 | Hide | Crouch behind a low rock. Standing, you can shoot over it |
 | Drop from a ledge | S or Down, while hanging |
-| Restart | R |
+| New rescue | R |
 
 Controller:
 
@@ -57,7 +59,7 @@ Controller:
 | Switch weapon | LB / RB |
 | Crouch | Left stick down, while standing on the ground |
 | Drop from a ledge | Left stick down, while hanging |
-| Restart | Back |
+| New rescue | Back |
 
 ## Weapons
 
