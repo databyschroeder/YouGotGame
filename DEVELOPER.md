@@ -56,7 +56,7 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | `shaders/edge_fade.gdshader` | Fades the left edge of a backdrop so the next place dissolves in |
 | `assets/` | Backgrounds, tiles, and character art |
 | `tools/prepare_art.py` | Turns generated source images into game PNGs |
-| `tools/prepare_walk.py` | Keys and aligns the walk frames for the hero, riflemen, and shields |
+| `tools/prepare_walk.py` | Keys and aligns the walk frames for the hero, riflemen, and shields. It also removes the painted pistol from the hero frames |
 | `tools/*.gd` | Headless tests |
 
 `scripts/phase_gate.gd` and `scenes/phase_gate.tscn` are leftover from the sealed-phase version. Nothing in `main.tscn` instances them.
@@ -151,9 +151,9 @@ The player mask is 5, which is world plus enemies. Enemy mask is 1, world only, 
 
 Shield troops ignore shots that come from the direction they are facing. Riflemen shoot when they can see the player. Sight is a raycast on the world layer, so rock blocks vision.
 
-Facing follows walking. The mouse turns him only after it moves, or while shooting, so a parked cursor does not leave him facing left. S or Down crouches on the ground and drops from a ledge while hanging. Crouch lowers the body to 48 pixels and the gun. Low cover is 52 pixels tall, in the `cover` group, and draws in front of the player. Sight rays aim at `player.sight_point()`, the head when standing and the crouched head when down, so low rock hides a crouch and not a stand. Tall outcrops hide either. `tools/cover_test.gd` checks both.
+Facing follows walking. The mouse turns him after it moves, and while he stands still the gun stays on that aim. Walking without a recent mouse move returns facing to the walk, so a parked cursor does not leave him facing left. Shooting also aims at the mouse. S or Down crouches on the ground and drops from a ledge while hanging. Crouch lowers the body to 48 pixels and the gun. Low cover is 52 pixels tall, in the `cover` group, and draws in front of the player. Sight rays aim at `player.sight_point()`, the head when standing and the crouched head when down, so low rock hides a crouch and not a stand. Tall outcrops hide either. `tools/cover_test.gd` checks both.
 
-The player starts with 10 health. Enemy shots deal 1, and a hit grants 0.85 seconds of invulnerability. A medkit restores 3. Weapon numbers live in `scripts/weapons.gd`. The pistol has infinite ammo. The SMG and Scatter Gun get their ammo when picked up. Held-weapon art and grip points live in `scripts/gun_visual.gd`. The pistol sprite stays hidden, because the walk frames already hold a pistol. The SMG and Scatter Gun draw over those hands. The held gun stays in those hands, leans with the body, and does not swing off the arms. The laser and the shot follow the aim, and the body leans a little toward it. `hero_visual.gd` and `enemy_visual.gd` play four walk frames in step order: a stride, the rear boot lifted low, both boots down, and the front boot reaching forward. The rear boot stays near the ground. Step rate follows distance traveled, about 52 pixels a step for the hero and 40 for a soldier. Standing shows the feet-together frame and a small breath. A shot kicks the body and the gun back. A shadow sits under the feet. Drones and turrets stay whole sprites.
+The player starts with 10 health. Enemy shots deal 1, and a hit grants 0.85 seconds of invulnerability. A medkit restores 3. Weapon numbers live in `scripts/weapons.gd`. The pistol has infinite ammo. The SMG and Scatter Gun get their ammo when picked up. Held-weapon art and grip points live in `scripts/gun_visual.gd`. The painted pistol is removed from the hero walk frames, including the short barrel and trigger that still showed past the fingers. At the hero's 100-pixel height that leftover read as a stick. The held pistol, SMG, and Scatter Gun are drawn over the hands at a size that still reads as a gun. The grip stays in those hands, and the barrel turns with the aim, including up toward a drone. While the hero is standing still, the gun stays on the mouse after the mouse has moved. Walking without a recent mouse move returns facing to the walk. The shot leaves the barrel. The body leans a little toward the aim. `hero_visual.gd` and `enemy_visual.gd` play four walk frames in step order: a stride, the rear boot lifted low, both boots down, and the front boot reaching forward. The rear boot stays near the ground. Step rate follows distance traveled, about 52 pixels a step for the hero and 40 for a soldier. Standing shows the feet-together frame and a small breath. A shot kicks the body and the gun back. A shadow sits under the feet. Drones and turrets stay whole sprites.
 
 ## Art
 
@@ -184,6 +184,10 @@ Keep the side-on camera. Keep one mission line on screen. Add length by opening 
 
 ## Log
 
+- 2026-12-28: The thin aim line past the held gun is gone. That line was the stick still showing in the hands. The gun still turns with the aim, including up toward a drone.
+- 2026-12-28: The leftover painted barrel and trigger are gone from the hero walk frames. The held gun turns with the aim, so it lifts toward a drone, and the grip stays in the hands.
+- 2026-12-28: The painted pistol is removed from the hero walk frames. At game height it showed as a stick beside the held gun. The held pistol stays drawn over the hands.
+- 2026-12-28: The held pistol is drawn over the hero's hands at a size that reads as a gun. The painted pistol on the walk frames shrinks to a stick at game height. The laser leaves the barrel.
 - 2026-12-28: The station crew are painted people who wait past the blast door and walk out with the player. The crew beacon label stays readable above the soldiers, and the held gun leans with the hero's body.
 - 2026-12-28: The held gun stays in the hero's hands while the laser shows the aim. The beacon, locked medkit, and station crew are labeled in plain words, and the crew walks out with the player after the blast door opens.
 - 2026-12-28: Walk steps now follow a real stride. The rear boot lifts low, the feet pass, and the front boot reaches, for the hero, riflemen, and shield troops. Soldiers no longer kick the rear boot up, and the step rate follows how far they travel.

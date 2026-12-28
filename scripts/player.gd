@@ -48,6 +48,7 @@ var pull_target := Vector2.ZERO
 var crouching := false
 var stand_shape_pos := Vector2.ZERO
 var mouse_aim_timer := 0.0
+var mouse_aim_latched := false
 var last_mouse := Vector2.INF
 var aiming := false
 
@@ -197,15 +198,20 @@ func _aim_gun() -> void:
 		last_mouse = mouse
 	elif mouse.distance_to(last_mouse) > 2.0:
 		mouse_aim_timer = 1.4
+		mouse_aim_latched = true
 		last_mouse = mouse
 	else:
 		mouse_aim_timer = max(mouse_aim_timer - get_physics_process_delta_time(), 0.0)
+
+	var walking := absf(Controls.move_axis()) > 0.2
+	if walking and mouse_aim_timer <= 0.0 and not Input.is_action_pressed("shoot"):
+		mouse_aim_latched = false
 
 	aiming = false
 	if stick.length() > 0.28:
 		aim_dir = stick.normalized()
 		aiming = true
-	elif mouse_aim_timer > 0.0 or Input.is_action_pressed("shoot"):
+	elif mouse_aim_timer > 0.0 or mouse_aim_latched or Input.is_action_pressed("shoot"):
 		var mouse_aim := get_global_mouse_position() - gun.global_position
 		if mouse_aim.length() > 0.001:
 			aim_dir = mouse_aim.normalized()
@@ -215,10 +221,10 @@ func _aim_gun() -> void:
 
 	if aiming and abs(aim_dir.x) > 0.15:
 		facing = sign(aim_dir.x)
-	# The gun stays in the painted hands and leans with the body. The laser and the shot follow the aim.
-	gun.rotation = hero_visual.rotation
-	gun.scale = Vector2(facing, 1.0)
-	var hand := Vector2(22.0 * facing, 4.0 if crouching else -26.0)
+	# Grip stays in the hands. The barrel follows the aim, including up toward a drone.
+	gun.rotation = aim_dir.angle()
+	gun.scale = Vector2(1.0, -1.0 if aim_dir.x < 0.0 else 1.0)
+	var hand := Vector2(12.0 * facing, -17.0 if crouching else -23.0)
 	if hero_visual.has_method("hand_shift"):
 		var shift: Vector2 = hero_visual.hand_shift()
 		hand += Vector2(shift.x * facing, shift.y)
@@ -228,7 +234,7 @@ func _aim_gun() -> void:
 	if gun_visual:
 		gun_visual.aim_dir = aim_dir
 	if gun_visual:
-		muzzle.position = Vector2(gun_visual.muzzle_distance, 0.0)
+		muzzle.position = gun_visual.muzzle_offset
 
 
 func _set_crouch(want: bool) -> void:

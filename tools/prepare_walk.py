@@ -128,9 +128,100 @@ def place_set(prefix: str, names: list[str]) -> None:
         x = int(round(canvas_w * 0.5 - centers[index]))
         y = int(round((canvas_h - 6) - bottoms[index]))
         canvas.alpha_composite(im, (x, y))
+        if prefix == "hero_walk":
+            canvas = strip_painted_pistol(canvas)
         out = os.path.join(DST, "%s_%d.png" % (prefix, index))
         canvas.save(out)
         print(prefix, index, canvas.size)
+
+
+def _is_glove(pixel: tuple[int, int, int, int]) -> bool:
+    r, g, b, a = pixel
+    # Tan glove, not a light gray highlight on the painted barrel.
+    return a >= 20 and r >= 48 and (r - b) >= 22 and b <= 80 and r + 12 >= g
+
+
+def _is_tan(pixel: tuple[int, int, int, int]) -> bool:
+    r, g, b, a = pixel
+    return a >= 40 and r >= 46 and (r - b) >= 16 and b <= 90 and r + 14 >= g
+
+
+def _clear_pistol_leftovers(im: Image.Image) -> Image.Image:
+    # A short barrel or trigger left past the fingers still reads as a stick at game height.
+    out = im.copy()
+    px = out.load()
+    width, height = out.size
+    for y in range(140, min(180, height)):
+        front = -1
+        for x in range(240, width):
+            if _is_tan(px[x, y]):
+                front = x
+        for x in range(width):
+            r, g, b, a = px[x, y]
+            if a < 12 or _is_tan((r, g, b, a)):
+                continue
+            past_fist = front >= 0 and x > front
+            isolated_stub = x >= 290
+            green_hook = x >= 284 and y >= 164 and g >= r + 3 and g >= b and max(r, g, b) <= 85
+            if past_fist or isolated_stub or green_hook:
+                px[x, y] = (0, 0, 0, 0)
+    for y in range(163, min(174, height)):
+        x = 250
+        while x < min(310, width):
+            if px[x, y][3] < 16:
+                x += 1
+                continue
+            start = x
+            while x < width and px[x, y][3] >= 16:
+                x += 1
+            end = x - 1
+            run = end - start + 1
+            left_clear = start == 0 or px[start - 1, y][3] < 16
+            right_clear = end >= width - 1 or px[end + 1, y][3] < 16
+            if run <= 3 and left_clear and right_clear and start >= 268 and end <= 282:
+                for gx in range(start, end + 1):
+                    px[gx, y] = (0, 0, 0, 0)
+    return out
+
+
+def strip_painted_pistol(im: Image.Image) -> Image.Image:
+    # The painted pistol shrinks to a stick at game height. The held gun is drawn over the hands.
+    px = im.load()
+    width, height = im.size
+    rows = [
+        y
+        for y in range(130, min(175, height))
+        if any(px[x, y][3] > 20 for x in range(min(310, width - 1), width))
+    ]
+    out = im.copy()
+    if rows:
+        top, bot = min(rows), max(rows)
+        left = width
+        for y in range(top, bot + 1):
+            for x in range(245, width):
+                if px[x, y][3] > 20:
+                    left = min(left, x)
+                    break
+        op = out.load()
+        for y in range(max(0, top - 2), bot + 1):
+            for x in range(left, width):
+                if op[x, y][3] > 0 and not _is_glove(op[x, y]):
+                    op[x, y] = (0, 0, 0, 0)
+        for y in range(bot + 1, min(173, height)):
+            for x in range(268, width):
+                r, g, b, a = op[x, y]
+                if a < 8 or _is_glove((r, g, b, a)):
+                    continue
+                if max(r, g, b) <= 36:
+                    op[x, y] = (0, 0, 0, 0)
+        for y in range(188, min(214, height)):
+            for x in range(244, min(288, width)):
+                r, g, b, a = op[x, y]
+                if a < 8 or _is_glove((r, g, b, a)):
+                    continue
+                if max(r, g, b) <= 30 and (r - b) <= 8:
+                    op[x, y] = (0, 0, 0, 0)
+    return _clear_pistol_leftovers(out)
 
 
 def crop_sheet_panel(sheet_name: str, out_name: str) -> None:

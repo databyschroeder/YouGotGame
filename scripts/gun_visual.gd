@@ -3,8 +3,8 @@ extends Node2D
 const WEAPONS := {
 	"pistol": {
 		"path": "res://assets/weapon_pistol.png",
-		"width": 24.0,
-		"grip": Vector2(0.30, 0.42),
+		"width": 36.0,
+		"grip": Vector2(0.34, 0.50),
 	},
 	"smg": {
 		"path": "res://assets/pickup_smg.png",
@@ -20,6 +20,7 @@ const WEAPONS := {
 
 var weapon_id := "pistol"
 var muzzle_distance := 16.0
+var muzzle_offset := Vector2(16.0, 0.0)
 var aim_dir := Vector2.RIGHT
 var _shown_weapon := ""
 var _rest := Vector2.ZERO
@@ -42,20 +43,6 @@ func _process(delta: float) -> void:
 	_kick = max(_kick - delta * 8.0, 0.0)
 	# Keep the overlay on the hands. The body already kicks back with the shot.
 	sprite.position = _rest + Vector2(-_kick * 1.2, 0)
-	queue_redraw()
-
-
-func _draw() -> void:
-	var laser := Color(1.0, 0.82, 0.28, 0.7)
-	match weapon_id:
-		"smg":
-			laser = Color(0.45, 0.92, 1.0, 0.7)
-		"scatter":
-			laser = Color(1.0, 0.48, 0.22, 0.7)
-	var muzzle_local := Vector2(muzzle_distance + 2.0, 0.0)
-	var tip_local := to_local(global_position + aim_dir.normalized() * 72.0)
-	draw_line(muzzle_local, tip_local, laser, 1.2)
-	draw_circle(tip_local, 1.6, laser)
 
 
 func _apply_weapon() -> void:
@@ -64,8 +51,8 @@ func _apply_weapon() -> void:
 	var texture: Texture2D = Art.texture(data["path"])
 	sprite.texture = texture
 	sprite.centered = true
-	# The walk frames already hold the pistol. Other guns cover that painted pistol.
-	sprite.visible = weapon_id != "pistol"
+	# The painted pistol shrinks to a stick at game height. Draw the held gun over the hands.
+	sprite.visible = true
 	if texture == null:
 		return
 	var scale_factor: float = float(data["width"]) / float(texture.get_width())
@@ -76,4 +63,36 @@ func _apply_weapon() -> void:
 		(0.5 - grip.y) * float(texture.get_height()) * scale_factor
 	)
 	sprite.position = _rest
-	muzzle_distance = float(data["width"]) * (1.0 - grip.x)
+	var tip := _barrel_tip(texture)
+	muzzle_offset = Vector2(
+		(tip.x - grip.x * float(texture.get_width())) * scale_factor,
+		(tip.y - grip.y * float(texture.get_height())) * scale_factor
+	)
+	muzzle_distance = muzzle_offset.x
+
+
+func _barrel_tip(texture: Texture2D) -> Vector2:
+	var image := texture.get_image()
+	if image == null:
+		return Vector2(float(texture.get_width() - 1), float(texture.get_height()) * 0.2)
+	if image.is_compressed():
+		image.decompress()
+	var width := image.get_width()
+	var height := image.get_height()
+	var right := 0
+	for y in height:
+		for x in range(width - 1, -1, -1):
+			if image.get_pixel(x, y).a > 0.8:
+				right = maxi(right, x)
+				break
+	var top := height
+	var bottom := 0
+	var found := false
+	for y in height:
+		if image.get_pixel(right, y).a > 0.8:
+			top = mini(top, y)
+			bottom = maxi(bottom, y)
+			found = true
+	if not found:
+		return Vector2(float(width - 1), float(height) * 0.2)
+	return Vector2(float(right), float(top + bottom) * 0.5)
