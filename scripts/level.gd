@@ -9,89 +9,152 @@ const COMMAND_X := 3840.0
 
 func _ready() -> void:
 	_add_backgrounds()
-	_add_shores()
 	_build_complex()
+	_add_clues()
 
 
 func _build_complex() -> void:
-	_add_solid(Rect2(0, 1280, COMMAND_X, 160), "res://assets/tile_cave_ground.png")
-	_add_solid(Rect2(COMMAND_X, 1280, WORLD_WIDTH - COMMAND_X, 160), "res://assets/tile_metal_floor.png")
+	# Rock until the command arch, then steel. The change is the gateway, not a faded photo.
+	_add_floor(Rect2(0, 1280, COMMAND_X, 160), false)
+	_add_floor(Rect2(COMMAND_X, 1280, WORLD_WIDTH - COMMAND_X, 160), true)
 	_add_solid(Rect2(0, 0, 40, WORLD_HEIGHT), "res://assets/tile_rock_wall.png")
 	_add_solid(Rect2(WORLD_WIDTH - 40, 0, 40, WORLD_HEIGHT), "res://assets/tile_metal_wall.png")
 	_add_solid(Rect2(0, 0, COMMAND_X, 40), "res://assets/tile_rock_wall.png")
 	_add_solid(Rect2(COMMAND_X, 0, WORLD_WIDTH - COMMAND_X, 40), "res://assets/tile_metal_wall.png")
 
-	# Cave Mouth: 100px steps up from the entrance.
-	_add_platform(Rect2(280, 1180, 220, 26), false)
-	_add_platform(Rect2(540, 1080, 200, 26), false)
-	_add_platform(Rect2(780, 1180, 180, 26), false)
-	_add_platform(Rect2(980, 1180, 200, 26), false)
-	_add_platform(Rect2(1160, 1080, 200, 26), false)
+	_add_arch(1000, "Waterfall Cavern", false)
+	_add_arch(2520, "Deep Tunnels", false)
+	_add_arch(3630, "Command Complex", true)
 
-	# Waterfall Cavern and the SMG gallery.
-	_add_platform(Rect2(1400, 1180, 200, 26), false)
-	_add_platform(Rect2(1620, 1080, 200, 26), false)
-	_add_platform(Rect2(1840, 980, 180, 26), false)
-	_add_platform(Rect2(2060, 1080, 200, 26), false)
-	_add_platform(Rect2(2280, 1180, 200, 26), false)
+	# Rock rises out of the floor. Nothing hangs in the cave.
+	_add_outcrop(Rect2(420, 1170, 380, 110))
+	_add_outcrop(Rect2(1340, 1180, 240, 100))
+	_add_outcrop(Rect2(1560, 1080, 420, 200))
+	# A thick balcony grown off the cache rock. The floor path stays open underneath.
+	_add_balcony(Rect2(1980, 1080, 260, 90))
+	_add_balcony(Rect2(2240, 1040, 140, 130))
+	_add_outcrop(Rect2(2780, 1180, 260, 100))
+	_add_outcrop(Rect2(3340, 1170, 280, 110))
+	# A high road through the tunnels. One-way, so the floor path stays open.
+	_add_platform(Rect2(2860, 1120, 220, 26), false)
+	_add_platform(Rect2(3320, 1000, 240, 26), false)
 
-	# Deep Tunnels.
-	_add_platform(Rect2(2560, 1180, 200, 26), false)
-	_add_platform(Rect2(2780, 1080, 200, 26), false)
-	_add_platform(Rect2(3000, 980, 180, 26), false)
-	_add_platform(Rect2(3220, 1080, 200, 26), false)
-	_add_platform(Rect2(3440, 1180, 200, 26), false)
-	_add_platform(Rect2(3660, 1180, 180, 26), false)
-
-	# Command Complex, scatter vault, and shield hall.
-	_add_platform(Rect2(3880, 1180, 180, 26), true)
-	_add_platform(Rect2(4060, 1080, 220, 26), true)
+	# Command decks are bolted to columns, then to the blast wall.
+	_add_deck(Rect2(3880, 1180, 180, 26))
+	_add_deck(Rect2(4060, 1080, 228, 26))
 	_add_solid(Rect2(4288, 40, 44, 1040), "res://assets/tile_metal_wall.png")
-	_add_platform(Rect2(4480, 1180, 220, 26), true)
-	_add_platform(Rect2(4740, 1080, 200, 26), true)
-	_add_platform(Rect2(4960, 1180, 120, 26), true)
-
-
-func _add_shores() -> void:
-	# Cover painted water so soldiers stand on rock instead of in the lake.
-	_add_shore(Rect2(1280, 1188, 2560, 92), "res://assets/tile_cave_ground.png")
-
-
-func _add_shore(rect: Rect2, texture_path: String) -> void:
-	var sprite := _make_tiled_sprite(texture_path, rect.size)
-	sprite.position = rect.position
-	sprite.z_index = -8
-	sprite.modulate = Color(0.82, 0.84, 0.80)
-	geometry.add_child(sprite)
+	_add_deck(Rect2(4480, 1180, 220, 26))
+	_add_deck(Rect2(4740, 1080, 200, 26))
+	_add_deck(Rect2(4960, 1180, 120, 26))
 
 
 func _add_backgrounds() -> void:
-	_add_backdrop("res://assets/bg_cave_mouth.png", 0.0)
-	_add_backdrop("res://assets/bg_waterfall_cavern.png", 1280.0)
-	_add_backdrop("res://assets/bg_cave_tunnel.png", 2560.0)
-	_add_backdrop("res://assets/bg_command_room.png", 3840.0)
+	# One rock wall the whole way through the cave. Steel starts at the command arch.
+	var cave := _make_tiled_sprite("res://assets/tile_rock_wall.png", Vector2(COMMAND_X, 1280.0))
+	cave.z_index = -20
+	cave.modulate = Color(0.34, 0.36, 0.34)
+	geometry.add_child(cave)
+	var steel := _make_tiled_sprite("res://assets/tile_metal_wall.png", Vector2(WORLD_WIDTH - COMMAND_X, 1280.0))
+	steel.position = Vector2(COMMAND_X, 0)
+	steel.z_index = -20
+	steel.modulate = Color(0.32, 0.34, 0.38)
+	geometry.add_child(steel)
 
 
-func _add_backdrop(path: String, x: float) -> void:
-	var texture: Texture2D = Art.texture(path)
-	if texture == null:
-		return
-	var sprite := Sprite2D.new()
-	sprite.texture = texture
-	sprite.centered = false
-	sprite.position = Vector2(x, 0)
-	sprite.z_index = -20
-	sprite.scale = Vector2(1280.0 / float(texture.get_width()), 1280.0 / float(texture.get_height()))
-	sprite.modulate = Color(0.94, 0.95, 0.96)
-	geometry.add_child(sprite)
+func _add_arch(x: float, title: String, metal: bool) -> void:
+	var path := "res://assets/tile_metal_wall.png" if metal else "res://assets/tile_rock_wall.png"
+	var tint := Color(0.48, 0.50, 0.54) if metal else Color(0.46, 0.48, 0.44)
+	# Short posts and a beam, sitting on the floor, with room to walk under the beam.
+	_add_solid(Rect2(x, 1160, 34, 120), path, false, Vector2.ZERO, true, tint)
+	_add_solid(Rect2(x + 156, 1160, 34, 120), path, false, Vector2.ZERO, true, tint)
+	var beam := _add_solid(Rect2(x, 1088, 190, 72), path, false, Vector2.ZERO, true, tint)
+	var cap_path := "res://assets/ledge_metal.png" if metal else "res://assets/ledge_rock.png"
+	var cap := _make_stretch_sprite(cap_path, Vector2(210.0, _shelf_height(cap_path, 210.0)))
+	cap.position = Vector2(-10.0, -6.0)
+	beam.add_child(cap)
+	var label := Label.new()
+	label.text = title
+	label.position = Vector2(x + 18, 1058)
+	label.z_index = 5
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
+	geometry.add_child(label)
+
+
+func _add_balcony(rect: Rect2) -> void:
+	var body := _add_ledge_body(rect, false, false)
+	body.add_to_group("ledge")
+	body.set_meta("ledge_rect", Rect2(rect.position, Vector2(rect.size.x, 26.0)))
+	body.set_meta("metal", false)
+
+
+func _add_outcrop(rect: Rect2) -> void:
+	var body := _add_ledge_body(rect, false, false)
+	body.add_to_group("ledge")
+	body.set_meta("ledge_rect", Rect2(rect.position, Vector2(rect.size.x, 26.0)))
+	body.set_meta("metal", false)
+
+
+func _add_ledge_body(rect: Rect2, metal: bool, one_way: bool) -> StaticBody2D:
+	var path := "res://assets/ledge_metal.png" if metal else "res://assets/ledge_rock.png"
+	var body := _add_solid(rect, path, one_way, Vector2.ZERO, false)
+	var lip_h := minf(_shelf_height(path, rect.size.x), 78.0)
+	if not one_way and rect.size.y > 64.0:
+		# Same rock as the shelf, grown down into the floor so the lip is not floating.
+		var column := _make_rock_support(path, Vector2(rect.size.x * 0.78, rect.size.y - 18.0))
+		column.position = Vector2(rect.size.x * 0.11, 22.0)
+		body.add_child(column)
+	body.add_child(_make_stretch_sprite(path, Vector2(rect.size.x, lip_h)))
+	return body
+
+
+func _add_floor(rect: Rect2, metal: bool) -> void:
+	var wall := "res://assets/tile_metal_wall.png" if metal else "res://assets/tile_rock_wall.png"
+	var tint := Color(0.32, 0.34, 0.38) if metal else Color(0.34, 0.36, 0.34)
+	var body := _add_solid(rect, wall, false, Vector2.ZERO, false)
+	body.add_child(_make_matched_wall(wall, rect.size, tint))
+
+
+func _add_clues() -> void:
+	_add_clue(Vector2(860, 1120), "SMG cache is up the falls")
+	_add_clue(Vector2(1680, 1008), "SMG")
+	_add_clue(Vector2(3920, 1120), "Scatter Gun breaks the blast door")
+	_add_clue(Vector2(2920, 1076), "High road. Scout drone, any gun.")
+	_add_clue(Vector2(3000, 1204), "Sentry gun. Any weapon brings it down.")
+
+
+func _add_clue(at: Vector2, text: String) -> void:
+	var label := Label.new()
+	label.text = text
+	label.position = at
+	label.z_index = 6
+	label.add_theme_font_size_override("font_size", 13)
+	label.add_theme_color_override("font_color", Color(0.96, 0.9, 0.62))
+	geometry.add_child(label)
+
+
+func _add_deck(rect: Rect2) -> void:
+	_add_platform(rect, true)
+	_add_column(rect.position.x + 16.0, rect.position.y + rect.size.y, 1280.0)
+	_add_column(rect.end.x - 28.0, rect.position.y + rect.size.y, 1280.0)
+
+
+func _add_column(x: float, top: float, bottom: float) -> void:
+	var column := _make_tiled_sprite("res://assets/tile_metal_wall.png", Vector2(18.0, bottom - top))
+	column.position = Vector2(x, top)
+	column.z_index = -2
+	column.modulate = Color(0.72, 0.74, 0.78)
+	geometry.add_child(column)
 
 
 func _add_platform(rect: Rect2, metal: bool) -> void:
-	var path := "res://assets/tile_metal_platform.png" if metal else "res://assets/tile_cave_ledge.png"
-	_add_solid(rect, path, true, Vector2(rect.size.x, 54.0))
+	var body := _add_ledge_body(rect, metal, true)
+	body.add_to_group("ledge")
+	body.set_meta("ledge_rect", rect)
+	body.set_meta("metal", metal)
 
 
-func _add_solid(rect: Rect2, texture_path: String, one_way: bool = false, visual_size: Vector2 = Vector2.ZERO) -> void:
+func _add_solid(rect: Rect2, texture_path: String, one_way: bool = false, visual_size: Vector2 = Vector2.ZERO, add_visual: bool = true, tint: Color = Color.WHITE) -> StaticBody2D:
 	var body := StaticBody2D.new()
 	body.position = rect.position
 	body.collision_layer = 1
@@ -105,9 +168,107 @@ func _add_solid(rect: Rect2, texture_path: String, one_way: bool = false, visual
 	shape.one_way_collision = one_way
 	body.add_child(shape)
 
-	var draw_size := visual_size if visual_size != Vector2.ZERO else rect.size
-	body.add_child(_make_tiled_sprite(texture_path, draw_size))
+	if add_visual:
+		var draw_size := visual_size if visual_size != Vector2.ZERO else rect.size
+		var sprite := _make_tiled_sprite(texture_path, draw_size)
+		sprite.modulate = tint
+		body.add_child(sprite)
 	geometry.add_child(body)
+	return body
+
+
+func _dress_ledge(body: StaticBody2D, rect: Rect2, metal: bool) -> void:
+	var path := "res://assets/tile_metal_platform.png" if metal else "res://assets/tile_cave_ledge.png"
+	var visual_height := 62.0 if not metal else 56.0
+	var body_sprite := _make_tiled_sprite(path, Vector2(rect.size.x, visual_height))
+	body_sprite.modulate = Color(0.96, 0.97, 0.94) if not metal else Color(0.94, 0.95, 0.97)
+	body.add_child(body_sprite)
+
+	var shadow := Polygon2D.new()
+	shadow.color = Color(0.01, 0.02, 0.02, 0.42)
+	shadow.polygon = PackedVector2Array([
+		Vector2(10, visual_height - 4),
+		Vector2(rect.size.x - 6, visual_height - 4),
+		Vector2(rect.size.x + 4, visual_height + 10),
+		Vector2(16, visual_height + 10),
+	])
+	shadow.z_index = -1
+	body.add_child(shadow)
+
+	var underside := Polygon2D.new()
+	underside.color = Color(0.08, 0.09, 0.08, 0.55) if not metal else Color(0.06, 0.07, 0.08, 0.6)
+	underside.polygon = PackedVector2Array([
+		Vector2(2, visual_height - 6),
+		Vector2(rect.size.x - 2, visual_height - 6),
+		Vector2(rect.size.x - 8, visual_height + 3),
+		Vector2(8, visual_height + 3),
+	])
+	body.add_child(underside)
+
+
+func _make_rock_support(path: String, size: Vector2) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	var texture: Texture2D = Art.texture(path)
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.region_enabled = true
+	if texture == null:
+		return sprite
+	var region := Rect2(texture.get_width() * 0.08, texture.get_height() * 0.30, texture.get_width() * 0.84, texture.get_height() * 0.40)
+	sprite.region_rect = region
+	sprite.scale = Vector2(size.x / region.size.x, size.y / region.size.y)
+	return sprite
+
+
+func _make_matched_wall(path: String, size: Vector2, tint: Color) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	var texture: Texture2D = Art.texture(path)
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	sprite.region_enabled = true
+	sprite.modulate = tint
+	sprite.position = Vector2(0, -24)
+	if texture == null:
+		return sprite
+	var scale_factor := 1280.0 / float(texture.get_height())
+	sprite.scale = Vector2(scale_factor, scale_factor)
+	sprite.region_rect = Rect2(0, 0, size.x / scale_factor, (size.y + 24.0) / scale_factor)
+	return sprite
+
+
+func _shelf_height(path: String, width: float) -> float:
+	var texture: Texture2D = Art.texture(path)
+	if texture == null or texture.get_width() == 0:
+		return 48.0
+	return width * float(texture.get_height()) / float(texture.get_width())
+
+
+func _make_cap_tile(path: String, size: Vector2, cap_ratio: float) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	var texture: Texture2D = Art.texture(path)
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	sprite.region_enabled = true
+	if texture == null:
+		return sprite
+	var cap_h := maxf(float(texture.get_height()) * cap_ratio, 1.0)
+	var scale_factor := size.y / cap_h
+	sprite.scale = Vector2(scale_factor, scale_factor)
+	sprite.region_rect = Rect2(0, 0, size.x / scale_factor, cap_h)
+	return sprite
+
+
+func _make_stretch_sprite(path: String, size: Vector2) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	var texture: Texture2D = Art.texture(path)
+	sprite.texture = texture
+	sprite.centered = false
+	if texture == null:
+		return sprite
+	sprite.scale = Vector2(size.x / float(texture.get_width()), size.y / float(texture.get_height()))
+	return sprite
 
 
 func _make_tiled_sprite(path: String, size: Vector2) -> Sprite2D:

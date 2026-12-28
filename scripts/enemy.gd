@@ -12,29 +12,61 @@ var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 var facing := -1.0
 var health := 3
 var origin_x := 0.0
+var origin_y := 0.0
 var shoot_timer := 0.6
 var hurt_timer := 0.0
 var speed := 70.0
 var sight_range := 520.0
+var note_cooldown := 0.0
 
 
 func _ready() -> void:
 	add_to_group("enemy")
 	origin_x = global_position.x
+	origin_y = global_position.y
 	visual.kind = kind
 	if visual.has_method("_apply_texture"):
 		visual._apply_texture()
 	if kind == "shield":
-		health = 6
+		health = 8
 		speed = 48.0
 		sight_range = 280.0
+	elif kind == "turret":
+		health = 8
+		speed = 0.0
+		sight_range = 640.0
+	elif kind == "drone":
+		health = 3
+		speed = 90.0
+		sight_range = 480.0
+		_resize_hitbox(Vector2(54, 22), Vector2(0, 6))
+	if kind == "turret":
+		_resize_hitbox(Vector2(50, 58), Vector2(0, 8))
 	shoot_timer = randf_range(0.3, 0.9)
+
+
+func _resize_hitbox(box: Vector2, at: Vector2) -> void:
+	var shape_node := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if shape_node == null:
+		return
+	var rect := RectangleShape2D.new()
+	rect.size = box
+	shape_node.shape = rect
+	shape_node.position = at
 
 
 func _physics_process(delta: float) -> void:
 	hurt_timer = max(hurt_timer - delta, 0.0)
+	note_cooldown = max(note_cooldown - delta, 0.0)
 	visual.hurt = hurt_timer > 0.0
 	visual.blocking = kind == "shield"
+
+	if kind == "drone":
+		_fly_drone(delta)
+		return
+	if kind == "turret":
+		_run_turret(delta)
+		return
 
 	if not is_on_floor():
 		velocity.y += gravity * delta
@@ -72,15 +104,69 @@ func _physics_process(delta: float) -> void:
 		facing *= -1.0
 
 
-func take_weapon_hit(damage: int, _weapon_id: String = "", from_dir: Vector2 = Vector2.ZERO) -> void:
-	if kind == "shield" and from_dir.x * facing < 0.0:
-		# Shot came from the front, into the shield.
-		return
+func _fly_drone(delta: float) -> void:
+	var player := _get_player()
+	var sees_player := player != null and _can_see(player)
+	var offset := global_position.x - origin_x
+	if sees_player:
+		facing = sign(player.global_position.x - global_position.x)
+		if facing == 0.0:
+			facing = 1.0
+		velocity.x = 0.0
+		shoot_timer -= delta
+		if shoot_timer <= 0.0:
+			_shoot_at(player)
+			shoot_timer = 1.15
+	else:
+		if abs(offset) > patrol_distance:
+			facing = -sign(offset)
+		velocity.x = facing * speed
+	var hover := origin_y + sin((Time.get_ticks_msec() / 1000.0) + origin_x) * 16.0
+	velocity.y = (hover - global_position.y) * 3.0
+	visual.facing = facing
+	visual.moving = true
+	move_and_slide()
+
+
+func _run_turret(delta: float) -> void:
+	if not is_on_floor():
+		velocity.y += gravity * delta
+	else:
+		velocity.y = 0.0
+	velocity.x = 0.0
+	var player := _get_player()
+	if player != null and _can_see(player):
+		facing = sign(player.global_position.x - global_position.x)
+		if facing == 0.0:
+			facing = 1.0
+		shoot_timer -= delta
+		if shoot_timer <= 0.0:
+			_shoot_at(player)
+			shoot_timer = 0.7
+	visual.facing = facing
+	visual.moving = false
+	move_and_slide()
+
+
+func take_weapon_hit(damage: int, weapon_id: String = "", from_dir: Vector2 = Vector2.ZERO) -> void:
+	if kind == "shield" and from_dir.x * facing < 0.0 and weapon_id != "scatter":
+		# The shield is facing you. You can still bring it down, just slower.
+		damage = 1
+		_note("Shield up. Keep firing, get beside him, or use the Scatter Gun.")
 	health -= damage
 	hurt_timer = 0.12
 	if health <= 0:
 		died.emit()
 		queue_free()
+
+
+func _note(text: String) -> void:
+	if note_cooldown > 0.0:
+		return
+	note_cooldown = 2.4
+	var host := get_tree().current_scene
+	if host and host.has_method("show_note"):
+		host.show_note(text)
 
 
 func _get_player() -> Node2D:

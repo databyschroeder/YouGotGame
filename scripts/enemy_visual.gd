@@ -26,12 +26,21 @@ func _process(delta: float) -> void:
 
 
 func _apply_texture() -> void:
-	var path := "res://assets/enemy_shield.png" if kind == "shield" else "res://assets/enemy_rifleman.png"
+	var path := "res://assets/enemy_rifleman.png"
+	var height := TARGET_HEIGHT
+	if kind == "shield":
+		path = "res://assets/enemy_shield.png"
+		height = 96.0
+	elif kind == "drone":
+		path = "res://assets/enemy_drone.png"
+		height = 42.0
+	elif kind == "turret":
+		path = "res://assets/enemy_turret.png"
+		height = 78.0
 	var texture: Texture2D = Art.texture(path)
 	sprite.texture = texture
 	sprite.centered = true
 	if texture:
-		var height := 96.0 if kind == "shield" else TARGET_HEIGHT
 		var scale_factor := height / float(texture.get_height())
 		sprite.scale = Vector2(scale_factor, scale_factor)
 		sprite.position = Vector2(0, 25.0 - height * 0.5)

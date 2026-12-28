@@ -21,7 +21,7 @@ func take_weapon_hit(_damage: int, weapon_id: String = "", _from_dir: Vector2 = 
 	if opened_already:
 		return
 	if weapon_id != "scatter":
-		label.text = "Reinforced. Needs Scatter Gun."
+		label.text = "Needs the Scatter Gun."
 		visual.modulate = Color(1.0, 0.55, 0.45)
 		return
 	hits_left -= 1

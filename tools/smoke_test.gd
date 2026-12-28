@@ -20,15 +20,6 @@ func _run() -> void:
 	var start_x := player.global_position.x
 	var start_y := player.global_position.y
 
-	Input.action_press("move_right")
-	for i in 20:
-		await physics_frame
-	Input.action_release("move_right")
-
-	if player.global_position.x <= start_x + 20.0:
-		_fail("Player did not move right")
-		return
-
 	Input.action_press("jump")
 	await physics_frame
 	Input.action_release("jump")
@@ -45,6 +36,15 @@ func _run() -> void:
 		await physics_frame
 		if player.is_on_floor():
 			break
+
+	Input.action_press("move_right")
+	for i in 20:
+		await physics_frame
+	Input.action_release("move_right")
+
+	if player.global_position.x <= start_x + 20.0:
+		_fail("Player did not move right")
+		return
 
 	var dash_x := player.global_position.x
 	Input.action_press("move_right")
@@ -68,6 +68,14 @@ func _run() -> void:
 		_fail("Iron Guard enemies are missing")
 		return
 
+	if main.get_node_or_null("Beacon") == null:
+		_fail("Distress beacon is missing")
+		return
+
+	if main.get_node_or_null("PhaseGates") != null:
+		_fail("Phase walls are still sealing the mountain")
+		return
+
 	if main.get_node("Door") == null:
 		_fail("Reinforced gate is missing")
 		return
@@ -84,6 +92,38 @@ func _run() -> void:
 	await process_frame
 	if is_instance_valid(door):
 		_fail("Scatter Gun did not break the gate")
+		return
+
+	var cache: Node = main.get_node("CacheSeal")
+	cache.take_weapon_hit(1, "pistol", Vector2.RIGHT)
+	if not is_instance_valid(cache):
+		_fail("Pistol should not open the cave cache")
+		return
+	for i in 4:
+		if is_instance_valid(cache):
+			cache.take_weapon_hit(1, "scatter", Vector2.RIGHT)
+	await process_frame
+	if is_instance_valid(cache):
+		_fail("Scatter Gun did not open the cave cache")
+		return
+
+	player.health = 2
+	player.global_position = main.get_node("Medkit").global_position + Vector2(-36, 4)
+	player.velocity = Vector2.ZERO
+	Input.action_press("move_right")
+	var healed := false
+	for i in 30:
+		await physics_frame
+		if player.health > 2:
+			healed = true
+			break
+	Input.action_release("move_right")
+	if not healed:
+		_fail("Medkit did not heal the player. health=%d pos=%s" % [player.health, player.global_position])
+		return
+
+	if main.mission_step < 4:
+		_fail("The rescue mission did not advance. step=%d" % main.mission_step)
 		return
 
 	print("SMOKE_TEST_PASS")

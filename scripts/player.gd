@@ -12,6 +12,8 @@ const DASH_SPEED := 640.0
 const DASH_TIME := 0.14
 const DASH_COOLDOWN := 0.55
 const MAX_HEALTH := 6
+const GRAB_COOLDOWN := 0.22
+const HANG_PULL_TIME := 0.12
 
 @export var bullet_scene: PackedScene
 
@@ -20,6 +22,7 @@ const MAX_HEALTH := 6
 @onready var gun_visual: Node2D = $Visual/Gun/GunVisual
 @onready var hero_visual: Node2D = $Visual/HeroVisual
 @onready var camera: Camera2D = $Camera2D
+@onready var body_shape: CollisionShape2D = $CollisionShape2D
 
 var gravity: float = ProjectSettings.get_setting("physics/2d/default_gravity")
 var coyote_timer := 0.0
@@ -36,6 +39,12 @@ var ammo := {"pistol": -1, "smg": 0, "scatter": 0}
 var weapon_id := "pistol"
 var aim_dir := Vector2.RIGHT
 var dead := false
+var hanging := false
+var hang_ledge: StaticBody2D
+var hang_side := 1.0
+var grab_cooldown := 0.0
+var pull_timer := 0.0
+var pull_target := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -52,13 +61,31 @@ func _physics_process(delta: float) -> void:
 	shoot_timer = max(shoot_timer - delta, 0.0)
 	dash_cooldown = max(dash_cooldown - delta, 0.0)
 	invuln_timer = max(invuln_timer - delta, 0.0)
+	grab_cooldown = max(grab_cooldown - delta, 0.0)
 	hero_visual.hurt = invuln_timer > 0.0 and int(invuln_timer * 16.0) % 2 == 0
+
+	if pull_timer > 0.0:
+		_update_pull_up(delta)
+		_aim_gun()
+		_update_visual_state()
+		if Input.is_action_pressed("shoot"):
+			_try_shoot()
+		return
+
+	if hanging:
+		_update_hang()
+		_aim_gun()
+		_update_visual_state()
+		if Input.is_action_pressed("shoot"):
+			_try_shoot()
+		return
 
 	if dash_timer > 0.0:
 		dash_timer -= delta
 		velocity.x = dash_dir * DASH_SPEED
 		velocity.y = 0.0
 		hero_visual.dashing = true
+		_sync_enemy_collision()
 		move_and_slide()
 		_update_visual_state()
 		return
@@ -105,7 +132,9 @@ func _physics_process(delta: float) -> void:
 		_cycle_weapon(-1)
 
 	_aim_gun()
+	_sync_enemy_collision()
 	move_and_slide()
+	_try_grab_ledge()
 	_update_visual_state()
 
 	if Input.is_action_pressed("shoot"):
@@ -119,6 +148,25 @@ func unlock_weapon(new_weapon: String) -> void:
 	ammo[new_weapon] = WeaponDB.get_weapon(new_weapon)["ammo"]
 	weapon_id = new_weapon
 	_emit_weapon()
+
+
+func add_ammo(weapon_id: String, amount: int) -> bool:
+	if not unlocked.get(weapon_id, false):
+		return false
+	if ammo.get(weapon_id, 0) < 0:
+		return false
+	ammo[weapon_id] = int(ammo[weapon_id]) + amount
+	if weapon_id == self.weapon_id:
+		_emit_weapon()
+	return true
+
+
+func heal(amount: int) -> bool:
+	if dead or health >= MAX_HEALTH:
+		return false
+	health = mini(health + amount, MAX_HEALTH)
+	health_changed.emit(health, MAX_HEALTH)
+	return true
 
 
 func take_weapon_hit(damage: int, _weapon_id: String = "", _from_dir: Vector2 = Vector2.ZERO) -> void:
@@ -199,5 +247,153 @@ func _emit_weapon() -> void:
 
 func _update_visual_state() -> void:
 	hero_visual.facing = facing
-	hero_visual.moving = abs(velocity.x) > 20.0
+	hero_visual.moving = abs(velocity.x) > 20.0 and not hanging
 	hero_visual.on_floor = is_on_floor()
+	hero_visual.hanging = hanging or pull_timer > 0.0
+
+
+func _sync_enemy_collision() -> void:
+	var player_feet := global_position.y + 40.0
+	for enemy in get_tree().get_nodes_in_group("enemy"):
+		if not is_instance_valid(enemy):
+			continue
+		var enemy_head: float = enemy.global_position.y - 40.0
+		var close_x: bool = absf(enemy.global_position.x - global_position.x) < 46.0
+		var jumping_over: bool = close_x and (dash_timer > 0.0 or player_feet <= enemy_head + 10.0)
+		if jumping_over:
+			add_collision_exception_with(enemy)
+		else:
+			remove_collision_exception_with(enemy)
+
+
+func _try_grab_ledge() -> void:
+	if hanging or grab_cooldown > 0.0 or is_on_floor() or dash_timer > 0.0:
+		return
+	if velocity.y < 30.0:
+		return
+
+	var best: Dictionary = {}
+	var best_score := 9999.0
+	for ledge in get_tree().get_nodes_in_group("ledge"):
+		if not is_instance_valid(ledge):
+			continue
+		var rect: Rect2 = ledge.get_meta("ledge_rect")
+		var grab := _ledge_grab_point(rect)
+		if grab.is_empty():
+			continue
+		var score: float = absf(global_position.x - float(grab["x"])) + absf((global_position.y - 28.0) - rect.position.y)
+		if score < best_score:
+			best_score = score
+			best = grab
+			best["ledge"] = ledge
+			best["rect"] = rect
+
+	if best.is_empty():
+		return
+	_begin_hang(best["ledge"], best["rect"], best["side"])
+
+
+func _ledge_grab_point(rect: Rect2) -> Dictionary:
+	var hands_y := global_position.y - 30.0
+	var feet_y := global_position.y + 40.0
+	if hands_y < rect.position.y - 18.0:
+		return {}
+	if hands_y > rect.position.y + 28.0:
+		return {}
+	if feet_y < rect.position.y + 6.0:
+		return {}
+	if global_position.y < rect.position.y - 8.0:
+		return {}
+
+	var left_gap := absf(global_position.x - rect.position.x)
+	var right_gap := absf(global_position.x - rect.end.x)
+	var near_left: bool = left_gap <= 24.0
+	var near_right: bool = right_gap <= 24.0
+	if not near_left and not near_right:
+		return {}
+
+	var side := -1.0 if near_left and (not near_right or left_gap <= right_gap) else 1.0
+	return {"side": side, "x": rect.position.x if side < 0.0 else rect.end.x}
+
+
+func _begin_hang(ledge: StaticBody2D, rect: Rect2, side: float) -> void:
+	hanging = true
+	hang_ledge = ledge
+	hang_side = side
+	facing = 1.0 if side < 0.0 else -1.0
+	velocity = Vector2.ZERO
+	var hang_x := rect.position.x - 10.0 if side < 0.0 else rect.end.x + 10.0
+	global_position = Vector2(hang_x, rect.position.y + 34.0)
+	if hang_ledge:
+		add_collision_exception_with(hang_ledge)
+	jump_buffer_timer = 0.0
+
+
+func _update_hang() -> void:
+	velocity = Vector2.ZERO
+	if hang_ledge == null or not is_instance_valid(hang_ledge):
+		_drop_from_ledge()
+		return
+
+	var rect: Rect2 = hang_ledge.get_meta("ledge_rect")
+	var hang_x := rect.position.x - 10.0 if hang_side < 0.0 else rect.end.x + 10.0
+	global_position = Vector2(hang_x, rect.position.y + 34.0)
+
+	if Input.is_action_just_pressed("jump") or _wants_climb():
+		_pull_up_from_ledge(rect)
+		return
+	if _wants_drop() or _wants_hang_away():
+		_drop_from_ledge()
+
+
+func _pull_up_from_ledge(rect: Rect2) -> void:
+	var stand_x := rect.position.x + 22.0 if hang_side < 0.0 else rect.end.x - 22.0
+	pull_target = Vector2(stand_x, rect.position.y - 40.0)
+	pull_timer = HANG_PULL_TIME
+	hanging = false
+
+
+func _update_pull_up(delta: float) -> void:
+	pull_timer = max(pull_timer - delta, 0.0)
+	global_position = global_position.lerp(pull_target, 0.45)
+	velocity = Vector2.ZERO
+	if pull_timer <= 0.0:
+		global_position = pull_target
+		if hang_ledge and is_instance_valid(hang_ledge):
+			remove_collision_exception_with(hang_ledge)
+		hang_ledge = null
+		move_and_slide()
+
+
+func _drop_from_ledge() -> void:
+	hanging = false
+	grab_cooldown = GRAB_COOLDOWN
+	if hang_ledge and is_instance_valid(hang_ledge):
+		remove_collision_exception_with(hang_ledge)
+	hang_ledge = null
+	velocity = Vector2(facing * 40.0, 80.0)
+
+
+func _wants_climb() -> bool:
+	if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):
+		return true
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty():
+		return false
+	return Input.get_joy_axis(pads[0], JOY_AXIS_LEFT_Y) < -0.55
+
+
+func _wants_drop() -> bool:
+	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
+		return true
+	var pads := Input.get_connected_joypads()
+	if pads.is_empty():
+		return false
+	return Input.get_joy_axis(pads[0], JOY_AXIS_LEFT_Y) > 0.55
+
+
+func _wants_hang_away() -> bool:
+	var axis := Controls.move_axis()
+	if hang_side < 0.0:
+		return axis < -0.4
+	return axis > 0.4
