@@ -29,6 +29,7 @@ func _build_complex() -> void:
 	_add_arch(2520, "Deep Tunnels", false)
 	_add_arch(3630, "Command Complex", true)
 
+	_add_cave_ground()
 	# Rock rises out of the floor. Nothing hangs in the cave.
 	_add_outcrop(Rect2(420, 1170, 380, 110))
 	# Low rock. Stand and you can shoot over it. Crouch and it hides you.
@@ -97,7 +98,7 @@ func _add_arch(x: float, title: String, metal: bool) -> void:
 
 
 func _add_balcony(rect: Rect2) -> void:
-	var body := _add_ledge_body(rect, false, false)
+	var body := _add_rock_shelf(rect, false)
 	body.z_index = 3
 	body.add_to_group("ledge")
 	body.set_meta("ledge_rect", Rect2(rect.position, Vector2(rect.size.x, 26.0)))
@@ -105,7 +106,7 @@ func _add_balcony(rect: Rect2) -> void:
 
 
 func _add_outcrop(rect: Rect2) -> void:
-	var body := _add_ledge_body(rect, false, false)
+	var body := _add_rock_shelf(rect, true)
 	body.z_index = 3
 	body.add_to_group("ledge")
 	body.set_meta("ledge_rect", Rect2(rect.position, Vector2(rect.size.x, 26.0)))
@@ -116,31 +117,98 @@ func _add_cover(rect: Rect2) -> void:
 	var body := _add_solid(rect, "res://assets/ledge_rock.png", false, Vector2.ZERO, false)
 	body.z_index = 3
 	body.add_to_group("cover")
-	var rock := _make_rock_support("res://assets/ledge_rock.png", rect.size)
-	body.add_child(rock)
-	var lip_h := minf(_shelf_height("res://assets/ledge_rock.png", rect.size.x), rect.size.y)
-	var lip := _make_stretch_sprite("res://assets/ledge_rock.png", Vector2(rect.size.x, lip_h))
-	body.add_child(lip)
+	_dress_rock_mass(body, rect.size, true)
+	_add_rock_cap(body, rect.size.x)
 
 
 func _add_ledge_body(rect: Rect2, metal: bool, one_way: bool) -> StaticBody2D:
-	var path := "res://assets/ledge_metal.png" if metal else "res://assets/ledge_rock.png"
+	if not metal:
+		return _add_rock_shelf(rect, not one_way and rect.size.y > 64.0, one_way)
+	var path := "res://assets/ledge_metal.png"
 	var body := _add_solid(rect, path, one_way, Vector2.ZERO, false)
 	var lip_h := minf(_shelf_height(path, rect.size.x), 78.0)
-	if not one_way and rect.size.y > 64.0:
-		# Same rock as the shelf, grown down into the floor so the lip is not floating.
-		var column := _make_rock_support(path, Vector2(rect.size.x * 0.78, rect.size.y - 18.0))
-		column.position = Vector2(rect.size.x * 0.11, 22.0)
-		body.add_child(column)
 	body.add_child(_make_stretch_sprite(path, Vector2(rect.size.x, lip_h)))
 	return body
 
 
+func _add_rock_shelf(rect: Rect2, rooted: bool, one_way: bool = false) -> StaticBody2D:
+	var body := _add_solid(rect, "res://assets/tile_rock_wall.png", one_way, Vector2.ZERO, false)
+	_dress_rock_mass(body, rect.size, rooted)
+	_add_rock_cap(body, rect.size.x)
+	return body
+
+
+func _dress_rock_mass(body: StaticBody2D, size: Vector2, rooted: bool) -> void:
+	var mass := Polygon2D.new()
+	var texture: Texture2D = Art.texture("res://assets/tile_rock_wall.png")
+	mass.texture = texture
+	mass.color = Color(0.62, 0.64, 0.58)
+	var inset := 10.0 if rooted else 6.0
+	mass.polygon = PackedVector2Array([
+		Vector2(4, 8),
+		Vector2(size.x * 0.18, 2),
+		Vector2(size.x * 0.52, 10),
+		Vector2(size.x * 0.84, 0),
+		Vector2(size.x - 2, 12),
+		Vector2(size.x - inset, size.y),
+		Vector2(inset, size.y),
+		Vector2(0, size.y * 0.42),
+	])
+	if texture:
+		mass.uv = PackedVector2Array([
+			Vector2(0, 0),
+			Vector2(texture.get_width() * 0.18, 0),
+			Vector2(texture.get_width() * 0.52, 8),
+			Vector2(texture.get_width() * 0.84, 0),
+			Vector2(texture.get_width(), 10),
+			Vector2(texture.get_width() - 8, texture.get_height()),
+			Vector2(8, texture.get_height()),
+			Vector2(0, texture.get_height() * 0.42),
+		])
+	body.add_child(mass)
+
+
+func _add_rock_cap(body: StaticBody2D, width: float) -> void:
+	var lip_h := minf(_shelf_height("res://assets/ledge_rock.png", width), 64.0)
+	var lip := _make_stretch_sprite("res://assets/ledge_rock.png", Vector2(width + 16.0, lip_h))
+	lip.position = Vector2(-8, -10)
+	body.add_child(lip)
+
+
+func _add_cave_ground() -> void:
+	var ground := _make_tiled_sprite("res://assets/tile_cave_ground.png", Vector2(COMMAND_X, 160.0))
+	ground.position = Vector2(0, 1280)
+	ground.z_index = 0
+	ground.modulate = Color(0.78, 0.80, 0.72)
+	geometry.add_child(ground)
+	var x := 0.0
+	var i := 0
+	while x < COMMAND_X:
+		var width := 168.0 + float((i * 29) % 70)
+		var height := 34.0 + float(i % 3) * 5.0
+		var lip := _make_stretch_sprite("res://assets/ledge_rock.png", Vector2(width, height))
+		lip.position = Vector2(x - 8.0, 1268.0)
+		lip.z_index = 0
+		lip.modulate = Color(0.86, 0.88, 0.80)
+		geometry.add_child(lip)
+		x += width * 0.70
+		i += 1
+
+
 func _add_floor(rect: Rect2, metal: bool) -> void:
-	var wall := "res://assets/tile_metal_wall.png" if metal else "res://assets/tile_rock_wall.png"
-	var tint := Color(0.32, 0.34, 0.38) if metal else Color(0.34, 0.36, 0.34)
+	var wall := "res://assets/tile_metal_wall.png" if metal else "res://assets/tile_cave_ground.png"
+	var tint := Color(0.32, 0.34, 0.38) if metal else Color(0.78, 0.80, 0.72)
 	var body := _add_solid(rect, wall, false, Vector2.ZERO, false)
-	body.add_child(_make_matched_wall(wall, rect.size, tint))
+	if metal:
+		body.add_child(_make_matched_wall(wall, rect.size, tint))
+		var plate := _make_tiled_sprite("res://assets/tile_metal_floor.png", Vector2(rect.size.x, 56.0))
+		plate.position = Vector2(0, -10)
+		plate.modulate = Color(0.82, 0.84, 0.86)
+		body.add_child(plate)
+	else:
+		var ground := _make_tiled_sprite(wall, rect.size)
+		ground.modulate = tint
+		body.add_child(ground)
 
 
 func _add_clues() -> void:
@@ -265,6 +333,12 @@ func _add_column(x: float, top: float, bottom: float) -> void:
 
 func _add_platform(rect: Rect2, metal: bool) -> void:
 	var body := _add_ledge_body(rect, metal, true)
+	if not metal:
+		var under := _make_tiled_sprite("res://assets/tile_rock_wall.png", Vector2(rect.size.x * 0.86, 28.0))
+		under.position = Vector2(rect.size.x * 0.07, rect.size.y - 4.0)
+		under.modulate = Color(0.50, 0.52, 0.46)
+		under.z_index = -1
+		body.add_child(under)
 	body.add_to_group("ledge")
 	body.set_meta("ledge_rect", rect)
 	body.set_meta("metal", metal)

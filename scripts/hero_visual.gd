@@ -6,6 +6,10 @@ const FRAME_PATHS := [
 	"res://assets/hero_walk_1.png",
 	"res://assets/hero_walk_2.png",
 	"res://assets/hero_walk_3.png",
+	"res://assets/hero_walk_4.png",
+	"res://assets/hero_walk_5.png",
+	"res://assets/hero_walk_6.png",
+	"res://assets/hero_walk_7.png",
 ]
 
 var facing := 1.0
@@ -57,10 +61,10 @@ func _process(delta: float) -> void:
 	scale.y = 0.72 if crouching else 1.0
 
 	if moving and on_floor and not hanging and not crouching:
-		# One cycle is one step: stride, rear boot up, feet pass, front boot reaches.
+		# One step is four frames. The next step leads with the opposite boot.
 		# About 52 pixels of travel keeps the planted boot from skating.
 		var count := maxi(frames.size(), 1)
-		walk_phase += delta * speed * float(count) / 52.0
+		walk_phase += delta * speed * 4.0 / 52.0
 		var frame: int = int(walk_phase) % count
 		_show_frame(frame)
 		var stride := sin(walk_phase * PI / float(count))

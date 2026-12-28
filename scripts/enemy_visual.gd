@@ -41,7 +41,7 @@ func _process(delta: float) -> void:
 	elif moving and not frames.is_empty():
 		# Same step as the hero: rear boot lifts, feet pass, front boot reaches.
 		var count := frames.size()
-		walk_phase += delta * maxf(speed, 28.0) * float(count) / 40.0
+		walk_phase += delta * maxf(speed, 28.0) * 4.0 / 40.0
 		_show_frame(int(walk_phase) % count)
 		var stride := sin(walk_phase * PI / float(count))
 		position.y = absf(stride) * 1.3
@@ -76,7 +76,8 @@ func _apply_texture() -> void:
 		figure_height = 78.0
 
 	if prefix != "":
-		for i in 4:
+		var frame_count := 8 if kind == "rifleman" else 4
+		for i in frame_count:
 			var frame: Texture2D = Art.texture("%s_%d.png" % [prefix, i])
 			if frame:
 				frames.append(frame)
