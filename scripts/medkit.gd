@@ -9,4 +9,5 @@ func _ready() -> void:
 
 func _on_body_entered(body: Node) -> void:
 	if body.has_method("heal") and body.heal(amount):
+		Sfx.play("medkit")
 		queue_free()

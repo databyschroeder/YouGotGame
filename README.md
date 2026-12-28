@@ -22,6 +22,8 @@ Painted signs tell you which gun a lock wants. The falls are marked for the SMG.
 
 Riflemen, shield troops, sentry guns, and scout drones are all targets you can bring down. A shield in front of you soaks shots, but it still breaks if you keep firing. Getting beside it, or using the Scatter Gun, is faster. Sentries and drones fall to any gun. The hero and the riflemen take steps when they walk: the rear boot lifts, the feet pass, the front boot reaches forward, and the next step leads with the other boot. The gun stays in the hero's hands, large enough to read as a pistol, and turns with the aim, including up toward a drone. A shot kicks him back. Soldiers on the path can be jumped. Low rocks are cover: crouch behind one and the soldiers lose sight of you. Stand up and you can shoot over it. Tall rock hides you even while standing.
 
+Shots, hits, doors, and pickups make sound. The cave has a low rumble and drips. Past the command arch the station has a quieter steel hum.
+
 If you die, press restart and the rescue begins again at the cave mouth.
 
 ## Controls

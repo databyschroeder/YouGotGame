@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 Controls="*res://scripts/controls.gd"
 WeaponDB="*res://scripts/weapons.gd"
 Art="*res://scripts/art.gd"
+Sfx="*res://scripts/sfx.gd"
 
 [display]
 

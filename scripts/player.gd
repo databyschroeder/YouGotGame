@@ -185,6 +185,7 @@ func take_weapon_hit(damage: int, _weapon_id: String = "", _from_dir: Vector2 = 
 		return
 	health = max(health - damage, 0)
 	invuln_timer = 0.85
+	Sfx.play("hurt")
 	health_changed.emit(health, MAX_HEALTH)
 	if health <= 0:
 		dead = true
@@ -287,6 +288,7 @@ func _try_shoot() -> void:
 		hero_visual.kick()
 	if gun_visual.has_method("kick"):
 		gun_visual.kick()
+	Sfx.play_shot(weapon_id)
 
 
 func _cycle_weapon(step: int) -> void:

@@ -10,4 +10,5 @@ func _ready() -> void:
 
 func _on_body_entered(body: Node) -> void:
 	if body.has_method("add_ammo") and body.add_ammo(weapon_id, amount):
+		Sfx.play("pickup")
 		queue_free()

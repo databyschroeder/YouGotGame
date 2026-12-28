@@ -10,4 +10,5 @@ func _on_body_entered(body: Node) -> void:
 	var main := get_tree().current_scene
 	if main and main.has_method("take_release"):
 		main.take_release()
+		Sfx.play("pickup")
 	queue_free()

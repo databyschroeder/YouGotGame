@@ -156,8 +156,11 @@ func take_weapon_hit(damage: int, weapon_id: String = "", from_dir: Vector2 = Ve
 	health -= damage
 	hurt_timer = 0.12
 	if health <= 0:
+		Sfx.play("down")
 		died.emit()
 		queue_free()
+	else:
+		Sfx.play("hit")
 
 
 func _note(text: String) -> void:
@@ -201,3 +204,4 @@ func _shoot_at(player: Node2D) -> void:
 	if host == null:
 		host = get_tree().root
 	host.add_child(bullet)
+	Sfx.play("shot_enemy", -6.0)

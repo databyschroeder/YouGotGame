@@ -28,11 +28,14 @@ func take_weapon_hit(_damage: int, weapon_id: String = "", _from_dir: Vector2 = 
 	if weapon_id != "scatter":
 		label.text = "Needs the Scatter Gun."
 		visual.modulate = Color(1.0, 0.62, 0.48)
+		Sfx.play("rock_hit", -8.0)
 		return
 	hits_left -= 1
 	visual.modulate = Color(1.0, 0.82, 0.55)
 	label.text = "Locked medkit  %d" % hits_left
+	Sfx.play("rock_hit")
 	if hits_left <= 0:
 		opened_already = true
+		Sfx.play("rock_break")
 		opened.emit()
 		queue_free()

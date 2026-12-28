@@ -35,4 +35,5 @@ func _process(delta: float) -> void:
 func _on_body_entered(body: Node) -> void:
 	if body.has_method("unlock_weapon"):
 		body.unlock_weapon(weapon_id)
+		Sfx.play("pickup")
 		queue_free()

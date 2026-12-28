@@ -13,4 +13,5 @@ func _ready() -> void:
 
 
 func open_gate() -> void:
+	Sfx.play("gate_open")
 	queue_free()

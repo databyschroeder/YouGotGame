@@ -34,6 +34,7 @@ $godot = "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64_console
 & $godot --headless --path . -s res://tools/station_route_test.gd
 & $godot --headless --path . -s res://tools/records_test.gd
 & $godot --headless --path . -s res://tools/records_route_test.gd
+& $godot --headless --path . -s res://tools/sound_test.gd
 ```
 
 Each test prints a `*_PASS` line and exits 0. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
@@ -52,6 +53,7 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | `scripts/controls.gd` | Keyboard, mouse, and controller. Autoload `Controls` |
 | `scripts/weapons.gd` | Weapon stats. Autoload `WeaponDB` |
 | `scripts/art.gd` | Loads PNGs, including ones Godot has not imported yet. Autoload `Art` |
+| `scripts/sfx.gd` | Shots, hits, doors, pickups, and cave or station ambience. Autoload `Sfx` |
 | `scripts/gun_visual.gd` | Held pistol, SMG, and scatter gun |
 | `scripts/enemy.gd` | Riflemen and shield troops |
 | `scripts/door.gd` | Blast door. Ignores every gun except the Scatter Gun |
@@ -64,6 +66,7 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | `assets/` | Backgrounds, tiles, and character art |
 | `tools/prepare_art.py` | Turns generated source images into game PNGs |
 | `tools/prepare_walk.py` | Keys and aligns the walk frames for the hero, riflemen, and shields. It also removes the painted pistol from the hero frames |
+| `tools/prepare_sfx.py` | Writes the original shot, hit, door, and cave sounds into `assets/sfx/` |
 | `tools/*.gd` | Headless tests |
 
 `scripts/phase_gate.gd` and `scenes/phase_gate.tscn` are leftover from the sealed-phase version. Nothing in `main.tscn` instances them.
@@ -183,6 +186,8 @@ Shield troops ignore shots that come from the direction they are facing. Rifleme
 
 Facing follows walking. The mouse turns him after it moves, and while he stands still the gun stays on that aim. Walking without a recent mouse move returns facing to the walk, so a parked cursor does not leave him facing left. Shooting also aims at the mouse. S or Down crouches on the ground and drops from a ledge while hanging. Crouch lowers the body to 48 pixels and the gun. Low cover is 52 pixels tall, in the `cover` group, and draws in front of the player. Sight rays aim at `player.sight_point()`, the head when standing and the crouched head when down, so low rock hides a crouch and not a stand. Tall outcrops hide either. `tools/cover_test.gd` checks both.
 
+Sound lives in `scripts/sfx.gd`. The pistol, SMG, Scatter Gun, and enemy rifles each have their own shot. A hit, a kill, and a player wound are separate. The blast door clangs, the cave seals crack, and the walk-out gate opens with a heavier metal sound. Pickups and medkits have short tones. The cave loops a low rumble with drips. Past the command arch the station loops a quieter steel hum. `tools/prepare_sfx.py` writes those sounds. `tools/sound_test.gd` checks that they load and play.
+
 The player starts with 20 health. Enemy shots deal 1, and a hit grants 0.85 seconds of invulnerability. A medkit restores full health. Walk-through arches keep their posts and beam as pictures, and those pieces do not block walking, jumping, or shots. Drone hit boxes cover the drone sprite, and the tunnel drone sits clear of the high-road platform so a shot from the floor can reach it. Weapon numbers live in `scripts/weapons.gd`. The pistol has infinite ammo. The SMG and Scatter Gun get their ammo when picked up. Held-weapon art and grip points live in `scripts/gun_visual.gd`. The painted pistol is removed from the hero walk frames, including the short barrel and trigger that still showed past the fingers. At the hero's 100-pixel height that leftover read as a stick. The held pistol, SMG, and Scatter Gun are drawn over the hands at a size that still reads as a gun. The grip stays in those hands, and the barrel turns with the aim, including up toward a drone. While the hero is standing still, the gun stays on the mouse after the mouse has moved. Walking without a recent mouse move returns facing to the walk. The shot leaves the barrel. The body leans a little toward the aim. `hero_visual.gd` plays eight walk frames. The first four are one step: a stride, the rear boot lifted low, both boots down, and the front boot reaching forward. Frames 4 through 7 are the next step, with the opposite boot leading. Riflemen use the same eight-frame cycle. Shield troops keep the four-frame cycle, because the shield covers the legs. The rear boot stays near the ground. Step rate follows distance traveled, about 52 pixels a step for the hero and 40 for a soldier. `tools/prepare_opposite_walk.py` builds the opposite-boot frames from the existing step frames. Standing shows the feet-together frame and a small breath. A shot kicks the body and the gun back. A shadow sits under the feet. Drones and turrets stay whole sprites.
 
 ## Art
@@ -233,7 +238,7 @@ Check a box only when that piece is in the running game. Take the next work from
 - [x] Locks that send the player back through rooms already walked, once a new gun is in hand
 - [x] Ground and shelves shaped to the rock already painted in the backgrounds
 - [x] The opposite boot leads the next step. The current walk repeats the same lead leg
-- [ ] Sound for shots, hits, doors, and the cave
+- [x] Sound for shots, hits, doors, and the cave
 - [ ] A save, so a long rescue can be left and continued
 
 ### Ready to sell
@@ -255,6 +260,7 @@ Keep the side-on camera. Keep one mission line on screen. Add length by opening 
 
 ## Log
 
+- 2026-12-28: Shots, hits, doors, pickups, and the cave now have sound. The station uses a quieter steel hum.
 - 2026-12-28: Cave ground is mossy stone, and rock rises meet the floor. The hero and riflemen lead the next step with the opposite boot.
 - 2026-12-28: Opened Records past the holding room. The armory holds a medkit, SMG ammo, and the walk-out release. A return passage drops back into the holding room. The Scatter Gun opens a tunnel cache, and the walk-out gate stays shut until the release is taken.
 - 2026-12-28: The hero starts with 20 health. A medkit restores full health.

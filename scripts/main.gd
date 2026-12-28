@@ -60,6 +60,7 @@ func _ready() -> void:
 	phase_label.text = "Rescue"
 	_refresh_status()
 	_refresh_mission()
+	Sfx.set_place("Cave Mouth")
 
 
 func _process(delta: float) -> void:
@@ -163,6 +164,7 @@ func _update_place() -> void:
 	if index == place_index:
 		return
 	place_index = index
+	Sfx.set_place(place)
 	var arrival := _arrival_for(place)
 	if arrival == "" or player.dead:
 		return
