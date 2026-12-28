@@ -1,0 +1,59 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/level.tscn" id="2_level"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="3_player"]
+[ext_resource type="PackedScene" path="res://scenes/target.tscn" id="4_target"]
+
+[node name="Main" type="Node2D"]
+script = ExtResource("1_main")
+
+[node name="Background" type="Polygon2D" parent="."]
+z_index = -10
+color = Color(0.05, 0.07, 0.09, 1)
+polygon = PackedVector2Array(0, 0, 2200, 0, 2200, 1200, 0, 1200)
+
+[node name="Level" parent="." instance=ExtResource("2_level")]
+
+[node name="Player" parent="." instance=ExtResource("3_player")]
+position = Vector2(160, 1000)
+
+[node name="Targets" type="Node2D" parent="."]
+
+[node name="TargetA" parent="Targets" instance=ExtResource("4_target")]
+position = Vector2(520, 1018)
+
+[node name="TargetB" parent="Targets" instance=ExtResource("4_target")]
+position = Vector2(760, 698)
+
+[node name="TargetC" parent="Targets" instance=ExtResource("4_target")]
+position = Vector2(1100, 838)
+
+[node name="TargetD" parent="Targets" instance=ExtResource("4_target")]
+position = Vector2(1480, 658)
+
+[node name="TargetE" parent="Targets" instance=ExtResource("4_target")]
+position = Vector2(1860, 798)
+
+[node name="TargetF" parent="Targets" instance=ExtResource("4_target")]
+position = Vector2(1580, 478)
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Hint" type="Label" parent="HUD"]
+offset_left = 24.0
+offset_top = 20.0
+offset_right = 1240.0
+offset_bottom = 52.0
+theme_override_colors/font_color = Color(0.82, 0.88, 0.92, 1)
+theme_override_font_sizes/font_size = 18
+text = "A/D or arrows: move    Space: jump    Mouse: aim    Left click: shoot    R: restart"
+
+[node name="Status" type="Label" parent="HUD"]
+offset_left = 24.0
+offset_top = 52.0
+offset_right = 640.0
+offset_bottom = 84.0
+theme_override_colors/font_color = Color(0.94, 0.64, 0.01, 1)
+theme_override_font_sizes/font_size = 20
+text = "Targets left: 6"
