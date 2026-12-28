@@ -14,9 +14,8 @@ script = ExtResource("1_door")
 position = Vector2(22, 100)
 shape = SubResource("RectangleShape2D_door")
 
-[node name="Visual" type="Polygon2D" parent="."]
-color = Color(0.55, 0.22, 0.18, 1)
-polygon = PackedVector2Array(0, 0, 44, 0, 44, 200, 0, 200)
+[node name="Visual" type="Sprite2D" parent="."]
+centered = false
 
 [node name="Label" type="Label" parent="."]
 offset_left = -70.0

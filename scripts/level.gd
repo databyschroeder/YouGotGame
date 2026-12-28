@@ -1,57 +1,97 @@
 extends Node2D
 
-const WORLD_WIDTH := 3840.0
+const WORLD_WIDTH := 5120.0
 const WORLD_HEIGHT := 1440.0
+const COMMAND_X := 3840.0
 
 @onready var geometry: Node2D = $Geometry
 
 
 func _ready() -> void:
+	_add_backgrounds()
+	_add_shores()
 	_build_complex()
 
 
 func _build_complex() -> void:
-	_add_block(Rect2(0, 1280, WORLD_WIDTH, 160), Color(0.15, 0.20, 0.25))
-	_add_block(Rect2(0, 0, 40, WORLD_HEIGHT), Color(0.11, 0.15, 0.18))
-	_add_block(Rect2(WORLD_WIDTH - 40, 0, 40, WORLD_HEIGHT), Color(0.11, 0.15, 0.18))
-	_add_block(Rect2(0, 0, WORLD_WIDTH, 40), Color(0.09, 0.12, 0.15))
+	_add_solid(Rect2(0, 1280, COMMAND_X, 160), "res://assets/tile_cave_ground.png")
+	_add_solid(Rect2(COMMAND_X, 1280, WORLD_WIDTH - COMMAND_X, 160), "res://assets/tile_metal_floor.png")
+	_add_solid(Rect2(0, 0, 40, WORLD_HEIGHT), "res://assets/tile_rock_wall.png")
+	_add_solid(Rect2(WORLD_WIDTH - 40, 0, 40, WORLD_HEIGHT), "res://assets/tile_metal_wall.png")
+	_add_solid(Rect2(0, 0, COMMAND_X, 40), "res://assets/tile_rock_wall.png")
+	_add_solid(Rect2(COMMAND_X, 0, WORLD_WIDTH - COMMAND_X, 40), "res://assets/tile_metal_wall.png")
 
-	# Starting bay: 100px steps, reachable with the current jump.
-	_add_block(Rect2(280, 1180, 220, 26), Color(0.22, 0.30, 0.36), true)
-	_add_block(Rect2(540, 1080, 200, 26), Color(0.22, 0.30, 0.36), true)
-	_add_block(Rect2(780, 1180, 180, 26), Color(0.22, 0.30, 0.36), true)
-	_add_panel(Rect2(80, 220, 200, 280), Color(0.08, 0.12, 0.16))
-	_add_panel(Rect2(360, 180, 160, 220), Color(0.09, 0.13, 0.17))
+	# Cave Mouth: 100px steps up from the entrance.
+	_add_platform(Rect2(280, 1180, 220, 26), false)
+	_add_platform(Rect2(540, 1080, 200, 26), false)
+	_add_platform(Rect2(780, 1180, 180, 26), false)
+	_add_platform(Rect2(980, 1180, 200, 26), false)
+	_add_platform(Rect2(1160, 1080, 200, 26), false)
 
-	# SMG gallery
-	_add_block(Rect2(980, 1180, 200, 26), Color(0.22, 0.30, 0.36), true)
-	_add_block(Rect2(1160, 1080, 200, 26), Color(0.22, 0.30, 0.36), true)
-	_add_block(Rect2(1340, 980, 180, 26), Color(0.22, 0.30, 0.36), true)
-	_add_panel(Rect2(980, 200, 240, 300), Color(0.08, 0.12, 0.16))
-	_add_light(Vector2(1040, 240), Color(0.20, 0.55, 0.62, 0.18))
+	# Waterfall Cavern and the SMG gallery.
+	_add_platform(Rect2(1400, 1180, 200, 26), false)
+	_add_platform(Rect2(1620, 1080, 200, 26), false)
+	_add_platform(Rect2(1840, 980, 180, 26), false)
+	_add_platform(Rect2(2060, 1080, 200, 26), false)
+	_add_platform(Rect2(2280, 1180, 200, 26), false)
 
-	# Mid complex
-	_add_block(Rect2(1680, 1180, 220, 26), Color(0.22, 0.30, 0.36), true)
-	_add_block(Rect2(1920, 1080, 200, 26), Color(0.22, 0.30, 0.36), true)
-	_add_block(Rect2(2140, 1180, 200, 26), Color(0.22, 0.30, 0.36), true)
-	_add_panel(Rect2(1860, 160, 260, 340), Color(0.08, 0.12, 0.16))
-	_add_light(Vector2(2100, 220), Color(0.72, 0.28, 0.16, 0.14))
+	# Deep Tunnels.
+	_add_platform(Rect2(2560, 1180, 200, 26), false)
+	_add_platform(Rect2(2780, 1080, 200, 26), false)
+	_add_platform(Rect2(3000, 980, 180, 26), false)
+	_add_platform(Rect2(3220, 1080, 200, 26), false)
+	_add_platform(Rect2(3440, 1180, 200, 26), false)
+	_add_platform(Rect2(3660, 1180, 180, 26), false)
 
-	# Scatter vault and reinforced gate
-	_add_block(Rect2(2320, 1180, 180, 26), Color(0.22, 0.30, 0.36), true)
-	_add_block(Rect2(2460, 1080, 220, 26), Color(0.22, 0.30, 0.36), true)
-	_add_block(Rect2(2688, 40, 44, 1040), Color(0.18, 0.16, 0.16))
-	_add_panel(Rect2(2360, 180, 220, 260), Color(0.10, 0.12, 0.15))
-
-	# Shield hall
-	_add_block(Rect2(2920, 1180, 220, 26), Color(0.22, 0.30, 0.36), true)
-	_add_block(Rect2(3180, 1080, 200, 26), Color(0.22, 0.30, 0.36), true)
-	_add_block(Rect2(3420, 1180, 180, 26), Color(0.22, 0.30, 0.36), true)
-	_add_panel(Rect2(3000, 180, 280, 320), Color(0.08, 0.12, 0.16))
-	_add_light(Vector2(3560, 240), Color(0.25, 0.70, 0.40, 0.16))
+	# Command Complex, scatter vault, and shield hall.
+	_add_platform(Rect2(3880, 1180, 180, 26), true)
+	_add_platform(Rect2(4060, 1080, 220, 26), true)
+	_add_solid(Rect2(4288, 40, 44, 1040), "res://assets/tile_metal_wall.png")
+	_add_platform(Rect2(4480, 1180, 220, 26), true)
+	_add_platform(Rect2(4740, 1080, 200, 26), true)
+	_add_platform(Rect2(4960, 1180, 120, 26), true)
 
 
-func _add_block(rect: Rect2, color: Color, one_way: bool = false) -> void:
+func _add_shores() -> void:
+	# Cover painted water so soldiers stand on rock instead of in the lake.
+	_add_shore(Rect2(1280, 1188, 2560, 92), "res://assets/tile_cave_ground.png")
+
+
+func _add_shore(rect: Rect2, texture_path: String) -> void:
+	var sprite := _make_tiled_sprite(texture_path, rect.size)
+	sprite.position = rect.position
+	sprite.z_index = -8
+	sprite.modulate = Color(0.82, 0.84, 0.80)
+	geometry.add_child(sprite)
+
+
+func _add_backgrounds() -> void:
+	_add_backdrop("res://assets/bg_cave_mouth.png", 0.0)
+	_add_backdrop("res://assets/bg_waterfall_cavern.png", 1280.0)
+	_add_backdrop("res://assets/bg_cave_tunnel.png", 2560.0)
+	_add_backdrop("res://assets/bg_command_room.png", 3840.0)
+
+
+func _add_backdrop(path: String, x: float) -> void:
+	var texture: Texture2D = Art.texture(path)
+	if texture == null:
+		return
+	var sprite := Sprite2D.new()
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.position = Vector2(x, 0)
+	sprite.z_index = -20
+	sprite.scale = Vector2(1280.0 / float(texture.get_width()), 1280.0 / float(texture.get_height()))
+	sprite.modulate = Color(0.94, 0.95, 0.96)
+	geometry.add_child(sprite)
+
+
+func _add_platform(rect: Rect2, metal: bool) -> void:
+	var path := "res://assets/tile_metal_platform.png" if metal else "res://assets/tile_cave_ledge.png"
+	_add_solid(rect, path, true, Vector2(rect.size.x, 54.0))
+
+
+func _add_solid(rect: Rect2, texture_path: String, one_way: bool = false, visual_size: Vector2 = Vector2.ZERO) -> void:
 	var body := StaticBody2D.new()
 	body.position = rect.position
 	body.collision_layer = 1
@@ -65,39 +105,28 @@ func _add_block(rect: Rect2, color: Color, one_way: bool = false) -> void:
 	shape.one_way_collision = one_way
 	body.add_child(shape)
 
-	var visual := Polygon2D.new()
-	visual.polygon = PackedVector2Array([
-		Vector2.ZERO,
-		Vector2(rect.size.x, 0),
-		rect.size,
-		Vector2(0, rect.size.y),
-	])
-	visual.color = color
-	body.add_child(visual)
-
+	var draw_size := visual_size if visual_size != Vector2.ZERO else rect.size
+	body.add_child(_make_tiled_sprite(texture_path, draw_size))
 	geometry.add_child(body)
 
 
-func _add_panel(rect: Rect2, color: Color) -> void:
-	var visual := Polygon2D.new()
-	visual.position = rect.position
-	visual.polygon = PackedVector2Array([
-		Vector2.ZERO,
-		Vector2(rect.size.x, 0),
-		rect.size,
-		Vector2(0, rect.size.y),
-	])
-	visual.color = color
-	visual.z_index = -1
-	geometry.add_child(visual)
-
-
-func _add_light(pos: Vector2, color: Color) -> void:
-	var glow := Polygon2D.new()
-	glow.position = pos
-	glow.polygon = PackedVector2Array([
-		Vector2(-70, -20), Vector2(70, -20), Vector2(90, 80), Vector2(-90, 80)
-	])
-	glow.color = color
-	glow.z_index = -1
-	geometry.add_child(glow)
+func _make_tiled_sprite(path: String, size: Vector2) -> Sprite2D:
+	var sprite := Sprite2D.new()
+	var texture: Texture2D = Art.texture(path)
+	sprite.texture = texture
+	sprite.centered = false
+	sprite.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	sprite.region_enabled = true
+	if texture == null:
+		return sprite
+	var tile_w := float(texture.get_width())
+	var tile_h := float(texture.get_height())
+	if size.x >= size.y:
+		var scale_factor := size.y / tile_h
+		sprite.scale = Vector2(scale_factor, scale_factor)
+		sprite.region_rect = Rect2(0, 0, size.x / scale_factor, tile_h)
+	else:
+		var scale_factor := size.x / tile_w
+		sprite.scale = Vector2(scale_factor, scale_factor)
+		sprite.region_rect = Rect2(0, 0, tile_w, size.y / scale_factor)
+	return sprite

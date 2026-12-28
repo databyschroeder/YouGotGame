@@ -9,6 +9,7 @@ extends Node2D
 @onready var weapon_label: Label = $HUD/Weapon
 @onready var health_label: Label = $HUD/Health
 @onready var message_label: Label = $HUD/Message
+@onready var location_label: Label = $HUD/Location
 
 var remaining := 0
 var door_open := false
@@ -33,6 +34,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	hint_label.text = Controls.hint_text()
+	location_label.text = _location_name(player.global_position.x)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -77,6 +79,16 @@ func _on_exit_entered(body: Node) -> void:
 	won = true
 	status_label.text = "Sector clear."
 	message_label.text = "You Got Game. Press restart to run it again."
+
+
+func _location_name(x: float) -> String:
+	if x < 1280.0:
+		return "Cave Mouth"
+	if x < 2560.0:
+		return "Waterfall Cavern"
+	if x < 3840.0:
+		return "Deep Tunnels"
+	return "Command Complex"
 
 
 func _refresh_status() -> void:

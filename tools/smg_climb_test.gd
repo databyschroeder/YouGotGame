@@ -13,7 +13,7 @@ func _run() -> void:
 	await physics_frame
 
 	var player: CharacterBody2D = main.get_node("Player")
-	if not await _climb_to(player, Vector2(940, 1250), 1180.0):
+	if not await _climb_to(player, Vector2(1360, 1250), 1180.0):
 		_fail("Could not climb the first SMG step. pos=%s" % player.global_position)
 		return
 	if not await _climb_to(player, player.global_position, 1080.0):

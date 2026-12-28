@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://scripts/gun_visual.gd" id="4_gun"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_player"]
-size = Vector2(26, 50)
+size = Vector2(30, 80)
 
 [node name="Player" type="CharacterBody2D"]
 collision_layer = 2
@@ -22,19 +22,23 @@ shape = SubResource("RectangleShape2D_player")
 [node name="HeroVisual" type="Node2D" parent="Visual"]
 script = ExtResource("3_hero")
 
+[node name="Sprite" type="Sprite2D" parent="Visual/HeroVisual"]
+
 [node name="Gun" type="Node2D" parent="Visual"]
-position = Vector2(10, -2)
+position = Vector2(18, -36)
 
 [node name="GunVisual" type="Node2D" parent="Visual/Gun"]
 script = ExtResource("4_gun")
 
+[node name="Sprite" type="Sprite2D" parent="Visual/Gun/GunVisual"]
+
 [node name="Muzzle" type="Marker2D" parent="Visual/Gun"]
-position = Vector2(36, 0)
+position = Vector2(16, 0)
 
 [node name="Camera2D" type="Camera2D" parent="."]
 position_smoothing_enabled = true
 position_smoothing_speed = 6.0
 limit_left = 0
 limit_top = 0
-limit_right = 3840
+limit_right = 5120
 limit_bottom = 1440

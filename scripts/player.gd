@@ -142,9 +142,12 @@ func _aim_gun() -> void:
 			aim_dir = mouse_aim.normalized()
 
 	gun.rotation = aim_dir.angle()
+	gun.scale.y = -1.0 if aim_dir.x < 0.0 else 1.0
 	if abs(aim_dir.x) > 0.15:
 		facing = sign(aim_dir.x)
-	gun.position = Vector2(10.0 * facing, -2)
+	gun.position = Vector2(18.0 * facing, -36.0)
+	if gun_visual:
+		muzzle.position = Vector2(gun_visual.muzzle_distance, 0.0)
 
 
 func _try_shoot() -> void:

@@ -14,9 +14,10 @@ size = Vector2(80, 140)
 script = ExtResource("1_main")
 
 [node name="Background" type="Polygon2D" parent="."]
-z_index = -10
-color = Color(0.04, 0.06, 0.08, 1)
-polygon = PackedVector2Array(0, 0, 3840, 0, 3840, 1440, 0, 1440)
+visible = false
+z_index = -30
+color = Color(0.02, 0.03, 0.04, 1)
+polygon = PackedVector2Array(0, 0, 5120, 0, 5120, 1440, 0, 1440)
 
 [node name="Level" parent="." instance=ExtResource("2_level")]
 
@@ -26,11 +27,11 @@ position = Vector2(160, 1240)
 [node name="Pickups" type="Node2D" parent="."]
 
 [node name="SMG" parent="Pickups" instance=ExtResource("5_pickup")]
-position = Vector2(1260, 1048)
+position = Vector2(1720, 1048)
 weapon_id = "smg"
 
 [node name="Scatter" parent="Pickups" instance=ExtResource("5_pickup")]
-position = Vector2(2560, 1048)
+position = Vector2(4160, 1048)
 weapon_id = "scatter"
 
 [node name="Enemies" type="Node2D" parent="."]
@@ -41,35 +42,45 @@ kind = "rifleman"
 patrol_distance = 140.0
 
 [node name="RifleB" parent="Enemies" instance=ExtResource("4_enemy")]
-position = Vector2(1430, 945)
+position = Vector2(1700, 1045)
 kind = "rifleman"
 patrol_distance = 60.0
 
 [node name="RifleC" parent="Enemies" instance=ExtResource("4_enemy")]
-position = Vector2(1880, 1245)
+position = Vector2(1900, 945)
+kind = "rifleman"
+patrol_distance = 50.0
+
+[node name="RifleD" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(2860, 1245)
 kind = "rifleman"
 patrol_distance = 150.0
 
-[node name="RifleD" parent="Enemies" instance=ExtResource("4_enemy")]
-position = Vector2(2320, 1245)
+[node name="RifleE" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(3080, 945)
+kind = "rifleman"
+patrol_distance = 50.0
+
+[node name="RifleF" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(3520, 1245)
 kind = "rifleman"
 patrol_distance = 120.0
 
 [node name="ShieldA" parent="Enemies" instance=ExtResource("4_enemy")]
-position = Vector2(3100, 1245)
+position = Vector2(4600, 1245)
 kind = "shield"
 patrol_distance = 130.0
 
 [node name="ShieldB" parent="Enemies" instance=ExtResource("4_enemy")]
-position = Vector2(3280, 1045)
+position = Vector2(4840, 1045)
 kind = "shield"
 patrol_distance = 60.0
 
 [node name="Door" parent="." instance=ExtResource("6_door")]
-position = Vector2(2688, 1080)
+position = Vector2(4288, 1080)
 
 [node name="ExitZone" type="Area2D" parent="."]
-position = Vector2(3680, 1210)
+position = Vector2(5000, 1210)
 collision_layer = 0
 collision_mask = 2
 
@@ -77,8 +88,8 @@ collision_mask = 2
 shape = SubResource("RectangleShape2D_exit")
 
 [node name="Beacon" type="Polygon2D" parent="ExitZone"]
-color = Color(0.28, 0.78, 0.46, 0.85)
-polygon = PackedVector2Array(-18, -70, 18, -70, 18, 70, -18, 70)
+color = Color(0.28, 0.78, 0.46, 0.55)
+polygon = PackedVector2Array(-10, -70, 10, -70, 14, 70, -14, 70)
 
 [node name="ExitLabel" type="Label" parent="ExitZone"]
 offset_left = -50.0
@@ -127,6 +138,15 @@ offset_bottom = 72.0
 theme_override_colors/font_color = Color(0.75, 0.84, 0.90, 1)
 theme_override_font_sizes/font_size = 20
 text = "Iron Guard left: 6    Gate sealed"
+
+[node name="Location" type="Label" parent="HUD"]
+offset_left = 24.0
+offset_top = 72.0
+offset_right = 520.0
+offset_bottom = 100.0
+theme_override_colors/font_color = Color(0.70, 0.86, 0.78, 1)
+theme_override_font_sizes/font_size = 18
+text = "Cave Mouth"
 
 [node name="Message" type="Label" parent="HUD"]
 offset_left = 24.0

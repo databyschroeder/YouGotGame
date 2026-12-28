@@ -22,6 +22,8 @@ func _ready() -> void:
 	add_to_group("enemy")
 	origin_x = global_position.x
 	visual.kind = kind
+	if visual.has_method("_apply_texture"):
+		visual._apply_texture()
 	if kind == "shield":
 		health = 6
 		speed = 48.0
