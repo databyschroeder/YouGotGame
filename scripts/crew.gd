@@ -40,34 +40,21 @@ func _process(delta: float) -> void:
 	if main == null:
 		return
 	var player := main.get_node_or_null("Player") as CharacterBody2D
-	var door_open: bool = main.get("door_open") == true
 	if player == null:
 		return
 
-	# They wait in the holding room, then walk out behind the player.
-	if door_open and player.global_position.x > 5960.0 and not player.dead:
-		following = true
-
+	# They stay in holding. Walking them through a firefight would get them killed.
+	following = false
 	var moving := false
 	var speed := 0.0
-	if following and not player.dead and main.get("won") != true:
-		var target_x := player.global_position.x - 48.0 - float(slot) * 38.0
-		if main.get("release_taken") != true:
-			target_x = minf(target_x, 9440.0)
-		var dx := target_x - global_position.x
-		if absf(dx) > 6.0:
-			speed = 250.0
-			global_position.x += signf(dx) * minf(absf(dx), speed * delta)
-			moving = true
-		global_position.y = 1240.0
-		scale.x = 1.0 if dx >= 0.0 else -1.0
+	if main.get("crew_found") == true:
+		scale.x = 1.0 if player.global_position.x >= global_position.x else -1.0
 		if slot == 0:
 			var label := get_parent().get_node_or_null("CrewLabel") as Label
 			if label:
-				label.offset_left = global_position.x - 40.0
-				label.offset_right = global_position.x + 200.0
-	elif not following:
-		# Face the door they came through, so the rescue reads before they move.
+				label.text = "CREW HOLDING HERE"
+	else:
+		# Face the door they came through, so the rescue reads before they are found.
 		scale.x = -1.0
 
 	var bob := 0.0

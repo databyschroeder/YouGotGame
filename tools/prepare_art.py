@@ -82,6 +82,27 @@ def copy_tile(name: str) -> None:
     print(name, im.size)
 
 
+def key_black(name: str, thresh: int = 18) -> None:
+    im = Image.open(os.path.join(SRC, name)).convert("RGBA")
+    px = im.load()
+    width, height = im.size
+    for y in range(height):
+        for x in range(width):
+            r, g, b, a = px[x, y]
+            peak = max(r, g, b)
+            if peak <= thresh:
+                px[x, y] = (r, g, b, 0)
+            elif peak <= thresh + 22:
+                fade = int((peak - thresh) / 22.0 * 255)
+                px[x, y] = (r, g, b, fade)
+    bbox = im.getbbox()
+    if bbox:
+        im = im.crop(bbox)
+    out = os.path.join(DST, name.replace(".jpg", ".png"))
+    im.save(out)
+    print(name, im.size)
+
+
 def main() -> None:
     os.makedirs(DST, exist_ok=True)
     for name in [
@@ -107,8 +128,33 @@ def main() -> None:
         "tile_metal_floor.jpg",
         "tile_rock_wall.jpg",
         "tile_metal_wall.jpg",
+        "tile_woods_ground.jpg",
+        "ledge_wood.jpg",
+        "tile_city_ground.jpg",
+        "tile_city_walk.jpg",
+        "tile_building_floor.jpg",
     ]:
         copy_tile(name)
+    for name in [
+        "bg_woods.jpg",
+        "bg_creek.jpg",
+        "bg_creek_bank.jpg",
+        "bg_road.jpg",
+        "bg_exit.jpg",
+        "bg_cabin.jpg",
+        "bg_outskirts.jpg",
+        "bg_city.jpg",
+        "bg_alley.jpg",
+        "bg_lobby.jpg",
+        "bg_office.jpg",
+    ]:
+        copy_bg(name)
+    for name in [
+        "cover_log.jpg",
+        "tree_pine.jpg",
+        "pickup_key.jpg",
+    ]:
+        key_black(name)
 
 
 if __name__ == "__main__":

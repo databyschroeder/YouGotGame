@@ -18,8 +18,23 @@ func _run() -> void:
 	if main.get_node_or_null("Pickups/ScatterAmmo") == null:
 		_fail("Stores scatter ammo is missing")
 		return
-	if main.get_node_or_null("HUD/Map") == null:
+	var map: Control = main.get_node_or_null("HUD/Map")
+	if map == null:
 		_fail("Station map is missing")
+		return
+	if map.size.x > 270.0 or map.size.y > 130.0:
+		_fail("Map is large enough to cover the fight. size=%s" % map.size)
+		return
+	var hide := InputEventAction.new()
+	hide.action = "toggle_map"
+	hide.pressed = true
+	map._unhandled_input(hide)
+	if map.visible or map.shown:
+		_fail("M did not hide the map")
+		return
+	map._unhandled_input(hide)
+	if not map.visible or not map.shown:
+		_fail("M did not show the map again")
 		return
 
 	var crew: Node2D = main.get_node("Crew/CrewA")

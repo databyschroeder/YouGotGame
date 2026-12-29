@@ -1,25 +1,55 @@
 extends Control
 
 const ROOMS := [
-	{"name": "Cave", "rect": Rect2(8, 94, 52, 20)},
-	{"name": "Falls", "rect": Rect2(64, 94, 52, 20)},
-	{"name": "Tunnels", "rect": Rect2(120, 94, 58, 20)},
-	{"name": "Command", "rect": Rect2(182, 94, 58, 20)},
-	{"name": "Station", "rect": Rect2(8, 70, 58, 20)},
-	{"name": "Stores", "rect": Rect2(70, 70, 58, 20)},
-	{"name": "Holding", "rect": Rect2(132, 70, 58, 20)},
-	{"name": "Records", "rect": Rect2(194, 70, 58, 20)},
-	{"name": "Passage", "rect": Rect2(8, 46, 78, 20)},
-	{"name": "Return", "rect": Rect2(90, 46, 78, 20)},
-	{"name": "Armory", "rect": Rect2(172, 46, 80, 20)},
-	{"name": "Walk-out", "rect": Rect2(48, 22, 204, 20)},
+	{"name": "Cave", "rect": Rect2(4, 20, 46, 13)},
+	{"name": "Falls", "rect": Rect2(52, 20, 46, 13)},
+	{"name": "Tunnels", "rect": Rect2(100, 20, 50, 13)},
+	{"name": "Command", "rect": Rect2(152, 20, 50, 13)},
+	{"name": "Station", "rect": Rect2(204, 20, 46, 13)},
+	{"name": "Stores", "rect": Rect2(4, 35, 46, 13)},
+	{"name": "Holding", "rect": Rect2(52, 35, 46, 13)},
+	{"name": "Records", "rect": Rect2(100, 35, 50, 13)},
+	{"name": "Passage", "rect": Rect2(152, 35, 50, 13)},
+	{"name": "Return", "rect": Rect2(204, 35, 46, 13)},
+	{"name": "Armory", "rect": Rect2(4, 50, 46, 13)},
+	{"name": "Walk-out", "rect": Rect2(52, 50, 46, 13)},
+	{"name": "Tree", "rect": Rect2(100, 50, 50, 13)},
+	{"name": "Woods", "rect": Rect2(152, 50, 50, 13)},
+	{"name": "Trail", "rect": Rect2(204, 50, 46, 13)},
+	{"name": "Creek", "rect": Rect2(4, 65, 46, 13)},
+	{"name": "Cabin", "rect": Rect2(52, 65, 46, 13)},
+	{"name": "Road", "rect": Rect2(100, 65, 50, 13)},
+	{"name": "Yard", "rect": Rect2(152, 65, 50, 13)},
+	{"name": "Edge", "rect": Rect2(204, 65, 46, 13)},
+	{"name": "Street", "rect": Rect2(4, 80, 46, 13)},
+	{"name": "Alley", "rect": Rect2(52, 80, 46, 13)},
+	{"name": "Escape", "rect": Rect2(100, 80, 50, 13)},
+	{"name": "Lobby", "rect": Rect2(152, 80, 50, 13)},
+	{"name": "Office", "rect": Rect2(204, 80, 46, 13)},
+	{"name": "Extract", "rect": Rect2(76, 95, 102, 13)},
 ]
 
 const WORLD := [
+	{"name": "Office", "rect": Rect2(24640, 820, 760, 220)},
+	{"name": "Escape", "rect": Rect2(22520, 820, 620, 220)},
+	{"name": "Cabin", "rect": Rect2(14520, 820, 760, 220)},
+	{"name": "Trail", "rect": Rect2(11600, 760, 3000, 360)},
 	{"name": "Armory", "rect": Rect2(8220, 820, 620, 200)},
 	{"name": "Return", "rect": Rect2(5820, 500, 3380, 200)},
 	{"name": "Stores", "rect": Rect2(5080, 820, 500, 200)},
 	{"name": "Passage", "rect": Rect2(2960, 620, 2200, 200)},
+	{"name": "Extract", "rect": Rect2(27648, 980, 1792, 460)},
+	{"name": "Office", "rect": Rect2(25856, 980, 1792, 460)},
+	{"name": "Lobby", "rect": Rect2(24064, 980, 1792, 460)},
+	{"name": "Alley", "rect": Rect2(22272, 980, 1792, 460)},
+	{"name": "Street", "rect": Rect2(20480, 980, 1792, 460)},
+	{"name": "Edge", "rect": Rect2(18688, 980, 1792, 460)},
+	{"name": "Yard", "rect": Rect2(17152, 980, 1536, 460)},
+	{"name": "Road", "rect": Rect2(15616, 980, 1536, 460)},
+	{"name": "Cabin", "rect": Rect2(14336, 980, 1280, 460)},
+	{"name": "Creek", "rect": Rect2(12800, 980, 1536, 460)},
+	{"name": "Woods", "rect": Rect2(11520, 980, 1280, 460)},
+	{"name": "Tree", "rect": Rect2(10240, 980, 1280, 460)},
 	{"name": "Walk-out", "rect": Rect2(9200, 980, 1040, 460)},
 	{"name": "Records", "rect": Rect2(7680, 980, 1520, 460)},
 	{"name": "Holding", "rect": Rect2(5600, 980, 2080, 460)},
@@ -32,11 +62,19 @@ const WORLD := [
 
 var visited := {}
 var current := "Cave"
+var shown := true
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visited["Cave"] = true
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_map"):
+		shown = not shown
+		visible = shown
+		get_viewport().set_input_as_handled()
 
 
 func _process(_delta: float) -> void:
@@ -50,7 +88,8 @@ func _process(_delta: float) -> void:
 	if here != "":
 		current = here
 		visited[here] = true
-	queue_redraw()
+	if shown:
+		queue_redraw()
 
 
 func _room_at(pos: Vector2) -> String:
@@ -62,16 +101,16 @@ func _room_at(pos: Vector2) -> String:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0, 0, 260, 122), Color(0.02, 0.03, 0.04, 0.78))
-	draw_string(ThemeDB.fallback_font, Vector2(8, 16), "MAP", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.95, 0.9, 0.7))
+	draw_rect(Rect2(0, 0, 254, 114), Color(0.02, 0.03, 0.04, 0.58))
+	draw_string(ThemeDB.fallback_font, Vector2(6, 14), "MAP  M", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(0.95, 0.9, 0.7))
 	for room in ROOMS:
 		var rect: Rect2 = room["rect"]
 		var name: String = room["name"]
-		var fill := Color(0.12, 0.14, 0.16, 0.95)
+		var fill := Color(0.12, 0.14, 0.16, 0.72)
 		if visited.get(name, false):
-			fill = Color(0.22, 0.34, 0.30, 0.95)
+			fill = Color(0.22, 0.34, 0.30, 0.78)
 		if name == current:
-			fill = Color(0.42, 0.62, 0.48, 0.98)
+			fill = Color(0.42, 0.62, 0.48, 0.86)
 		draw_rect(rect, fill)
 		var ink := Color(0.55, 0.58, 0.60) if not visited.get(name, false) else Color(0.92, 0.94, 0.88)
-		draw_string(ThemeDB.fallback_font, rect.position + Vector2(4, 14), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 11, ink)
+		draw_string(ThemeDB.fallback_font, rect.position + Vector2(3, 10), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, ink)

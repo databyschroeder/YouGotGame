@@ -17,13 +17,20 @@ const PATHS := {
 	"medkit": "res://assets/sfx/medkit.wav",
 	"cave": "res://assets/sfx/cave.wav",
 	"station": "res://assets/sfx/station.wav",
+	"woods": "res://assets/sfx/woods.wav",
+	"city": "res://assets/sfx/city.wav",
 }
+
+const AMBIENT_DB := -12.0
+const AMBIENT_FADE := 1.6
 
 var streams := {}
 var players: Array[AudioStreamPlayer] = []
 var ambient: AudioStreamPlayer
+var ambient_fade: AudioStreamPlayer
 var ambient_name := ""
 var last_played := ""
+var ambient_mix := 1.0
 
 
 func _ready() -> void:
@@ -34,10 +41,25 @@ func _ready() -> void:
 		players.append(player)
 	ambient = AudioStreamPlayer.new()
 	ambient.bus = "Master"
-	ambient.volume_db = -12.0
+	ambient.volume_db = AMBIENT_DB
 	add_child(ambient)
+	ambient_fade = AudioStreamPlayer.new()
+	ambient_fade.bus = "Master"
+	ambient_fade.volume_db = -80.0
+	add_child(ambient_fade)
 	for key in PATHS:
-		streams[key] = _load_stream(PATHS[key], key == "cave" or key == "station")
+		streams[key] = _load_stream(PATHS[key], key == "cave" or key == "station" or key == "woods" or key == "city")
+
+
+func _process(delta: float) -> void:
+	if ambient_mix >= 1.0:
+		return
+	ambient_mix = minf(1.0, ambient_mix + delta / AMBIENT_FADE)
+	ambient.volume_db = lerpf(-36.0, AMBIENT_DB, ambient_mix)
+	if ambient_fade.playing:
+		ambient_fade.volume_db = lerpf(AMBIENT_DB, -48.0, ambient_mix)
+		if ambient_mix >= 1.0:
+			ambient_fade.stop()
 
 
 func play(sound_name: String, volume_db: float = 0.0) -> void:
@@ -61,12 +83,29 @@ func play_shot(weapon_id: String) -> void:
 
 
 func set_place(place: String) -> void:
-	var next := "station" if place in ["Command Complex", "Station Hall", "Stores", "Holding", "Records", "Armory", "Walk-out"] else "cave"
+	var next := "cave"
+	if place in ["Command Complex", "Station Hall", "Stores", "Holding", "Records", "Armory", "Walk-out", "Service Passage", "Return Passage"]:
+		next = "station"
+	elif place in ["Tree Line", "Woods Trail", "High Trail", "Creek", "Ranger Cabin", "Logging Road", "Timber Yard", "Outskirts"]:
+		next = "woods"
+	elif place in ["City Street", "Alley", "Fire Escape"]:
+		next = "city"
+	elif place in ["Lobby", "Offices", "Extract"]:
+		next = "station"
 	if next == ambient_name and ambient.playing:
 		return
 	var stream: AudioStream = streams.get(next)
 	if stream == null:
 		return
+	if ambient.playing and ambient_name != "":
+		var previous := ambient
+		ambient = ambient_fade
+		ambient_fade = previous
+		ambient_mix = 0.0
+		ambient.volume_db = -36.0
+	else:
+		ambient_mix = 1.0
+		ambient.volume_db = AMBIENT_DB
 	ambient_name = next
 	ambient.stream = stream
 	ambient.play()

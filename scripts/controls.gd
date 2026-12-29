@@ -47,5 +47,5 @@ func stick_aim() -> Vector2:
 
 func hint_text() -> String:
 	if using_controller:
-		return "Left stick: move    A: jump / climb    B: dash    Right stick: aim    RT: shoot    LB: switch    Down: crouch    Back: new rescue"
-	return "A/D: move    Space: jump / climb    Shift: dash    Mouse: aim    Click: shoot    S: crouch / drop    R: new rescue"
+		return "Left stick: move    A: jump / climb    B: dash    Right stick: aim    RT: shoot    LB: switch    Down: crouch    Start: map    Back: new rescue"
+	return "A/D: move    Space: jump / climb    Shift: dash    Mouse: aim    Click: shoot    S: crouch / drop    M: map    R: new rescue"

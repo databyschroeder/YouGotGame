@@ -115,6 +115,48 @@ def cave_loop(seconds: float) -> list[float]:
 	return samples
 
 
+def woods_loop(seconds: float) -> list[float]:
+	n = int(RATE * seconds)
+	samples = []
+	chirps = [0.6, 1.8, 3.3, 4.5]
+	for i in range(n):
+		t = i / RATE
+		wind = noise() * 0.028
+		wind += math.sin(2.0 * math.pi * 0.35 * t) * 0.02
+		leaf = math.sin(2.0 * math.pi * 180.0 * t) * 0.008
+		chirp = 0.0
+		for mark in chirps:
+			age = t - mark
+			if 0.0 <= age < 0.12:
+				freq = 2100.0 + 400.0 * math.sin(age * 40.0)
+				chirp += math.sin(2.0 * math.pi * freq * age) * math.exp(-age * 18.0) * 0.10
+		samples.append(wind + leaf + chirp)
+	fade = int(RATE * 0.12)
+	for i in range(fade):
+		mix = i / fade
+		samples[i] = samples[i] * mix + samples[n - fade + i] * (1.0 - mix)
+	return samples
+
+
+def city_loop(seconds: float) -> list[float]:
+	n = int(RATE * seconds)
+	samples = []
+	for i in range(n):
+		t = i / RATE
+		traffic = noise() * 0.04
+		traffic += math.sin(2.0 * math.pi * 42.0 * t) * 0.05
+		horn = 0.0
+		age = t - 2.4
+		if 0.0 <= age < 0.28:
+			horn = math.sin(2.0 * math.pi * 310.0 * age) * math.exp(-age * 6.0) * 0.08
+		samples.append(traffic + horn)
+	fade = int(RATE * 0.12)
+	for i in range(fade):
+		mix = i / fade
+		samples[i] = samples[i] * mix + samples[n - fade + i] * (1.0 - mix)
+	return samples
+
+
 def station_loop(seconds: float) -> list[float]:
 	n = int(RATE * seconds)
 	samples = []
@@ -149,6 +191,8 @@ def main() -> None:
 	write_wav("medkit.wav", pickup(0.20, 360.0, 540.0))
 	write_wav("cave.wav", cave_loop(5.0))
 	write_wav("station.wav", station_loop(5.0))
+	write_wav("woods.wav", woods_loop(5.0))
+	write_wav("city.wav", city_loop(5.0))
 
 
 if __name__ == "__main__":

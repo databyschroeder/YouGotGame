@@ -1,5 +1,7 @@
 extends StaticBody2D
 
+@export var need_text := "Needs the armory release."
+
 @onready var visual: Sprite2D = $Visual
 @onready var label: Label = $Label
 
@@ -9,7 +11,7 @@ func _ready() -> void:
 	visual.centered = false
 	if texture:
 		visual.scale = Vector2(44.0 / float(texture.get_width()), 200.0 / float(texture.get_height()))
-	label.text = "Needs the armory release."
+	label.text = need_text
 
 
 func open_gate() -> void:

@@ -6,20 +6,36 @@ const PLACES := [
 	{"name": "Deep Tunnels", "x1": 3840.0, "arrival": "The falls close behind you. These are the Deep Tunnels."},
 	{"name": "Command Complex", "x1": 4332.0, "arrival": "Cut rock gives way to steel. This is the Command Complex."},
 	{"name": "Station Hall", "x1": 5600.0, "arrival": "The blast door opens into the station hall. The crew is held deeper in."},
-	{"name": "Holding", "x1": 7680.0, "arrival": "This is the holding room. The station crew is here."},
+	{"name": "Holding", "x1": 7680.0, "arrival": "This is the holding room. The station crew stays here until the route is clear."},
 	{"name": "Records", "x1": 9200.0, "arrival": "This is Records. The armory release is above. A return passage runs back to the holding room."},
 	{"name": "Walk-out", "x1": 10240.0, "arrival": "This is the walk-out. The gate opens with the armory release."},
+	{"name": "Tree Line", "x1": 11520.0, "arrival": "The mountain opens into the woods. The crew still needs a way out."},
+	{"name": "Woods Trail", "x1": 12800.0, "arrival": "This is the woods trail. A high path runs above the floor."},
+	{"name": "Creek", "x1": 14336.0, "arrival": "This is the creek bank. The ranger cabin is ahead."},
+	{"name": "Ranger Cabin", "x1": 15616.0, "arrival": "This is the ranger cabin. The key here opens the road gate."},
+	{"name": "Logging Road", "x1": 17152.0, "arrival": "This is the logging road. The gate opens with the cabin key."},
+	{"name": "Timber Yard", "x1": 18688.0, "arrival": "This is the timber yard. The town is further on."},
+	{"name": "Outskirts", "x1": 20480.0, "arrival": "The woods thin out. The city street is ahead."},
+	{"name": "City Street", "x1": 22272.0, "arrival": "This is the city street. The building is past the alley."},
+	{"name": "Alley", "x1": 24064.0, "arrival": "This is the alley. The building key is up the fire escape."},
+	{"name": "Lobby", "x1": 25856.0, "arrival": "This is the lobby. The gate opens with the building key."},
+	{"name": "Offices", "x1": 27648.0, "arrival": "These are the offices. The extract is further on."},
+	{"name": "Extract", "x1": 29440.0, "arrival": "This is the extract. Call the crew out once the route is clear."},
 ]
 
 const MISSION := [
-	"Mission: Reach the crew beacon. The station crew called from the cavern.",
+	"Mission: The crew is held in the mountain. Reach the beacon, clear the locked route, and call them out.",
 	"Beacon found. The crew was taken deeper. Climb the falls and take the SMG.",
 	"SMG recovered. The high rock runs on above the path. The blast door needs the Scatter Gun.",
 	"Scatter Gun ready. Break the blast door. The same gun opens the cave-mouth medkit and the tunnel cache.",
 	"Door is down. The crew is held deeper in the station. Stores are above. A service passage runs back to the tunnels.",
-	"The crew is with you. The walk-out gate is sealed. The armory release is in Records.",
-	"Release taken. Walk the crew out to the green exit.",
-	"The crew is clear of the mountain.",
+	"The crew is in holding. They stay here. The walk-out gate is sealed. The armory release is in Records.",
+	"Release taken. The mountain is open. The crew stays in holding. The woods are beyond the gate.",
+	"The logging road is blocked. The ranger cabin key is above the creek. Caches sit off the floor path.",
+	"Cabin key taken. The road is open. The city is past the timber yard.",
+	"The building is locked. The building key is up the alley fire escape.",
+	"Building key taken. Reach the extract. The crew comes out once the route is clear.",
+	"The route is clear. The crew is out.",
 ]
 
 @onready var player: CharacterBody2D = $Player
@@ -38,6 +54,8 @@ var remaining := 0
 var door_open := false
 var crew_found := false
 var release_taken := false
+var key_taken := false
+var pass_taken := false
 var won := false
 var mission_step := -1
 var beacon_time := 0.0
@@ -59,7 +77,8 @@ func _ready() -> void:
 	exit_zone.body_entered.connect(_on_exit_entered)
 	_on_health_changed(player.health, player.MAX_HEALTH)
 	_on_weapon_changed(player.weapon_id, player.ammo[player.weapon_id])
-	phase_label.text = "Rescue"
+	phase_label.text = "Rescue the crew"
+	message_label.text = MISSION[0]
 	_refresh_status()
 	_refresh_mission()
 	Sfx.set_place("Cave Mouth")
@@ -120,7 +139,7 @@ func _on_weapon_changed(weapon_id: String, ammo: int) -> void:
 
 func _on_player_died() -> void:
 	status_label.text = "You were dropped. Press restart."
-	message_label.text = "The crew is still inside. Restart from the cave mouth."
+	message_label.text = "The route is not clear yet. Restart from the cave mouth."
 
 
 func _on_door_opened() -> void:
@@ -142,8 +161,14 @@ func _on_exit_entered(body: Node) -> void:
 	if not release_taken:
 		message_label.text = "The walk-out gate needs the armory release."
 		return
+	if not key_taken:
+		message_label.text = "The logging road is blocked. The ranger cabin key opens the gate."
+		return
+	if not pass_taken:
+		message_label.text = "The lobby gate needs the building key from the alley."
+		return
 	won = true
-	status_label.text = "Crew extracted."
+	status_label.text = "Route clear. Crew extracted."
 	_refresh_mission()
 	SaveGame.clear_save()
 
@@ -159,6 +184,14 @@ func _refresh_mission() -> void:
 
 func _mission_step() -> int:
 	if won:
+		return 11
+	if pass_taken:
+		return 10
+	if key_taken and player.global_position.x > 20480.0:
+		return 9
+	if key_taken:
+		return 8
+	if release_taken and player.global_position.x > 10240.0:
 		return 7
 	if release_taken:
 		return 6
@@ -200,6 +233,20 @@ func _place_name(pos: Vector2) -> String:
 		return "Stores"
 	if pos.y < 1020.0 and pos.x >= 8220.0 and pos.x <= 8840.0:
 		return "Armory"
+	if pos.y < 1020.0 and pos.x >= 14520.0 and pos.x <= 15280.0:
+		return "Ranger Cabin"
+	if pos.y < 920.0 and pos.x >= 13140.0 and pos.x <= 13640.0:
+		return "Creek Overlook"
+	if pos.y < 920.0 and pos.x >= 18040.0 and pos.x <= 18500.0:
+		return "Yard Shed"
+	if pos.y < 920.0 and pos.x >= 27180.0 and pos.x <= 27380.0:
+		return "Office Records"
+	if pos.y < 1050.0 and pos.x >= 11600.0 and pos.x <= 14600.0:
+		return "High Trail"
+	if pos.y < 1020.0 and pos.x >= 22520.0 and pos.x <= 23140.0:
+		return "Fire Escape"
+	if pos.y < 1020.0 and pos.x >= 24640.0 and pos.x <= 25400.0:
+		return "Offices"
 	for place in PLACES:
 		if pos.x < place["x1"]:
 			return place["name"]
@@ -232,6 +279,40 @@ func _place_index(place: String) -> int:
 			return 10
 		"Walk-out":
 			return 11
+		"Tree Line":
+			return 12
+		"Woods Trail":
+			return 13
+		"High Trail":
+			return 14
+		"Creek Overlook":
+			return 14
+		"Yard Shed":
+			return 18
+		"Office Records":
+			return 24
+		"Creek":
+			return 15
+		"Ranger Cabin":
+			return 16
+		"Logging Road":
+			return 17
+		"Timber Yard":
+			return 18
+		"Outskirts":
+			return 19
+		"City Street":
+			return 20
+		"Alley":
+			return 21
+		"Fire Escape":
+			return 22
+		"Lobby":
+			return 23
+		"Offices":
+			return 24
+		"Extract":
+			return 25
 	return 0
 
 
@@ -250,7 +331,7 @@ func _arrival_for(place: String) -> String:
 		"Service Passage":
 			return "This service passage runs back to the Deep Tunnels."
 		"Holding":
-			return "This is the holding room. The station crew is here."
+			return "This is the holding room. The station crew stays here until the route is clear."
 		"Records":
 			return "This is Records. The armory release is above. A return passage runs back to the holding room."
 		"Armory":
@@ -259,6 +340,40 @@ func _arrival_for(place: String) -> String:
 			return "This return passage runs back to the holding room."
 		"Walk-out":
 			return "This is the walk-out. The gate opens with the armory release."
+		"Tree Line":
+			return "The mountain opens into the woods. The crew stays in holding until the route is clear."
+		"Woods Trail":
+			return "This is the woods trail. A high path runs above the floor."
+		"High Trail":
+			return "This high trail runs through the woods and along the creek."
+		"Creek Overlook":
+			return "This overlook sits above the creek. Scatter ammo is here."
+		"Yard Shed":
+			return "This yard shed holds SMG ammo above the floor."
+		"Office Records":
+			return "These office records hold a scatter cache above the stair."
+		"Creek":
+			return "This is the creek bank. The ranger cabin is ahead."
+		"Ranger Cabin":
+			return "This is the ranger cabin. The key here opens the road gate."
+		"Logging Road":
+			return "This is the logging road. The gate opens with the cabin key."
+		"Timber Yard":
+			return "This is the timber yard. The town is further on."
+		"Outskirts":
+			return "The woods thin out. The city street is ahead."
+		"City Street":
+			return "This is the city street. The building is past the alley."
+		"Alley":
+			return "This is the alley. The building key is up the fire escape."
+		"Fire Escape":
+			return "This fire escape holds the building key."
+		"Lobby":
+			return "This is the lobby. The gate opens with the building key."
+		"Offices":
+			return "These are the offices. The extract is further on."
+		"Extract":
+			return "This is the extract. Call the crew out once the route is clear."
 	return ""
 
 
@@ -276,11 +391,41 @@ func _refresh_status() -> void:
 	if won:
 		return
 	var gate := "Blast door sealed" if not door_open else "Blast door open"
-	if release_taken:
-		gate = "Walk-out open"
+	if pass_taken:
+		gate = "Lobby open"
+	elif key_taken:
+		gate = "Lobby sealed"
+	elif release_taken:
+		gate = "Road sealed"
 	elif crew_found:
 		gate = "Walk-out sealed"
 	status_label.text = "Iron Guard ahead: %d    %s" % [remaining, gate]
+
+
+func take_pass() -> void:
+	if pass_taken:
+		return
+	pass_taken = true
+	var gate := get_node_or_null("LobbyGate")
+	if gate and gate.has_method("open_gate"):
+		gate.open_gate()
+	mission_step = -1
+	_refresh_status()
+	_refresh_mission()
+	save_rescue()
+
+
+func take_key() -> void:
+	if key_taken:
+		return
+	key_taken = true
+	var gate := get_node_or_null("RoadGate")
+	if gate and gate.has_method("open_gate"):
+		gate.open_gate()
+	mission_step = -1
+	_refresh_status()
+	_refresh_mission()
+	save_rescue()
 
 
 func take_release() -> void:
@@ -320,6 +465,8 @@ func save_rescue(force: bool = false) -> void:
 		"door_open": door_open,
 		"crew_found": crew_found,
 		"release_taken": release_taken,
+		"key_taken": key_taken,
+		"pass_taken": pass_taken,
 		"gone": gone,
 		"visited": visited,
 	})
@@ -345,6 +492,8 @@ func load_rescue() -> void:
 	door_open = bool(data.get("door_open", false))
 	crew_found = bool(data.get("crew_found", false))
 	release_taken = bool(data.get("release_taken", false))
+	key_taken = bool(data.get("key_taken", false))
+	pass_taken = bool(data.get("pass_taken", false))
 	for path in data.get("gone", []):
 		var node := get_node_or_null(str(path))
 		if node:
@@ -355,10 +504,18 @@ func load_rescue() -> void:
 		var gate := get_node_or_null("WalkGate")
 		if gate:
 			gate.queue_free()
+	if key_taken:
+		var road := get_node_or_null("RoadGate")
+		if road:
+			road.queue_free()
+	if pass_taken:
+		var lobby := get_node_or_null("LobbyGate")
+		if lobby:
+			lobby.queue_free()
 	if crew_found:
-		for crew in get_node("Crew").get_children():
-			if crew.get("following") != null:
-				crew.following = true
+		var label := get_node_or_null("Crew/CrewLabel") as Label
+		if label:
+			label.text = "CREW HOLDING HERE"
 	var map := get_node_or_null("HUD/Map")
 	if map:
 		var visited: Dictionary = data.get("visited", {})
@@ -385,14 +542,37 @@ func _saved_nodes() -> Array[String]:
 		"Pickups/ScatterAmmo",
 		"Pickups/ArmoryAmmo",
 		"Pickups/Release",
+		"Pickups/Key",
+		"Pickups/Pass",
+		"Pickups/WoodsAmmo",
+		"Pickups/CabinAmmo",
+		"Pickups/RoadAmmo",
+		"Pickups/AlleyAmmo",
+		"Pickups/OfficeAmmo",
+		"Pickups/CreekAmmo",
+		"Pickups/YardAmmo",
+		"Pickups/CityAmmo",
+		"Pickups/OverlookAmmo",
+		"Pickups/ShedAmmo",
+		"Pickups/RecordsAmmo",
 		"Medkit",
 		"StoresMedkit",
 		"TunnelMedkit",
 		"ArmoryMedkit",
+		"WoodsMedkit",
+		"CreekMedkit",
+		"CabinMedkit",
+		"RoadMedkit",
+		"CityMedkit",
+		"AlleyMedkit",
+		"OfficeMedkit",
+		"ExtractMedkit",
 		"CacheSeal",
 		"TunnelSeal",
 		"Door",
 		"WalkGate",
+		"RoadGate",
+		"LobbyGate",
 		"Enemies/MouthA",
 		"Enemies/MouthB",
 		"Enemies/Balcony",
@@ -413,6 +593,52 @@ func _saved_nodes() -> Array[String]:
 		"Enemies/RecordsRifle",
 		"Enemies/RecordsShield",
 		"Enemies/RecordsDrone",
+		"Enemies/WalkRifle",
+		"Enemies/WalkShield",
+		"Enemies/TreeRifle",
+		"Enemies/TreeShield",
+		"Enemies/WoodsRifle",
+		"Enemies/WoodsShield",
+		"Enemies/WoodsDrone",
+		"Enemies/TrailRifle",
+		"Enemies/CreekRifle",
+		"Enemies/CreekShield",
+		"Enemies/CreekDrone",
+		"Enemies/CabinRifle",
+		"Enemies/RoadSentry",
+		"Enemies/RoadRifle",
+		"Enemies/RoadShield",
+		"Enemies/RoadDrone",
+		"Enemies/YardRifle",
+		"Enemies/YardShield",
+		"Enemies/YardDrone",
+		"Enemies/PickupRifle",
+		"Enemies/PickupShield",
+		"Enemies/OutskirtsShield",
+		"Enemies/OutskirtsRifle",
+		"Enemies/CityRifle",
+		"Enemies/CityShield",
+		"Enemies/StreetRifle",
+		"Enemies/CityDrone",
+		"Enemies/AlleyRifle",
+		"Enemies/AlleyShield",
+		"Enemies/EscapeRifle",
+		"Enemies/LobbySentry",
+		"Enemies/LobbyShield",
+		"Enemies/LobbyRifle",
+		"Enemies/OfficeRifle",
+		"Enemies/OfficeShield",
+		"Enemies/OfficeDrone",
+		"Enemies/ExtractRifle",
+		"Enemies/ExtractShield",
+		"Enemies/OverlookRifle",
+		"Enemies/OverlookShield",
+		"Enemies/ShedRifle",
+		"Enemies/ShedDrone",
+		"Enemies/RecordsGuard",
+		"Enemies/TrailShield",
+		"Enemies/StreetShield",
+		"Enemies/ExtractDrone",
 	]
 
 

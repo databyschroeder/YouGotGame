@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
 [ext_resource type="PackedScene" path="res://scenes/level.tscn" id="2_level"]
@@ -13,6 +13,7 @@
 [ext_resource type="Script" path="res://scripts/station_map.gd" id="11_map"]
 [ext_resource type="PackedScene" path="res://scenes/walk_gate.tscn" id="12_gate"]
 [ext_resource type="PackedScene" path="res://scenes/release_pickup.tscn" id="13_release"]
+[ext_resource type="PackedScene" path="res://scenes/key_pickup.tscn" id="14_key"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_exit"]
 size = Vector2(80, 140)
@@ -24,7 +25,7 @@ script = ExtResource("1_main")
 visible = false
 z_index = -30
 color = Color(0.02, 0.03, 0.04, 1)
-polygon = PackedVector2Array(0, 0, 10240, 0, 10240, 1440, 0, 1440)
+polygon = PackedVector2Array(0, 0, 29440, 0, 29440, 1440, 0, 1440)
 
 [node name="Level" parent="." instance=ExtResource("2_level")]
 
@@ -51,6 +52,69 @@ amount = 40
 [node name="Release" parent="Pickups" instance=ExtResource("13_release")]
 position = Vector2(8680, 944)
 
+[node name="WoodsAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(12220, 964)
+weapon_id = "smg"
+amount = 40
+
+[node name="Key" parent="Pickups" instance=ExtResource("14_key")]
+position = Vector2(14980, 944)
+
+[node name="CabinAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(15120, 944)
+weapon_id = "scatter"
+amount = 12
+
+[node name="RoadAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(18200, 1236)
+weapon_id = "smg"
+amount = 40
+
+[node name="Pass" parent="Pickups" instance=ExtResource("14_key")]
+position = Vector2(22940, 944)
+kind = "pass"
+caption = "BUILDING KEY"
+
+[node name="AlleyAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(23040, 944)
+weapon_id = "scatter"
+amount = 12
+
+[node name="OfficeAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(25200, 944)
+weapon_id = "smg"
+amount = 40
+
+[node name="CreekAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(13740, 964)
+weapon_id = "scatter"
+amount = 12
+
+[node name="YardAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(17840, 964)
+weapon_id = "smg"
+amount = 40
+
+[node name="CityAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(21480, 964)
+weapon_id = "smg"
+amount = 40
+
+[node name="OverlookAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(13520, 764)
+weapon_id = "scatter"
+amount = 12
+
+[node name="ShedAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(18380, 764)
+weapon_id = "smg"
+amount = 40
+
+[node name="RecordsAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(27260, 844)
+weapon_id = "scatter"
+amount = 12
+
 [node name="SMG" parent="Pickups" instance=ExtResource("5_pickup")]
 position = Vector2(1720, 1048)
 weapon_id = "smg"
@@ -76,6 +140,30 @@ position = Vector2(2640, 1236)
 
 [node name="ArmoryMedkit" parent="." instance=ExtResource("8_medkit")]
 position = Vector2(8600, 944)
+
+[node name="WoodsMedkit" parent="." instance=ExtResource("8_medkit")]
+position = Vector2(11940, 1236)
+
+[node name="CreekMedkit" parent="." instance=ExtResource("8_medkit")]
+position = Vector2(13620, 1236)
+
+[node name="CabinMedkit" parent="." instance=ExtResource("8_medkit")]
+position = Vector2(14840, 944)
+
+[node name="RoadMedkit" parent="." instance=ExtResource("8_medkit")]
+position = Vector2(17440, 1236)
+
+[node name="CityMedkit" parent="." instance=ExtResource("8_medkit")]
+position = Vector2(21240, 1236)
+
+[node name="AlleyMedkit" parent="." instance=ExtResource("8_medkit")]
+position = Vector2(22820, 944)
+
+[node name="OfficeMedkit" parent="." instance=ExtResource("8_medkit")]
+position = Vector2(25040, 944)
+
+[node name="ExtractMedkit" parent="." instance=ExtResource("8_medkit")]
+position = Vector2(28240, 1236)
 
 [node name="Beacon" type="Node2D" parent="."]
 position = Vector2(1220, 1248)
@@ -197,11 +285,249 @@ position = Vector2(8700, 1080)
 kind = "drone"
 patrol_distance = 90.0
 
+[node name="WalkRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(9800, 1245)
+kind = "rifleman"
+patrol_distance = 70.0
+
+[node name="WalkShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(10040, 1245)
+kind = "shield"
+patrol_distance = 40.0
+
+[node name="TreeRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(10880, 1245)
+kind = "rifleman"
+patrol_distance = 80.0
+
+[node name="TreeShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(11240, 1245)
+kind = "shield"
+patrol_distance = 50.0
+
+[node name="WoodsRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(11840, 1245)
+kind = "rifleman"
+patrol_distance = 90.0
+
+[node name="WoodsShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(12360, 1245)
+kind = "shield"
+patrol_distance = 50.0
+
+[node name="WoodsDrone" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(12100, 1040)
+kind = "drone"
+patrol_distance = 100.0
+
+[node name="TrailRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(12240, 960)
+kind = "rifleman"
+patrol_distance = 50.0
+
+[node name="CreekRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(13240, 1245)
+kind = "rifleman"
+patrol_distance = 80.0
+
+[node name="CreekShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(13880, 1245)
+kind = "shield"
+patrol_distance = 50.0
+
+[node name="CreekDrone" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(13540, 1040)
+kind = "drone"
+patrol_distance = 90.0
+
+[node name="CabinRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(15040, 940)
+kind = "rifleman"
+patrol_distance = 40.0
+
+[node name="RoadSentry" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(16180, 1240)
+kind = "turret"
+patrol_distance = 0.0
+
+[node name="RoadRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(16540, 1245)
+kind = "rifleman"
+patrol_distance = 80.0
+
+[node name="RoadShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(16920, 1245)
+kind = "shield"
+patrol_distance = 50.0
+
+[node name="RoadDrone" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(16680, 1080)
+kind = "drone"
+patrol_distance = 110.0
+
+[node name="YardRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(17720, 1245)
+kind = "rifleman"
+patrol_distance = 80.0
+
+[node name="YardShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(18140, 1245)
+kind = "shield"
+patrol_distance = 50.0
+
+[node name="YardDrone" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(17900, 1040)
+kind = "drone"
+patrol_distance = 90.0
+
+[node name="PickupRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(19320, 1245)
+kind = "rifleman"
+patrol_distance = 80.0
+
+[node name="PickupShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(19740, 1245)
+kind = "shield"
+patrol_distance = 50.0
+
+[node name="OutskirtsShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(19980, 1245)
+kind = "shield"
+patrol_distance = 50.0
+
+[node name="OutskirtsRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(20120, 1245)
+kind = "rifleman"
+patrol_distance = 80.0
+
+[node name="CityRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(21040, 1245)
+kind = "rifleman"
+patrol_distance = 80.0
+
+[node name="CityShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(21580, 1245)
+kind = "shield"
+patrol_distance = 50.0
+
+[node name="StreetRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(21840, 1245)
+kind = "rifleman"
+patrol_distance = 80.0
+
+[node name="CityDrone" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(21320, 1040)
+kind = "drone"
+patrol_distance = 90.0
+
+[node name="AlleyRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(22480, 1245)
+kind = "rifleman"
+patrol_distance = 70.0
+
+[node name="AlleyShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(23360, 1245)
+kind = "shield"
+patrol_distance = 50.0
+
+[node name="EscapeRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(22880, 940)
+kind = "rifleman"
+patrol_distance = 40.0
+
+[node name="LobbySentry" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(24520, 1240)
+kind = "turret"
+patrol_distance = 0.0
+
+[node name="LobbyShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(25240, 1245)
+kind = "shield"
+patrol_distance = 40.0
+
+[node name="LobbyRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(24780, 1245)
+kind = "rifleman"
+patrol_distance = 70.0
+
+[node name="OfficeRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(25120, 940)
+kind = "rifleman"
+patrol_distance = 40.0
+
+[node name="OfficeShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(26380, 1245)
+kind = "shield"
+patrol_distance = 50.0
+
+[node name="OfficeDrone" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(26840, 1040)
+kind = "drone"
+patrol_distance = 90.0
+
+[node name="ExtractRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(28120, 1245)
+kind = "rifleman"
+patrol_distance = 80.0
+
+[node name="ExtractShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(28640, 1245)
+kind = "shield"
+patrol_distance = 50.0
+
+[node name="OverlookRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(13540, 760)
+kind = "rifleman"
+patrol_distance = 40.0
+
+[node name="OverlookShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(13220, 840)
+kind = "shield"
+patrol_distance = 30.0
+
+[node name="ShedRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(18360, 760)
+kind = "rifleman"
+patrol_distance = 40.0
+
+[node name="ShedDrone" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(18120, 820)
+kind = "drone"
+patrol_distance = 70.0
+
+[node name="RecordsGuard" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(27240, 840)
+kind = "rifleman"
+patrol_distance = 36.0
+
+[node name="TrailShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(12520, 1040)
+kind = "shield"
+patrol_distance = 30.0
+
+[node name="StreetShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(21220, 1040)
+kind = "shield"
+patrol_distance = 30.0
+
+[node name="ExtractDrone" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(28440, 1000)
+kind = "drone"
+patrol_distance = 80.0
+
 [node name="Door" parent="." instance=ExtResource("6_door")]
 position = Vector2(4288, 1080)
 
 [node name="WalkGate" parent="." instance=ExtResource("12_gate")]
 position = Vector2(9480, 1080)
+
+[node name="RoadGate" parent="." instance=ExtResource("12_gate")]
+position = Vector2(15720, 1080)
+need_text = "Needs the ranger cabin key."
+
+[node name="LobbyGate" parent="." instance=ExtResource("12_gate")]
+position = Vector2(24120, 1080)
+need_text = "Needs the building key."
 
 [node name="Crew" type="Node2D" parent="."]
 
@@ -229,7 +555,7 @@ text = "STATION CREW"
 horizontal_alignment = 1
 
 [node name="ExitZone" type="Area2D" parent="."]
-position = Vector2(10000, 1210)
+position = Vector2(29000, 1210)
 collision_layer = 0
 collision_mask = 2
 
@@ -248,7 +574,7 @@ offset_right = 78.0
 offset_bottom = -72.0
 theme_override_colors/font_color = Color(0.55, 0.95, 0.7, 1)
 theme_override_font_sizes/font_size = 14
-text = "WALK THEM OUT"
+text = "CALL THEM OUT"
 horizontal_alignment = 1
 
 [node name="HUD" type="CanvasLayer" parent="."]
@@ -317,9 +643,9 @@ theme_override_font_sizes/font_size = 16
 text = "Mission: Reach the crew beacon. The station crew called from the cavern."
 
 [node name="Map" type="Control" parent="HUD"]
-offset_left = 988.0
-offset_top = 104.0
-offset_right = 1256.0
-offset_bottom = 234.0
+offset_left = 1018.0
+offset_top = 78.0
+offset_right = 1272.0
+offset_bottom = 192.0
 mouse_filter = 2
 script = ExtResource("11_map")

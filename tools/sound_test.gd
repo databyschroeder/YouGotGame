@@ -13,7 +13,7 @@ func _run() -> void:
 		"shot_pistol", "shot_smg", "shot_scatter", "shot_enemy",
 		"hit", "hurt", "down", "door_hit", "door_open",
 		"rock_hit", "rock_break", "gate_open", "pickup", "medkit",
-		"cave", "station",
+		"cave", "station", "woods", "city",
 	]
 	for sound_name in needed:
 		if sfx.streams.get(sound_name) == null:
@@ -60,6 +60,22 @@ func _run() -> void:
 		await physics_frame
 	if sfx.ambient_name != "station":
 		_fail("Station hum did not start")
+		return
+
+	player.global_position = Vector2(11000, 1240)
+	for i in 8:
+		await process_frame
+		await physics_frame
+	if sfx.ambient_name != "woods":
+		_fail("Woods ambient did not start")
+		return
+
+	player.global_position = Vector2(21200, 1240)
+	for i in 8:
+		await process_frame
+		await physics_frame
+	if sfx.ambient_name != "city":
+		_fail("City ambient did not start")
 		return
 
 	print("SOUND_TEST_PASS")
