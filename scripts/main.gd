@@ -227,7 +227,11 @@ func _update_place() -> void:
 func _place_name(pos: Vector2) -> String:
 	if pos.y < 700.0 and pos.x >= 5820.0 and pos.x <= 9200.0:
 		return "Return Passage"
-	if pos.y < 860.0 and pos.x >= 2960.0 and pos.x <= 5160.0:
+	if pos.y < 920.0 and pos.x >= 3040.0 and pos.x <= 3520.0:
+		return "Barracks"
+	if pos.y < 1120.0 and pos.x >= 6440.0 and pos.x <= 6960.0:
+		return "Cells"
+	if pos.y < 800.0 and pos.x >= 2960.0 and pos.x <= 5160.0:
 		return "Service Passage"
 	if pos.y < 1020.0 and pos.x >= 5080.0 and pos.x <= 5600.0:
 		return "Stores"
@@ -261,6 +265,8 @@ func _place_index(place: String) -> int:
 			return 1
 		"Deep Tunnels":
 			return 2
+		"Barracks":
+			return 2
 		"Command Complex":
 			return 3
 		"Station Hall":
@@ -270,6 +276,8 @@ func _place_index(place: String) -> int:
 		"Service Passage":
 			return 6
 		"Holding":
+			return 7
+		"Cells":
 			return 7
 		"Records":
 			return 8
@@ -330,6 +338,10 @@ func _arrival_for(place: String) -> String:
 			return "These are the station stores. A medkit and scatter ammo are here."
 		"Service Passage":
 			return "This service passage runs back to the Deep Tunnels."
+		"Barracks":
+			return "These are the tunnel barracks. SMG ammo is here."
+		"Cells":
+			return "These are the holding cells. Scatter ammo is here."
 		"Holding":
 			return "This is the holding room. The station crew stays here until the route is clear."
 		"Records":
@@ -555,6 +567,8 @@ func _saved_nodes() -> Array[String]:
 		"Pickups/OverlookAmmo",
 		"Pickups/ShedAmmo",
 		"Pickups/RecordsAmmo",
+		"Pickups/BarracksAmmo",
+		"Pickups/CellsAmmo",
 		"Medkit",
 		"StoresMedkit",
 		"TunnelMedkit",
@@ -639,6 +653,8 @@ func _saved_nodes() -> Array[String]:
 		"Enemies/TrailShield",
 		"Enemies/StreetShield",
 		"Enemies/ExtractDrone",
+		"Enemies/BarracksRifle",
+		"Enemies/CellsShield",
 	]
 
 

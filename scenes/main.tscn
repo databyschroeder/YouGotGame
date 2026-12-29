@@ -115,6 +115,16 @@ position = Vector2(27260, 844)
 weapon_id = "scatter"
 amount = 12
 
+[node name="BarracksAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(3260, 844)
+weapon_id = "smg"
+amount = 40
+
+[node name="CellsAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(6680, 1044)
+weapon_id = "scatter"
+amount = 12
+
 [node name="SMG" parent="Pickups" instance=ExtResource("5_pickup")]
 position = Vector2(1720, 1048)
 weapon_id = "smg"
@@ -133,10 +143,10 @@ position = Vector2(96, 1236)
 position = Vector2(5260, 944)
 
 [node name="TunnelSeal" parent="." instance=ExtResource("7_rubble")]
-position = Vector2(2590, 1080)
+position = Vector2(2688, 920)
 
 [node name="TunnelMedkit" parent="." instance=ExtResource("8_medkit")]
-position = Vector2(2640, 1236)
+position = Vector2(2744, 1076)
 
 [node name="ArmoryMedkit" parent="." instance=ExtResource("8_medkit")]
 position = Vector2(8600, 944)
@@ -474,6 +484,16 @@ patrol_distance = 80.0
 position = Vector2(28640, 1245)
 kind = "shield"
 patrol_distance = 50.0
+
+[node name="BarracksRifle" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(3380, 840)
+kind = "rifleman"
+patrol_distance = 40.0
+
+[node name="CellsShield" parent="Enemies" instance=ExtResource("4_enemy")]
+position = Vector2(6780, 1040)
+kind = "shield"
+patrol_distance = 30.0
 
 [node name="OverlookRifle" parent="Enemies" instance=ExtResource("4_enemy")]
 position = Vector2(13540, 760)

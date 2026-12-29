@@ -21,6 +21,8 @@ const ROAD_GATE_X := 15720.0
 const LOBBY_GATE_X := 24120.0
 const BLEND := 980.0
 const FLOOR_BLEND := 740.0
+const GRAYBOX_MOUNTAIN := true
+const JUMP_HEIGHT := 178.0
 
 @onready var geometry: Node2D = $Geometry
 
@@ -48,7 +50,10 @@ func _build_complex() -> void:
 	_add_arch(2520, "Deep Tunnels", false)
 	_add_arch(3630, "Command Complex", true)
 
-	_add_cave_ground()
+	if not GRAYBOX_MOUNTAIN:
+		_add_cave_ground()
+	else:
+		_add_gray_floor(Rect2(0, 1280, MOUNTAIN_X, 160))
 	# Rock rises out of the floor. Nothing hangs in the cave.
 	_add_outcrop(Rect2(420, 1170, 380, 110))
 	# Low rock. Stand and you can shoot over it. Crouch and it hides you.
@@ -61,7 +66,9 @@ func _build_complex() -> void:
 	# A thick balcony grown off the cache rock. The floor path stays open underneath.
 	_add_balcony(Rect2(1980, 1080, 260, 90))
 	_add_balcony(Rect2(2240, 1040, 140, 130))
-	_add_outcrop(Rect2(2780, 1180, 260, 100))
+	# Step back onto the falls balcony. It sits past the balcony so there is room to stand.
+	_add_platform(Rect2(2460, 1180, 140, 26), false)
+	_add_outcrop(Rect2(2830, 1180, 240, 100))
 	_add_outcrop(Rect2(3340, 1170, 280, 110))
 	# A high road through the tunnels. One-way, so the floor path stays open.
 	_add_platform(Rect2(2860, 1120, 220, 26), false)
@@ -74,6 +81,7 @@ func _build_complex() -> void:
 	_add_solid(Rect2(4288, 40, 44, 616), "res://assets/tile_metal_wall.png")
 	_add_solid(Rect2(4288, 784, 44, 296), "res://assets/tile_metal_wall.png")
 	_add_station()
+	_add_mountain_rooms()
 	_add_woods()
 	_add_city()
 	_add_building()
@@ -93,19 +101,22 @@ func _add_backgrounds() -> void:
 	under.z_index = -28
 	geometry.add_child(under)
 	# Rock gives way to steel, then the mountain opens. Each wall fades across the join.
-	var cave_w := COMMAND_X + BLEND * 0.55
-	var cave := _make_tiled_sprite("res://assets/tile_rock_wall.png", Vector2(cave_w, 1280.0))
-	cave.z_index = -20
-	cave.modulate = Color(0.62, 0.64, 0.58)
-	geometry.add_child(cave)
-	var steel_x := COMMAND_X - BLEND * 0.55
-	var steel_w := (MOUNTAIN_X + BLEND) - steel_x
-	var steel := _make_tiled_sprite("res://assets/tile_metal_wall.png", Vector2(steel_w, 1280.0))
-	steel.position = Vector2(steel_x, 0)
-	steel.z_index = -20
-	steel.modulate = Color(0.52, 0.54, 0.58)
-	_apply_edge_fade(steel, (BLEND * 0.55) / steel_w, 0.0)
-	geometry.add_child(steel)
+	if GRAYBOX_MOUNTAIN:
+		_add_mountain_graybox()
+	else:
+		var cave_w := COMMAND_X + BLEND * 0.55
+		var cave := _make_tiled_sprite("res://assets/tile_rock_wall.png", Vector2(cave_w, 1280.0))
+		cave.z_index = -20
+		cave.modulate = Color(0.62, 0.64, 0.58)
+		geometry.add_child(cave)
+		var steel_x := COMMAND_X - BLEND * 0.55
+		var steel_w := (MOUNTAIN_X + BLEND) - steel_x
+		var steel := _make_tiled_sprite("res://assets/tile_metal_wall.png", Vector2(steel_w, 1280.0))
+		steel.position = Vector2(steel_x, 0)
+		steel.z_index = -20
+		steel.modulate = Color(0.52, 0.54, 0.58)
+		_apply_edge_fade(steel, (BLEND * 0.55) / steel_w, 0.0)
+		geometry.add_child(steel)
 	var paintings := [
 		["res://assets/bg_exit.png", MOUNTAIN_X - 720.0, 11520.0, Color(0.96, 0.97, 0.94)],
 		["res://assets/bg_woods.png", 11520.0, CREEK_X, Color(0.94, 0.96, 0.92)],
@@ -156,7 +167,7 @@ func _add_arch(x: float, title: String, metal: bool) -> void:
 	beam.add_child(cap)
 	var label := Label.new()
 	label.text = title
-	label.position = Vector2(x + 18, 1058)
+	label.position = Vector2(x + 18, 1028)
 	label.z_index = 5
 	label.add_theme_font_size_override("font_size", 14)
 	label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
@@ -910,7 +921,7 @@ func _add_clues() -> void:
 	_add_clue(Vector2(5160, 900), "Stores. Medkit and scatter ammo.")
 	_add_clue(Vector2(3180, 700), "Drop to the Deep Tunnels.")
 	_add_clue(Vector2(5720, 1120), "Holding. The crew is here.")
-	_add_clue(Vector2(2480, 1120), "Scatter Gun opens the tunnel cache.")
+	_add_clue(Vector2(2460, 980), "Scatter Gun opens the tunnel cache.")
 	_add_clue(Vector2(7720, 1120), "Records. Armory release opens the walk-out.")
 	_add_clue(Vector2(8120, 820), "Armory above. Return passage right.")
 	_add_clue(Vector2(8460, 900), "Armory. Take the release.")
@@ -1157,6 +1168,131 @@ func _make_cap_tile(path: String, size: Vector2, cap_ratio: float) -> Sprite2D:
 	sprite.scale = Vector2(scale_factor, scale_factor)
 	sprite.region_rect = Rect2(0, 0, size.x / scale_factor, cap_h)
 	return sprite
+
+
+func _add_mountain_graybox() -> void:
+	var rooms := [
+		[0.0, 1280.0, Color(0.22, 0.24, 0.22), "CAVE MOUTH"],
+		[1280.0, 2560.0, Color(0.20, 0.23, 0.24), "WATERFALL CAVERN"],
+		[2560.0, 3840.0, Color(0.18, 0.20, 0.22), "DEEP TUNNELS"],
+		[3840.0, 4332.0, Color(0.24, 0.25, 0.28), "COMMAND"],
+		[4332.0, 5600.0, Color(0.26, 0.27, 0.30), "STATION HALL"],
+		[5600.0, 7680.0, Color(0.25, 0.24, 0.26), "HOLDING"],
+		[7680.0, 9200.0, Color(0.23, 0.24, 0.27), "RECORDS"],
+		[9200.0, 10240.0, Color(0.28, 0.28, 0.26), "WALK-OUT"],
+	]
+	for room in rooms:
+		_add_gray_room(room[0], room[1], room[2], room[3])
+	_add_gray_room(3040.0, 3520.0, Color(0.30, 0.28, 0.24), "BARRACKS", 780.0, 880.0)
+	_add_gray_room(6440.0, 6960.0, Color(0.30, 0.26, 0.24), "CELLS", 980.0, 1080.0)
+
+
+func _add_gray_floor(rect: Rect2) -> void:
+	var floor := Polygon2D.new()
+	floor.color = Color(0.34, 0.35, 0.33)
+	floor.polygon = PackedVector2Array([
+		Vector2(rect.position.x, rect.position.y),
+		Vector2(rect.end.x, rect.position.y),
+		Vector2(rect.end.x, rect.end.y),
+		Vector2(rect.position.x, rect.end.y),
+	])
+	floor.z_index = 0
+	geometry.add_child(floor)
+
+
+func _add_gray_room(x0: float, x1: float, color: Color, title: String, top: float = 40.0, floor_y: float = 1280.0) -> void:
+	var room := Polygon2D.new()
+	room.color = color
+	room.polygon = PackedVector2Array([
+		Vector2(x0, top),
+		Vector2(x1, top),
+		Vector2(x1, floor_y),
+		Vector2(x0, floor_y),
+	])
+	room.z_index = -20
+	geometry.add_child(room)
+	var ceiling := Polygon2D.new()
+	ceiling.color = color.darkened(0.25)
+	ceiling.polygon = PackedVector2Array([
+		Vector2(x0, top),
+		Vector2(x1, top),
+		Vector2(x1, top + 18.0),
+		Vector2(x0, top + 18.0),
+	])
+	ceiling.z_index = -18
+	geometry.add_child(ceiling)
+	var floor := Polygon2D.new()
+	floor.color = color.lightened(0.12)
+	floor.polygon = PackedVector2Array([
+		Vector2(x0, floor_y),
+		Vector2(x1, floor_y),
+		Vector2(x1, minf(floor_y + 80.0, WORLD_HEIGHT)),
+		Vector2(x0, minf(floor_y + 80.0, WORLD_HEIGHT)),
+	])
+	floor.z_index = -1
+	geometry.add_child(floor)
+	var label := Label.new()
+	label.text = title
+	label.position = Vector2(x0 + 24.0, top + 28.0)
+	label.z_index = 8
+	label.add_theme_font_size_override("font_size", 14)
+	label.add_theme_color_override("font_color", Color(0.86, 0.88, 0.82))
+	geometry.add_child(label)
+
+
+func _add_mountain_rooms() -> void:
+	if not GRAYBOX_MOUNTAIN:
+		return
+	# Door gaps keep the floor path and the high passages open.
+	# Door gaps stay taller than a jump. A 160 pixel opening catches the hero in the air.
+	_add_room_divider(1280.0, [[980.0, 1280.0]])
+	_add_room_divider(2560.0, [[980.0, 1280.0]])
+	_add_room_divider(3840.0, [[980.0, 1280.0], [656.0, 784.0]])
+	_add_room_divider(5600.0, [[980.0, 1280.0]])
+	_add_room_divider(7680.0, [[980.0, 1280.0], [536.0, 664.0]])
+	_add_room_divider(9200.0, [[980.0, 1280.0], [536.0, 664.0]])
+
+	# Barracks sit above the tunnel high road. The jump from that road is inside JUMP_HEIGHT.
+	_add_deck(Rect2(3080, 1180, 160, 26))
+	_add_deck(Rect2(3260, 1080, 160, 26))
+	_add_platform(Rect2(3080, 980, 180, 26), true)
+	_add_solid(Rect2(3040, 880, 480, 24), "res://assets/tile_metal_wall.png", false, Vector2.ZERO, true, Color(0.46, 0.44, 0.40))
+	_add_clue(Vector2(3120, 840), "Barracks. SMG ammo is here.")
+
+	# Tunnel cache sits above the floor. The Scatter Gun is further on, so the floor stays open.
+	_add_platform(Rect2(2620, 1120, 150, 26), false)
+	_add_clue(Vector2(2628, 1068), "Tunnel cache. Scatter Gun opens it.")
+
+	# Holding cells sit above the holding floor. The crew stays in the room below.
+	_add_deck(Rect2(6480, 1180, 160, 26))
+	_add_solid(Rect2(6440, 1080, 520, 24), "res://assets/tile_metal_wall.png", false, Vector2.ZERO, true, Color(0.46, 0.42, 0.38))
+	_add_clue(Vector2(6520, 1040), "Holding cells. Scatter ammo is here.")
+
+
+func _add_room_divider(x: float, gaps: Array) -> void:
+	var y := 40.0
+	var ordered := gaps.duplicate()
+	ordered.sort_custom(func(a, b): return a[0] < b[0])
+	for gap in ordered:
+		var gap_top: float = gap[0]
+		var gap_bottom: float = gap[1]
+		if gap_bottom <= y:
+			continue
+		if gap_top - y > 8.0:
+			_add_solid(Rect2(x, y, 36, gap_top - y), "res://assets/tile_metal_wall.png", false, Vector2.ZERO, true, Color(0.62, 0.64, 0.66))
+		y = maxf(y, gap_bottom)
+	if 1280.0 - y > 8.0:
+		_add_solid(Rect2(x, y, 36, 1280.0 - y), "res://assets/tile_metal_wall.png", false, Vector2.ZERO, true, Color(0.62, 0.64, 0.66))
+	var lintel := Polygon2D.new()
+	lintel.color = Color(0.72, 0.74, 0.70)
+	lintel.polygon = PackedVector2Array([
+		Vector2(x - 18.0, 964.0),
+		Vector2(x + 54.0, 964.0),
+		Vector2(x + 54.0, 980.0),
+		Vector2(x - 18.0, 980.0),
+	])
+	lintel.z_index = 2
+	geometry.add_child(lintel)
 
 
 func _make_stretch_sprite(path: String, size: Vector2) -> Sprite2D:

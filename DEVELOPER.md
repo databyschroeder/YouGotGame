@@ -6,7 +6,7 @@ Update this guide in the same change as the code. If a change moves a pickup, ad
 
 ## What this is right now
 
-A Godot 4.8 side-scroller. The camera stays locked to the side. One continuous route, 29440 by 1440 pixels, runs from the cave mouth through the mountain, the woods, the city, and an office building. The on-screen job is a rescue: reach the crew beacon, take the SMG, take the Scatter Gun, break the blast door, find the crew in the holding room, take the armory release, take the ranger cabin key, take the building key, and reach the extract. The crew stays in holding until that route is clear.
+A Godot 4.8 side-scroller. The camera stays locked to the side. One continuous route, 29440 by 1440 pixels, runs from the cave mouth through the mountain, the woods, the city, and an office building. The mountain is in graybox: plain rooms, door gaps, tunnel barracks, and holding cells. The on-screen job is a rescue: reach the crew beacon, take the SMG, take the Scatter Gun, break the blast door, find the crew in the holding room, take the armory release, take the ranger cabin key, take the building key, and reach the extract. The crew stays in holding until that route is clear.
 
 There are no phase walls. Location names change as the player walks. The Scatter Gun opens the command blast door, the cave-mouth medkit, and the tunnel cache. The walk-out gate opens when the armory release is taken. The logging-road gate opens when the cabin key is taken. The lobby gate opens when the building key is taken.
 
@@ -101,7 +101,30 @@ To change the story, edit `MISSION` and `_mission_step()` together, then update 
 
 ## The route
 
-World origin is the top-left. The floor the player stands on is y = 1280. The player collision is 80 pixels tall and centered, so a character standing on that floor has position y = 1240. A surface whose top is `T` puts a standing character at `T - 40`.
+World origin is the top-left. The floor the player stands on is y = 1280. The player collision is 80 pixels tall and centered, so a character standing on that floor has position y = 1240. A surface whose top is `T` puts a standing character at `T - 40`. One screen is 1280 by 720. Jump height is about 178 pixels, from jump speed 800 and gravity 1800. A safe climb step is 100 pixels.
+
+## Screen grid
+
+This is the rescue map in screens. `S` is a screen column. The mountain graybox uses the first eight columns. Later columns are still the painted route until those regions are grayboxed.
+
+```
+Upper:  [Survey] [Gallery] [Barracks] [Radio] [Stores] [Cells] [Armory] [Gantry]
+Floor:  [Cave  ] [Falls  ] [Tunnels ] [Cmd  ] [Hall ] [Hold ] [Records] [Walk  ]
+Lower:  [Cache ] [Sump   ] [Drain   ] [Lock ] [Shop ] [Lockup] [Files ] [Dock  ]
+S:         0        1         2        3      4      5       6        7
+
+Upper:  [Trail] [Overlook] [Porch] [Road deck] [Shed] [Roof] [Escape] [Offices]
+Floor:  [Tree ] [Woods   ] [Creek] [Cabin    ] [Road] [Yard] [Edge ] [Street]
+S:         8       9        10       11        12     13     14      15
+
+Upper:  [Fire escape] [Office stair] [Records] [Extract loft]
+Floor:  [Alley      ] [Lobby       ] [Offices] [Extract     ]
+S:         16            17            18         19-22
+```
+
+Built in the mountain graybox now: Cave, Falls, Tunnels, Barracks, Command, Station Hall, Stores, Holding, Cells, Records, Armory, Walk-out, Service Passage, Return Passage. Still planned: Survey, Gallery, Radio, Gantry, and the lower rooms. A later tool should open those lower rooms.
+
+Locks on the grid: cave-mouth Scatter cache, SMG on the falls, Scatter Gun in Command, blast door, armory release, walk-out gate, cabin key, road gate, building key, lobby gate, extract.
 
 Places, from `PLACES` in `scripts/main.gd`:
 
@@ -131,6 +154,8 @@ Places, from `PLACES` in `scripts/main.gd`:
 | 25856 to 27648 | Offices. Arrival line plays once |
 | 27648 to 29440 | Extract. Arrival line plays once |
 | Above the station, y below 1020, x 5080 to 5600 | Stores |
+| Barracks, y below 920, x 3040 to 3520 | Barracks |
+| Cells, y below 1120, x 6440 to 6960 | Cells |
 | Above Records, y below 1020, x 8220 to 8840 | Armory |
 | High passage, y below 860, x 2960 to 5160 | Service Passage |
 | Return passage, y below 700, x 5820 to 9200 | Return Passage |
@@ -193,8 +218,8 @@ Important scene positions in `scenes/main.tscn`:
 | StoresMedkit | `(5260, 944)` | Medkit in the stores |
 | ScatterAmmo | `(5400, 944)` | Scatter ammo in the stores |
 | Crew | `(6120, 1240)` and the next two | Holding room |
-| TunnelSeal | `(2590, 1080)` | Tunnel cache, four scatter hits |
-| TunnelMedkit | `(2640, 1236)` | Behind the tunnel cache |
+| TunnelSeal | `(2688, 920)` | Tunnel cache above the floor, four scatter hits |
+| TunnelMedkit | `(2744, 1076)` | Behind the tunnel cache |
 | ArmoryMedkit | `(8600, 944)` | Medkit in the armory |
 | ArmoryAmmo | `(8520, 944)` | SMG ammo in the armory |
 | Release | `(8680, 944)` | Opens the walk-out gate |
@@ -246,6 +271,8 @@ New level art should be a mass that meets the floor or a wall. A thin rectangle 
 
 You Got Game is a side-scrolling rescue. The Iron Guard took the station, locked the mountain, the road, and the building, and held the crew where they could not walk out under fire. The player goes in after a distress call, learns the place by walking it, finds the gun or key each lock asks for, and clears the route so the crew can come out. The camera stays on the side. One mission line stays on screen. Each stretch should feel like a real place. A full rescue should last for hours because the rooms connect, lock, hide caches off the floor path, and reopen.
 
+The chosen build path is 2D Godot, rebuilt as connected rooms. Shadow Complex used a 3D world with a locked side camera. This game keeps the side camera, the rescue, and the realistic military site, and gets its length from a mapped complex. Design the whole route on a screen grid first. Graybox each room with plain masses that meet the floor. Dress a room only after the jumps and the fight feel right. A later gun, key, or tool should reopen rooms already walked.
+
 The game is tested on this computer first. Later it should be a game a person can buy and play on their own machine. Art stays original. Length comes from opening the map.
 
 ## Build checklist
@@ -294,6 +321,13 @@ Check a box only when that piece is in the running game. Take the next work from
 - [ ] Walk-out floor, outskirts-to-city floor, alley-to-lobby wall, and the logging-road painting still hard-cut
 - [ ] Cabin climb platforms still read as thin boards. They need posts, thickness, and a porch mass
 
+### Rebuild as a connected complex
+
+- [x] Draw the full rescue on a screen grid: jump height, locks, return paths, caches, and the extract
+- [x] Graybox the mountain as connected rooms before more painted joins
+- [ ] A later tool reopens rooms already walked, besides the Scatter Gun, the release, and the two keys
+- [ ] The map fills by room, and hidden caches sit off the critical path
+
 ### Ready to sell
 
 - [ ] A packaged build a person can install and play without this project folder
@@ -313,6 +347,9 @@ Keep the side-on camera. Keep one mission line on screen. Add length by opening 
 
 ## Log
 
+- 2026-12-29: Opened the Deep Tunnels floor. The tunnel cache sits on a shelf above the path, room doors clear a jump, and the falls balcony can be climbed again from the floor.
+- 2026-12-29: Drew the rescue on a screen grid. The mountain is grayboxed as rooms with door gaps. Tunnel barracks and holding cells sit above the floor path.
+- 2026-12-29: Chose to stay in 2D Godot and rebuild the rescue as connected rooms. Design the map on a screen grid, graybox first, and get hours from locks, returns, and hidden caches.
 - 2026-12-28: Stopped for the day. Ground fills the view. Woods shelves are earth banks. Side caches sit above the creek, yard, and offices. Tiled sprites use region UV for fades. Walk-out, outskirts-to-city, alley-to-lobby, and the logging-road painting still hard-cut. Cabin platforms still look like thin boards.
 - 2026-12-28: Edge fades use tiled-region UV. The place behind stays solid, and the next place fades in over it. Ground fills the bottom of the view. Paintings tile at their own aspect. Woods shelves are earth banks. Creek, yard, and office side caches add length to the rescue.
 - 2026-12-28: Places dissolve into each other. Rock ridges use a mossy shelf. The building is a built interior with furniture at soldier scale. The crew stays in holding, and the extract calls them out once the route is clear.
