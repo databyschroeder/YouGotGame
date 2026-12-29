@@ -73,6 +73,8 @@ func _physics_process(delta: float) -> void:
 
 	var player := _get_player()
 	var sees_player := player != null and _can_see(player)
+	if player != null and not sees_player:
+		_notice_behind(player)
 
 	if sees_player:
 		facing = sign(player.global_position.x - global_position.x)
@@ -148,6 +150,34 @@ func _run_turret(delta: float) -> void:
 	move_and_slide()
 
 
+func can_knock_out(player: Node2D) -> bool:
+	if kind == "turret" or kind == "drone" or player == null:
+		return false
+	if _can_see(player):
+		return false
+	var dx := player.global_position.x - global_position.x
+	if dx * facing >= 0.0:
+		return false
+	return absf(dx) <= 58.0 and absf(player.global_position.y - global_position.y) <= 56.0
+
+
+func knock_out() -> void:
+	Sfx.play("down")
+	died.emit()
+	queue_free()
+
+
+func _notice_behind(player: Node2D) -> void:
+	var dx := player.global_position.x - global_position.x
+	if dx * facing >= 0.0:
+		return
+	var hear := 28.0 if player.get("crouching") else 78.0
+	if absf(dx) <= hear and absf(player.global_position.y - global_position.y) <= 70.0:
+		facing = signf(dx)
+		if facing == 0.0:
+			facing = 1.0
+
+
 func take_weapon_hit(damage: int, weapon_id: String = "", from_dir: Vector2 = Vector2.ZERO) -> void:
 	if kind == "shield" and from_dir.x * facing < 0.0 and weapon_id != "scatter":
 		# The shield is facing you. You can still bring it down, just slower.
@@ -182,6 +212,10 @@ func _get_player() -> Node2D:
 func _can_see(player: Node2D) -> bool:
 	if global_position.distance_to(player.global_position) > sight_range:
 		return false
+	if kind == "rifleman" or kind == "shield":
+		var dx := player.global_position.x - global_position.x
+		if dx * facing < -12.0:
+			return false
 	var space := get_world_2d().direct_space_state
 	var target := player.global_position
 	if player.has_method("sight_point"):

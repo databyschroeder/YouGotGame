@@ -22,6 +22,12 @@ The cave floor is mossy stone, and the rock ridges rise out of that floor. Past 
 
 Painted signs tell you which gun or key a lock wants. The falls are marked for the SMG. The blast door and the tunnel cache are marked for the Scatter Gun. The cave-mouth seal is a locked medkit, the walk-out gate needs the armory release, the road gate needs the cabin key, the lobby gate needs the building key, and the marker by the falls is the crew beacon.
 
+The goal stays on screen: get the station crew out. The line under it lists what is still needed, from the beacon through the extract.
+
+Riflemen and shield troops see in the direction they face. If one is walking away, crouch, come up behind him, and press F to knock him out. X does the same on a controller. If you stand close behind him, he hears you and turns around. Sentries and drones still watch the whole approach.
+
+Breach charges open sealed rooms, including rooms you already walked past. Charges are in the tunnel barracks and the holding cells. Sealed rooms are the cave survey, the falls gallery, the command radio room, and the records file room.
+
 Riflemen, shield troops, sentry guns, and scout drones are all targets you can bring down. A shield in front of you soaks shots, but it still breaks if you keep firing. Getting beside it, or using the Scatter Gun, is faster. Sentries and drones fall to any gun. The hero and the riflemen take steps when they walk: the rear boot lifts, the feet pass, the front boot reaches forward, and the next step leads with the other boot. The gun stays in the hero's hands, large enough to read as a pistol, and turns with the aim, including up toward a drone. A shot kicks him back. Soldiers on the path can be jumped. Low rocks are cover: crouch behind one and the soldiers lose sight of you. Stand up and you can shoot over it. Tall rock hides you even while standing.
 
 Shots, hits, doors, and pickups make sound. The cave has a low rumble and drips. Past the command arch the station has a quieter steel hum. The woods have wind and birds. The city street has a low traffic bed. The building uses the indoor hum again.
@@ -45,6 +51,7 @@ Keyboard and mouse:
 | Grab a ledge | Jump into the end of a rock shelf as you fall |
 | Climb up | Space or W while hanging |
 | Crouch | S or Down, while standing on the ground |
+| Knock out / breach | F, from behind a soldier who is walking away, or at a sealed door |
 | Hide | Crouch behind a low rock. Standing, you can shoot over it |
 | Drop from a ledge | S or Down, while hanging |
 | Hide or show the map | M |
@@ -61,6 +68,7 @@ Controller:
 | Shoot | Right trigger |
 | Switch weapon | LB / RB |
 | Crouch | Left stick down, while standing on the ground |
+| Knock out / breach | X, from behind a soldier who is walking away, or at a sealed door |
 | Drop from a ledge | Left stick down, while hanging |
 | Hide or show the map | Start |
 | New rescue | Back |

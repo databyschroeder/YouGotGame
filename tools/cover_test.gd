@@ -20,6 +20,7 @@ func _run() -> void:
 	var watcher: CharacterBody2D = enemies.get_node("MouthA")
 	# Stay left of the waterfall arch so the post is not the thing blocking sight.
 	watcher.global_position = Vector2(860, 1245)
+	watcher.facing = -1.0
 
 	# Standing behind the tall cave-mouth rock, the soldier should not see him.
 	player.global_position = Vector2(390, 1240)
@@ -32,6 +33,7 @@ func _run() -> void:
 
 	# Low cover hides a crouch, and a stand can still be seen over it.
 	watcher.global_position = Vector2(996, 1245)
+	watcher.facing = -1.0
 	player.global_position = Vector2(860, 1240)
 	Input.action_press("crouch")
 	await physics_frame

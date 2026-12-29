@@ -51,6 +51,8 @@ var mouse_aim_timer := 0.0
 var mouse_aim_latched := false
 var last_mouse := Vector2.INF
 var aiming := false
+var charges := 0
+var takedown_target: Node2D
 
 
 func _ready() -> void:
@@ -147,8 +149,12 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_try_grab_ledge()
 	_update_visual_state()
+	_update_takedown()
 
-	if Input.is_action_pressed("shoot"):
+	if Input.is_action_just_pressed("takedown"):
+		if not _try_breach():
+			_try_takedown()
+	elif Input.is_action_pressed("shoot"):
 		_try_shoot()
 
 
@@ -250,6 +256,57 @@ func _set_crouch(want: bool) -> void:
 		rect.size = Vector2(30, 80)
 		body_shape.position = stand_shape_pos
 	body_shape.shape = rect
+
+
+func add_charge() -> void:
+	charges += 1
+
+
+func use_charge() -> bool:
+	if charges <= 0:
+		return false
+	charges -= 1
+	return true
+
+
+func _update_takedown() -> void:
+	takedown_target = null
+	if hanging or not is_on_floor():
+		return
+	for enemy in get_tree().get_nodes_in_group("enemy"):
+		if is_instance_valid(enemy) and enemy.has_method("can_knock_out") and enemy.can_knock_out(self):
+			takedown_target = enemy
+			return
+
+
+func _try_breach() -> bool:
+	for seal in get_tree().get_nodes_in_group("breach_seal"):
+		if not is_instance_valid(seal):
+			continue
+		if global_position.distance_to(seal.global_position) > 70.0:
+			continue
+		if seal.has_method("try_open"):
+			if seal.try_open(self):
+				var host := get_tree().current_scene
+				if host and host.has_method("show_note"):
+					host.show_note("Breach charge opened the seal.")
+				return true
+			var host := get_tree().current_scene
+			if host and host.has_method("show_note"):
+				host.show_note("This seal needs a breach charge.")
+			return true
+	return false
+
+
+func _try_takedown() -> void:
+	if takedown_target == null or not is_instance_valid(takedown_target):
+		return
+	if takedown_target.has_method("knock_out"):
+		takedown_target.knock_out()
+		takedown_target = null
+		var host := get_tree().current_scene
+		if host and host.has_method("show_note"):
+			host.show_note("Soldier knocked out.")
 
 
 func sight_point() -> Vector2:

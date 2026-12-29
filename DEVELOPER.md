@@ -38,6 +38,7 @@ $godot = "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64_console
 & $godot --headless --path . -s res://tools/save_test.gd
 & $godot --headless --path . -s res://tools/woods_test.gd
 & $godot --headless --path . -s res://tools/woods_route_test.gd
+& $godot --headless --path . -s res://tools/stealth_test.gd
 ```
 
 Each test prints a `*_PASS` line and exits 0. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
@@ -59,7 +60,9 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | `scripts/sfx.gd` | Shots, hits, doors, pickups, and cave, station, woods, or city ambience. Autoload `Sfx` |
 | `scripts/save_game.gd` | Writes and reads `user://rescue.save`. Autoload `SaveGame` |
 | `scripts/gun_visual.gd` | Held pistol, SMG, and scatter gun |
-| `scripts/enemy.gd` | Riflemen and shield troops |
+| `scripts/enemy.gd` | Riflemen and shield troops. They see forward. A hero behind them can knock them out |
+| `scripts/breach_seal.gd` | Sealed side room. Opens with a breach charge |
+| `scripts/charge_pickup.gd` | Breach charge pickup |
 | `scripts/door.gd` | Blast door. Ignores every gun except the Scatter Gun |
 | `scripts/rubble.gd` | Cave-mouth cache seal and tunnel cache seal. Same gun rule, four hits |
 | `scripts/walk_gate.gd` | Walk-out gate, road gate, and lobby gate. Each opens when its key is taken |
@@ -218,8 +221,8 @@ Important scene positions in `scenes/main.tscn`:
 | StoresMedkit | `(5260, 944)` | Medkit in the stores |
 | ScatterAmmo | `(5400, 944)` | Scatter ammo in the stores |
 | Crew | `(6120, 1240)` and the next two | Holding room |
-| TunnelSeal | `(2688, 920)` | Tunnel cache above the floor, four scatter hits |
-| TunnelMedkit | `(2744, 1076)` | Behind the tunnel cache |
+| TunnelSeal | `(2640, 920)` | Tunnel cache above the floor, four scatter hits |
+| TunnelMedkit | `(2688, 1076)` | Behind the tunnel cache |
 | ArmoryMedkit | `(8600, 944)` | Medkit in the armory |
 | ArmoryAmmo | `(8520, 944)` | SMG ammo in the armory |
 | Release | `(8680, 944)` | Opens the walk-out gate |
@@ -325,7 +328,7 @@ Check a box only when that piece is in the running game. Take the next work from
 
 - [x] Draw the full rescue on a screen grid: jump height, locks, return paths, caches, and the extract
 - [x] Graybox the mountain as connected rooms before more painted joins
-- [ ] A later tool reopens rooms already walked, besides the Scatter Gun, the release, and the two keys
+- [x] A later tool reopens rooms already walked, besides the Scatter Gun, the release, and the two keys
 - [ ] The map fills by room, and hidden caches sit off the critical path
 
 ### Ready to sell
@@ -347,6 +350,7 @@ Keep the side-on camera. Keep one mission line on screen. Add length by opening 
 
 ## Log
 
+- 2026-12-29: Soldiers see forward. F or X knocks out a soldier from behind. Breach charges open the survey, gallery, radio, and file rooms. The goal and the remaining locks stay on screen.
 - 2026-12-29: Opened the Deep Tunnels floor. The tunnel cache sits on a shelf above the path, room doors clear a jump, and the falls balcony can be climbed again from the floor.
 - 2026-12-29: Drew the rescue on a screen grid. The mountain is grayboxed as rooms with door gaps. Tunnel barracks and holding cells sit above the floor path.
 - 2026-12-29: Chose to stay in 2D Godot and rebuild the rescue as connected rooms. Design the map on a screen grid, graybox first, and get hours from locks, returns, and hidden caches.

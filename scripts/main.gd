@@ -49,6 +49,8 @@ const MISSION := [
 @onready var message_label: Label = $HUD/Message
 @onready var location_label: Label = $HUD/Location
 @onready var phase_label: Label = $HUD/Phase
+@onready var goal_label: Label = $HUD/Goal
+@onready var need_label: Label = $HUD/Need
 
 var remaining := 0
 var door_open := false
@@ -77,10 +79,11 @@ func _ready() -> void:
 	exit_zone.body_entered.connect(_on_exit_entered)
 	_on_health_changed(player.health, player.MAX_HEALTH)
 	_on_weapon_changed(player.weapon_id, player.ammo[player.weapon_id])
-	phase_label.text = "Rescue the crew"
+	phase_label.text = "GET THE CREW OUT"
 	message_label.text = MISSION[0]
 	_refresh_status()
 	_refresh_mission()
+	_refresh_goal()
 	Sfx.set_place("Cave Mouth")
 	if not SaveGame.in_test() and SaveGame.has_save():
 		load_rescue()
@@ -100,6 +103,8 @@ func _process(delta: float) -> void:
 			_refresh_mission()
 		return
 	_refresh_mission()
+	_refresh_goal()
+	_prompt_actions()
 	if not player.dead and not won:
 		save_timer += delta
 		if save_timer >= 4.0:
@@ -399,6 +404,68 @@ func _watch_crew() -> void:
 		save_rescue()
 
 
+func _goal_now() -> String:
+	match _mission_step():
+		0:
+			return "Reach the crew beacon."
+		1:
+			return "Climb the falls and take the SMG."
+		2:
+			return "Cross the tunnels and take the Scatter Gun."
+		3:
+			return "Break the blast door with the Scatter Gun."
+		4:
+			return "Find the crew in the holding room."
+		5:
+			return "Take the armory release in Records."
+		6, 7:
+			return "Take the ranger cabin key above the creek."
+		8, 9:
+			return "Take the building key on the alley fire escape."
+		10:
+			return "Reach the extract and call the crew out."
+		_:
+			return "The crew is out."
+
+
+func _refresh_goal() -> void:
+	if won:
+		goal_label.text = "Goal complete. The station crew is out."
+		need_label.text = "The route is clear."
+		return
+	goal_label.text = "Now: %s" % _goal_now()
+	var needed: PackedStringArray = []
+	if player.global_position.x < 1180.0:
+		needed.append("Beacon")
+	if not player.unlocked.get("smg", false):
+		needed.append("SMG")
+	if not player.unlocked.get("scatter", false):
+		needed.append("Scatter Gun")
+	if not door_open:
+		needed.append("blast door")
+	if not crew_found:
+		needed.append("crew")
+	if not release_taken:
+		needed.append("release")
+	if not key_taken:
+		needed.append("cabin key")
+	if not pass_taken:
+		needed.append("building key")
+	needed.append("extract")
+	need_label.text = "Still needed: " + ", ".join(needed)
+	if player.charges > 0:
+		need_label.text += "    Charges: %d" % player.charges
+	if player.takedown_target != null:
+		need_label.text += "    F: knock out"
+
+
+func _prompt_actions() -> void:
+	if player.dead or won:
+		return
+	if player.takedown_target != null and arrival_timer <= 0.0:
+		message_label.text = "Soldier walking away. Press F to knock him out."
+
+
 func _refresh_status() -> void:
 	if won:
 		return
@@ -474,6 +541,7 @@ func save_rescue(force: bool = false) -> void:
 		"unlocked": player.unlocked.duplicate(),
 		"ammo": player.ammo.duplicate(),
 		"facing": player.facing,
+		"charges": player.charges,
 		"door_open": door_open,
 		"crew_found": crew_found,
 		"release_taken": release_taken,
@@ -491,6 +559,7 @@ func load_rescue() -> void:
 	player.global_position = Vector2(float(data.get("x", 280.0)), float(data.get("y", 1240.0)))
 	player.health = int(data.get("health", player.MAX_HEALTH))
 	player.facing = float(data.get("facing", 1.0))
+	player.charges = int(data.get("charges", 0))
 	var unlocked: Dictionary = data.get("unlocked", {})
 	for weapon_id in unlocked:
 		player.unlocked[weapon_id] = bool(unlocked[weapon_id])
@@ -569,6 +638,16 @@ func _saved_nodes() -> Array[String]:
 		"Pickups/RecordsAmmo",
 		"Pickups/BarracksAmmo",
 		"Pickups/CellsAmmo",
+		"Pickups/SurveyAmmo",
+		"Pickups/GalleryAmmo",
+		"Pickups/RadioAmmo",
+		"Pickups/FilesAmmo",
+		"BarracksCharge",
+		"CellsCharge",
+		"SurveySeal",
+		"GallerySeal",
+		"RadioSeal",
+		"FilesSeal",
 		"Medkit",
 		"StoresMedkit",
 		"TunnelMedkit",

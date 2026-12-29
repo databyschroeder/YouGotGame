@@ -1,0 +1,26 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/charge_pickup.gd" id="1_charge"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_charge"]
+size = Vector2(36, 24)
+
+[node name="ChargePickup" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_charge")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_charge")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+
+[node name="Label" type="Label" parent="."]
+offset_left = -70.0
+offset_top = -36.0
+offset_right = 70.0
+offset_bottom = -16.0
+theme_override_colors/font_color = Color(1, 0.72, 0.4, 1)
+theme_override_font_sizes/font_size = 13
+text = "BREACH CHARGE"
+horizontal_alignment = 1

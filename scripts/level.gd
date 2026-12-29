@@ -1260,13 +1260,31 @@ func _add_mountain_rooms() -> void:
 	_add_clue(Vector2(3120, 840), "Barracks. SMG ammo is here.")
 
 	# Tunnel cache sits above the floor. The Scatter Gun is further on, so the floor stays open.
-	_add_platform(Rect2(2620, 1120, 150, 26), false)
-	_add_clue(Vector2(2628, 1068), "Tunnel cache. Scatter Gun opens it.")
+	_add_platform(Rect2(2588, 1120, 120, 26), false)
+	_add_clue(Vector2(2592, 1068), "Tunnel cache. Scatter Gun opens it.")
 
 	# Holding cells sit above the holding floor. The crew stays in the room below.
 	_add_deck(Rect2(6480, 1180, 160, 26))
 	_add_solid(Rect2(6440, 1080, 520, 24), "res://assets/tile_metal_wall.png", false, Vector2.ZERO, true, Color(0.46, 0.42, 0.38))
 	_add_clue(Vector2(6520, 1040), "Holding cells. Scatter ammo is here.")
+	_add_clue(Vector2(3360, 840), "Breach charge. Opens sealed rooms.")
+
+	# Sealed side rooms. A breach charge opens them, including rooms already walked.
+	_add_platform(Rect2(48, 1180, 90, 26), false)
+	_add_platform(Rect2(36, 1080, 120, 26), false)
+	_add_clue(Vector2(40, 1008), "Survey room. Sealed until a breach charge.")
+
+	_add_platform(Rect2(1420, 980, 140, 26), false)
+	_add_platform(Rect2(1400, 900, 300, 26), false)
+	_add_clue(Vector2(1420, 860), "Falls gallery. Sealed until a breach charge.")
+
+	_add_platform(Rect2(3920, 980, 150, 26), false)
+	_add_platform(Rect2(3900, 900, 280, 26), false)
+	_add_clue(Vector2(3920, 860), "Radio room. Sealed until a breach charge.")
+
+	_add_platform(Rect2(7860, 980, 150, 26), false)
+	_add_platform(Rect2(7840, 900, 280, 26), false)
+	_add_clue(Vector2(7860, 860), "File room. Sealed until a breach charge.")
 
 
 func _add_room_divider(x: float, gaps: Array) -> void:
