@@ -39,6 +39,11 @@ $godot = "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64_console
 & $godot --headless --path . -s res://tools/woods_test.gd
 & $godot --headless --path . -s res://tools/woods_route_test.gd
 & $godot --headless --path . -s res://tools/stealth_test.gd
+& $godot --headless --path . -s res://tools/knockout_test.gd
+& $godot --headless --path . -s res://tools/guide_test.gd
+& $godot --headless --path . -s res://tools/input_test.gd
+& $godot --headless --path . -s res://tools/joy_toggle_test.gd
+& $godot --headless --path . -s res://tools/touch_test.gd
 ```
 
 Each test prints a `*_PASS` line and exits 0. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
@@ -54,13 +59,15 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | `scripts/station_map.gd` | Compact map of rooms already walked. M or Start hides it |
 | `scripts/level.gd` | Backgrounds, floor, rock rises, command decks |
 | `scripts/player.gd` | Move, jump, dash, aim, shoot, ledge grab, jumping soldiers |
-| `scripts/controls.gd` | Keyboard, mouse, and controller. Autoload `Controls` |
+| `scripts/controls.gd` | Keyboard, mouse, controller, and touch. Autoload `Controls` |
+| `scripts/touch_controls.gd` | On-screen stick, aim drag, and buttons for phone play |
+| `scripts/guide_line.gd` | Blue path line to the current small goal |
 | `scripts/weapons.gd` | Weapon stats. Autoload `WeaponDB` |
 | `scripts/art.gd` | Loads PNGs, including ones Godot has not imported yet. Autoload `Art` |
 | `scripts/sfx.gd` | Shots, hits, doors, pickups, and cave, station, woods, or city ambience. Autoload `Sfx` |
 | `scripts/save_game.gd` | Writes and reads `user://rescue.save`. Autoload `SaveGame` |
 | `scripts/gun_visual.gd` | Held pistol, SMG, and scatter gun |
-| `scripts/enemy.gd` | Riflemen and shield troops. They see forward. A hero behind them can knock them out |
+| `scripts/enemy.gd` | Riflemen and shield troops. They see forward. A hero behind them can knock them out with F, X, or Knock |
 | `scripts/breach_seal.gd` | Sealed side room. Opens with a breach charge |
 | `scripts/charge_pickup.gd` | Breach charge pickup |
 | `scripts/door.gd` | Blast door. Ignores every gun except the Scatter Gun |
@@ -98,7 +105,7 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | 10 | Building key taken | Reach the extract. The crew comes out once the route is clear |
 | 11 | Player enters the extract zone with the crew found, the release, the cabin key, and the building key | Route clear. Crew is out |
 
-The beacon itself is the `Beacon` node in `scenes/main.tscn`, labeled `CREW BEACON`, sitting on the ground before the waterfall climb. That label draws above the soldiers so the words stay readable. The cave-mouth seal and the tunnel cache are labeled `LOCKED MEDKIT`. Three painted crew members stand in the holding room, labeled `STATION CREW`, using `assets/crew_0.png` through `crew_2.png` and a walk frame for each. They face the door until the player reaches the holding room, then the label reads `CREW HOLDING HERE`. They stay in that room. They are not soldiers, and they do not walk through the firefight. The extract zone is `ExitZone` in the building, labeled `CALL THEM OUT`. The exit stays shut until the crew has been found, the release has been taken, the cabin key has been taken, and the building key has been taken. `tools/prepare_crew.py` keys those crew paintings. The compact map in the top-right marks rooms already walked. M on the keyboard, or Start on a controller, hides and shows it.
+The beacon itself is the `Beacon` node in `scenes/main.tscn`, labeled `CREW BEACON`, sitting on the ground before the waterfall climb. That label draws above the soldiers so the words stay readable. The cave-mouth seal and the tunnel cache are labeled `LOCKED MEDKIT`. Three painted crew members stand in the holding room, labeled `STATION CREW`, using `assets/crew_0.png` through `crew_2.png` and a walk frame for each. They face the door until the player reaches the holding room, then the label reads `CREW HOLDING HERE`. They stay in that room. They are not soldiers, and they do not walk through the firefight. The extract zone is `ExitZone` in the building, labeled `CALL THEM OUT`. The exit stays shut until the crew has been found, the release has been taken, the cabin key has been taken, and the building key has been taken. `tools/prepare_crew.py` keys those crew paintings. The compact map in the top-right marks rooms already walked. M on the keyboard, Start on a controller, or Map on a phone, hides and shows it. The HUD keeps the main goal on screen: get the station crew out. The current small goal, such as get the Scatter Gun, stays hidden until the player brings it up. G, D-pad up on a controller, or Goal on a phone, shows that small goal and the remaining small goals. The same control hides them again. A blue path line can run from the hero to that goal. The line stays hidden until the player brings it up. L, Y on a controller, or Path on a phone, shows the line, and the same control hides it again. `scripts/guide_line.gd` draws it. On a phone held sideways, `scripts/touch_controls.gd` draws the stick and buttons. The overlay stays off on this computer unless a touch is used, because this machine also reports a touch screen. A packaged Android build still needs the Android SDK, Java, and Godot export templates.
 
 To change the story, edit `MISSION` and `_mission_step()` together, then update the "How to play" section of `README.md`.
 
@@ -256,7 +263,7 @@ Shield troops ignore shots that come from the direction they are facing. Rifleme
 
 Facing follows walking. The mouse turns him after it moves, and while he stands still the gun stays on that aim. Walking without a recent mouse move returns facing to the walk, so a parked cursor does not leave him facing left. Shooting also aims at the mouse. S or Down crouches on the ground and drops from a ledge while hanging. Crouch lowers the body to 48 pixels and the gun. Low cover is 52 pixels tall, in the `cover` group, and draws in front of the player. Sight rays aim at `player.sight_point()`, the head when standing and the crouched head when down, so low rock hides a crouch and not a stand. Tall outcrops hide either. `tools/cover_test.gd` checks both.
 
-The rescue saves to `user://rescue.save` when the place changes, when a soldier falls, when the blast door opens, every few seconds, and when the window closes. Opening the game again continues that rescue. R clears the save and starts a new rescue at the cave mouth. Headless tests do not load or write that save. `tools/save_test.gd` writes a rescue and continues it.
+The rescue saves to `user://rescue.save` when the place changes, when a soldier falls, when the blast door opens, every few seconds, and when the window closes. Opening the game again continues that rescue. R, Back on a controller, or New on a phone, clears the save and starts a new rescue at the cave mouth. Headless tests do not load or write that save. `tools/save_test.gd` writes a rescue and continues it. Controller bindings are checked by `tools/input_test.gd`. Phone buttons are checked by `tools/touch_test.gd`.
 
 Sound lives in `scripts/sfx.gd`. The pistol, SMG, Scatter Gun, and enemy rifles each have their own shot. A hit, a kill, and a player wound are separate. The blast door clangs, the cave seals crack, and the walk-out gate opens with a heavier metal sound. Pickups and medkits have short tones. The cave loops a low rumble with drips. Past the command arch the station loops a quieter steel hum. The woods loop wind and birds. The city loops a low traffic bed. The building uses the station hum again. `tools/prepare_sfx.py` writes those sounds. `tools/sound_test.gd` checks that they load and play.
 
@@ -286,6 +293,8 @@ Check a box only when that piece is in the running game. Take the next work from
 
 - [x] Side-on camera, 1280 by 720, local play in Godot
 - [x] Keyboard, mouse, and controller
+- [x] Touch controls for phone play: move, aim, jump, shoot, dash, crouch, knock out, path, goal, map, gun switch, and new rescue
+- [ ] A packaged phone build. Android SDK, Java, and Godot export templates are not installed on this machine yet
 - [x] Move, jump, dash, crouch, ledge grab, and climb
 - [x] Facing follows walking. The mouse aims. The held gun stays in the hands and turns with the aim, including up toward a drone
 - [x] Pistol, SMG, and Scatter Gun, plus an SMG ammo crate
@@ -350,6 +359,11 @@ Keep the side-on camera. Keep one mission line on screen. Add length by opening 
 
 ## Log
 
+- 2026-12-29: Knockout works from behind a soldier who is walking away, standing or crouched. F, X, or Knock does it. A soldier hears a standing hero only when very close, and a wall no longer flips facing every frame.
+- 2026-12-29: The blue path line and the small goal can be turned on and off with the controller. Y toggles the path. D-pad up toggles the small goal.
+- 2026-12-29: The small goal line stays hidden until it is brought up. G, D-pad up, or Goal on a phone shows it, and the same control hides it again.
+- 2026-12-29: Controller buttons now match the guide: Start map, Back new rescue, LB and RB switch guns, Y path. Touch controls cover the same actions for a phone held sideways, including New for a fresh rescue. The overlay stays off on this computer unless the screen is touched.
+- 2026-12-29: The HUD names the current small goal. A blue path line leads to it, and L or Y turns the line off and on.
 - 2026-12-29: Soldiers see forward. F or X knocks out a soldier from behind. Breach charges open the survey, gallery, radio, and file rooms. The goal and the remaining locks stay on screen.
 - 2026-12-29: Opened the Deep Tunnels floor. The tunnel cache sits on a shelf above the path, room doors clear a jump, and the falls balcony can be climbed again from the floor.
 - 2026-12-29: Drew the rescue on a screen grid. The mountain is grayboxed as rooms with door gaps. Tunnel barracks and holding cells sit above the floor path.

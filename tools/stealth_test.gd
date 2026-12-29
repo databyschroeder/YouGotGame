@@ -40,10 +40,14 @@ func _run() -> void:
 		_fail("Could not knock out a soldier from behind. player=%s soldier=%s facing=%s" % [player.global_position, soldier.global_position, soldier.facing])
 		return
 
-	soldier.knock_out()
-	await process_frame
+	var press := InputEventAction.new()
+	press.action = "takedown"
+	press.pressed = true
+	Input.parse_input_event(press)
+	await physics_frame
+	await physics_frame
 	if is_instance_valid(soldier) and not soldier.is_queued_for_deletion():
-		_fail("Knock out did not drop the soldier")
+		_fail("F did not knock the soldier out from behind")
 		return
 
 	print("STEALTH_TEST_PASS")

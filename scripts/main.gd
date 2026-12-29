@@ -65,6 +65,8 @@ var place_index := 0
 var arrival_timer := 0.0
 var save_timer := 0.0
 var continued := false
+var guide: Node2D
+var goal_shown := false
 
 
 func _ready() -> void:
@@ -84,6 +86,9 @@ func _ready() -> void:
 	_refresh_status()
 	_refresh_mission()
 	_refresh_goal()
+	_apply_goal_visibility()
+	_setup_guide()
+	_setup_touch()
 	Sfx.set_place("Cave Mouth")
 	if not SaveGame.in_test() and SaveGame.has_save():
 		load_rescue()
@@ -91,6 +96,9 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	hint_label.text = Controls.hint_text()
+	if Controls.wants_touch_controls():
+		message_label.offset_top = 430.0
+		message_label.offset_bottom = 462.0
 	_update_place()
 	_pulse_beacon(delta)
 	_watch_crew()
@@ -104,6 +112,8 @@ func _process(delta: float) -> void:
 		return
 	_refresh_mission()
 	_refresh_goal()
+	_refresh_status()
+	_update_guide()
 	_prompt_actions()
 	if not player.dead and not won:
 		save_timer += delta
@@ -115,6 +125,28 @@ func _process(delta: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_rescue()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed:
+		if event.button_index == JOY_BUTTON_Y and guide:
+			guide.toggle()
+			get_viewport().set_input_as_handled()
+			return
+		if event.button_index == JOY_BUTTON_DPAD_UP:
+			goal_shown = not goal_shown
+			_apply_goal_visibility()
+			get_viewport().set_input_as_handled()
+			return
+	if event.is_action_pressed("toggle_guide") and guide and not (event is InputEventJoypadButton):
+		guide.toggle()
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("toggle_goal") and not (event is InputEventJoypadButton):
+		goal_shown = not goal_shown
+		_apply_goal_visibility()
+		get_viewport().set_input_as_handled()
+		return
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -407,33 +439,137 @@ func _watch_crew() -> void:
 func _goal_now() -> String:
 	match _mission_step():
 		0:
-			return "Reach the crew beacon."
+			return "Reach the crew beacon"
 		1:
-			return "Climb the falls and take the SMG."
+			return "Get the SMG"
 		2:
-			return "Cross the tunnels and take the Scatter Gun."
+			return "Get the Scatter Gun"
 		3:
-			return "Break the blast door with the Scatter Gun."
+			return "Break the blast door"
 		4:
-			return "Find the crew in the holding room."
+			return "Find the crew in holding"
 		5:
-			return "Take the armory release in Records."
-		6, 7:
-			return "Take the ranger cabin key above the creek."
-		8, 9:
-			return "Take the building key on the alley fire escape."
+			return "Get the armory release"
+		6:
+			return "Open the walk-out gate"
+		7:
+			return "Get the ranger cabin key"
+		8:
+			return "Open the logging-road gate"
+		9:
+			return "Get the building key"
 		10:
-			return "Reach the extract and call the crew out."
+			return "Reach the extract and call the crew out"
 		_:
-			return "The crew is out."
+			return "The crew is out"
+
+
+func _setup_touch() -> void:
+	var touch := Control.new()
+	touch.name = "TouchControls"
+	touch.set_script(load("res://scripts/touch_controls.gd"))
+	$HUD.add_child(touch)
+
+
+func _setup_guide() -> void:
+	guide = Node2D.new()
+	guide.name = "GuideLine"
+	guide.set_script(load("res://scripts/guide_line.gd"))
+	add_child(guide)
+	_update_guide()
+
+
+func _update_guide() -> void:
+	if guide == null or player.dead:
+		return
+	var target := _guide_target()
+	guide.set_path(_guide_path(target), target)
+
+
+func _guide_target() -> Vector2:
+	match _mission_step():
+		0:
+			return Vector2(1220, 1200)
+		1:
+			return Vector2(1720, 1048)
+		2:
+			return Vector2(4160, 1048)
+		3:
+			return Vector2(4310, 1160)
+		4:
+			return Vector2(6190, 1200)
+		5:
+			return Vector2(8680, 944)
+		6:
+			return Vector2(9600, 1200)
+		7:
+			return Vector2(14980, 944)
+		8:
+			return Vector2(15840, 1200)
+		9:
+			return Vector2(22940, 944)
+		_:
+			return Vector2(29000, 1200)
+
+
+func _guide_path(target: Vector2) -> PackedVector2Array:
+	var path := PackedVector2Array()
+	var start := player.global_position
+	path.append(start)
+	var floor_y := 1240.0
+	if absf(start.y - floor_y) > 50.0 and absf(start.x - target.x) > 180.0:
+		path.append(Vector2(start.x, floor_y))
+	var marks := [
+		1220.0, 1720.0, 2560.0, 3840.0, 4160.0, 4500.0, 5600.0, 6190.0,
+		7680.0, 8680.0, 9600.0, 11000.0, 12800.0, 14980.0, 15840.0,
+		18688.0, 21200.0, 22940.0, 25000.0, 27648.0, 29000.0,
+	]
+	var going_right := target.x >= start.x
+	var between_marks: Array[float] = []
+	for mark in marks:
+		var between: bool = (going_right and mark > start.x + 40.0 and mark < target.x - 40.0) or (not going_right and mark < start.x - 40.0 and mark > target.x + 40.0)
+		if between:
+			between_marks.append(mark)
+	if not going_right:
+		between_marks.reverse()
+	for mark in between_marks:
+		path.append(Vector2(mark, floor_y))
+	for climb in _guide_climbs(target):
+		path.append(climb)
+	path.append(target)
+	return path
+
+
+func _guide_climbs(target: Vector2) -> Array[Vector2]:
+	var climbs: Array[Vector2] = []
+	if target.y > 1120.0:
+		return climbs
+	if target.x < 2000.0:
+		climbs.append(Vector2(1400, 1140))
+		climbs.append(Vector2(1600, 1040))
+	elif target.x < 4300.0:
+		climbs.append(Vector2(3920, 1140))
+		climbs.append(Vector2(4080, 1040))
+	elif target.x < 9000.0:
+		climbs.append(Vector2(8080, 1140))
+		climbs.append(Vector2(8300, 1040))
+		climbs.append(Vector2(8600, 940))
+	elif target.x < 16000.0:
+		climbs.append(Vector2(14540, 1140))
+		climbs.append(Vector2(14880, 980))
+	elif target.x < 24000.0:
+		climbs.append(Vector2(22540, 1140))
+		climbs.append(Vector2(22800, 980))
+	return climbs
 
 
 func _refresh_goal() -> void:
 	if won:
 		goal_label.text = "Goal complete. The station crew is out."
 		need_label.text = "The route is clear."
+		_apply_goal_visibility()
 		return
-	goal_label.text = "Now: %s" % _goal_now()
+	goal_label.text = "Small goal: %s" % _goal_now()
 	var needed: PackedStringArray = []
 	if player.global_position.x < 1180.0:
 		needed.append("Beacon")
@@ -452,18 +588,36 @@ func _refresh_goal() -> void:
 	if not pass_taken:
 		needed.append("building key")
 	needed.append("extract")
-	need_label.text = "Still needed: " + ", ".join(needed)
+	need_label.text = "Small goals left: " + ", ".join(needed)
 	if player.charges > 0:
 		need_label.text += "    Charges: %d" % player.charges
 	if player.takedown_target != null:
-		need_label.text += "    F: knock out"
+		need_label.text += "    %s" % _knock_hint()
+	_apply_goal_visibility()
+
+
+func _apply_goal_visibility() -> void:
+	var show_goal := goal_shown or won
+	goal_label.visible = show_goal
+	need_label.visible = show_goal
 
 
 func _prompt_actions() -> void:
 	if player.dead or won:
 		return
 	if player.takedown_target != null and arrival_timer <= 0.0:
-		message_label.text = "Soldier walking away. Press F to knock him out."
+		if Controls.wants_touch_controls() and not Controls.using_controller:
+			message_label.text = "Soldier walking away. Tap Knock to knock him out."
+		else:
+			message_label.text = "Soldier walking away. Press %s to knock him out." % _knock_hint()
+
+
+func _knock_hint() -> String:
+	if Controls.wants_touch_controls() and not Controls.using_controller:
+		return "Knock"
+	if Controls.using_controller:
+		return "X"
+	return "F"
 
 
 func _refresh_status() -> void:
@@ -479,6 +633,8 @@ func _refresh_status() -> void:
 	elif crew_found:
 		gate = "Walk-out sealed"
 	status_label.text = "Iron Guard ahead: %d    %s" % [remaining, gate]
+	if player.charges > 0:
+		status_label.text += "    Charges: %d" % player.charges
 
 
 func take_pass() -> void:
@@ -542,6 +698,9 @@ func save_rescue(force: bool = false) -> void:
 		"ammo": player.ammo.duplicate(),
 		"facing": player.facing,
 		"charges": player.charges,
+		"guide_shown": guide.shown if guide else false,
+		"guide_choice_saved": true,
+		"goal_shown": goal_shown,
 		"door_open": door_open,
 		"crew_found": crew_found,
 		"release_taken": release_taken,
@@ -560,6 +719,15 @@ func load_rescue() -> void:
 	player.health = int(data.get("health", player.MAX_HEALTH))
 	player.facing = float(data.get("facing", 1.0))
 	player.charges = int(data.get("charges", 0))
+	if guide:
+		if bool(data.get("guide_choice_saved", false)):
+			guide.shown = bool(data.get("guide_shown", false))
+		else:
+			guide.shown = false
+		guide.visible = guide.shown
+	goal_shown = bool(data.get("goal_shown", false))
+	_apply_goal_visibility()
+	_refresh_status()
 	var unlocked: Dictionary = data.get("unlocked", {})
 	for weapon_id in unlocked:
 		player.unlocked[weapon_id] = bool(unlocked[weapon_id])

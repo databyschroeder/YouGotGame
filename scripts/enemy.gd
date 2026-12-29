@@ -18,6 +18,7 @@ var hurt_timer := 0.0
 var speed := 70.0
 var sight_range := 520.0
 var note_cooldown := 0.0
+var turn_lock := 0.0
 
 
 func _ready() -> void:
@@ -58,6 +59,7 @@ func _resize_hitbox(box: Vector2, at: Vector2) -> void:
 func _physics_process(delta: float) -> void:
 	hurt_timer = max(hurt_timer - delta, 0.0)
 	note_cooldown = max(note_cooldown - delta, 0.0)
+	turn_lock = max(turn_lock - delta, 0.0)
 	visual.hurt = hurt_timer > 0.0
 	visual.blocking = kind == "shield"
 
@@ -102,8 +104,9 @@ func _physics_process(delta: float) -> void:
 	visual.moving = abs(velocity.x) > 8.0
 	move_and_slide()
 
-	if is_on_wall():
+	if is_on_wall() and turn_lock <= 0.0 and get_wall_normal().x * facing < 0.0:
 		facing *= -1.0
+		turn_lock = 0.28
 
 
 func _fly_drone(delta: float) -> void:
@@ -158,7 +161,7 @@ func can_knock_out(player: Node2D) -> bool:
 	var dx := player.global_position.x - global_position.x
 	if dx * facing >= 0.0:
 		return false
-	return absf(dx) <= 58.0 and absf(player.global_position.y - global_position.y) <= 56.0
+	return absf(dx) <= 86.0 and absf(player.global_position.y - global_position.y) <= 56.0
 
 
 func knock_out() -> void:
@@ -171,7 +174,7 @@ func _notice_behind(player: Node2D) -> void:
 	var dx := player.global_position.x - global_position.x
 	if dx * facing >= 0.0:
 		return
-	var hear := 28.0 if player.get("crouching") else 78.0
+	var hear := 24.0 if player.get("crouching") else 44.0
 	if absf(dx) <= hear and absf(player.global_position.y - global_position.y) <= 70.0:
 		facing = signf(dx)
 		if facing == 0.0:

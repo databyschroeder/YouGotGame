@@ -1,6 +1,10 @@
 extends Node
 
 var using_controller := false
+var using_touch := false
+var touch_move := 0.0
+var touch_aim := Vector2.ZERO
+var touch_aiming := false
 
 
 func _input(event: InputEvent) -> void:
@@ -14,9 +18,15 @@ func _input(event: InputEvent) -> void:
 		using_controller = false
 	elif event is InputEventMouseMotion and event.relative.length() > 1.5:
 		using_controller = false
+	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
+		using_touch = true
+		using_controller = false
 
 
 func move_axis() -> float:
+	if absf(touch_move) > 0.15:
+		return touch_move
+
 	var keyboard := 0.0
 	if Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):
 		keyboard -= 1.0
@@ -35,6 +45,8 @@ func move_axis() -> float:
 
 
 func stick_aim() -> Vector2:
+	if touch_aiming and touch_aim.length() > 0.2:
+		return touch_aim
 	var pads := Input.get_connected_joypads()
 	if pads.is_empty():
 		return Vector2.ZERO
@@ -45,7 +57,13 @@ func stick_aim() -> Vector2:
 	)
 
 
+func wants_touch_controls() -> bool:
+	return using_touch or OS.has_feature("mobile")
+
+
 func hint_text() -> String:
+	if wants_touch_controls() and not using_controller:
+		return "Left stick: move    Right side: aim    Buttons: jump, shoot, dash, crouch, knock out, path, goal, map, new"
 	if using_controller:
-		return "Left stick: move    A: jump    B: dash    X: knock out    RT: shoot    Down: crouch    Start: map"
-	return "A/D: move    Space: jump    Shift: dash    F: knock out    Click: shoot    S: crouch    M: map    R: new rescue"
+		return "Left stick: move    A: jump    B: dash    X: knock out    Y: path    Up: goal    RT: shoot    LB/RB: guns    Down: crouch    Start: map    Back: new"
+	return "A/D: move    Space: jump    Shift: dash    F: knock out    L: path    G: goal    Click: shoot    S: crouch    M: map    R: new rescue"

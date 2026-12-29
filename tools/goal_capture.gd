@@ -9,6 +9,8 @@ func _run() -> void:
 	var main := packed.instantiate()
 	root.add_child(main)
 	current_scene = main
+	main.goal_shown = true
+	main._apply_goal_visibility()
 	for i in 16:
 		await process_frame
 		await physics_frame

@@ -22,9 +22,9 @@ The cave floor is mossy stone, and the rock ridges rise out of that floor. Past 
 
 Painted signs tell you which gun or key a lock wants. The falls are marked for the SMG. The blast door and the tunnel cache are marked for the Scatter Gun. The cave-mouth seal is a locked medkit, the walk-out gate needs the armory release, the road gate needs the cabin key, the lobby gate needs the building key, and the marker by the falls is the crew beacon.
 
-The goal stays on screen: get the station crew out. The line under it lists what is still needed, from the beacon through the extract.
+The goal stays on screen: get the station crew out. The current small goal, such as get the SMG or get the Scatter Gun, stays hidden until you bring it up. G on the keyboard, D-pad up on a controller, or Goal on a phone, shows that small goal and the small goals still left. Press the same control again to hide it. The blue path line also stays hidden until you want it. L on the keyboard, Y on a controller, or Path on a phone, brings that line up. Press the same control again to hide it.
 
-Riflemen and shield troops see in the direction they face. If one is walking away, crouch, come up behind him, and press F to knock him out. X does the same on a controller. If you stand close behind him, he hears you and turns around. Sentries and drones still watch the whole approach.
+Riflemen and shield troops see in the direction they face. If one is walking away, come up behind him and press F to knock him out. X does the same on a controller. Knock does the same on a phone. Crouch to get closer before he hears you. If you stand close behind him, he hears you and turns around. Sentries and drones still watch the whole approach.
 
 Breach charges open sealed rooms, including rooms you already walked past. Charges are in the tunnel barracks and the holding cells. Sealed rooms are the cave survey, the falls gallery, the command radio room, and the records file room.
 
@@ -32,9 +32,9 @@ Riflemen, shield troops, sentry guns, and scout drones are all targets you can b
 
 Shots, hits, doors, and pickups make sound. The cave has a low rumble and drips. Past the command arch the station has a quieter steel hum. The woods have wind and birds. The city street has a low traffic bed. The building uses the indoor hum again.
 
-The rescue saves as you go, and again when you close the window. Open the game again and it continues from that save. R starts a new rescue at the cave mouth.
+The rescue saves as you go, and again when you close the window. Open the game again and it continues from that save. R starts a new rescue at the cave mouth. On a controller, Back starts a new rescue. On a phone, the on-screen controls play the same rescue.
 
-If you die, press R and the rescue begins again at the cave mouth.
+If you die, press R, Back on a controller, or New on a phone, and the rescue begins again at the cave mouth.
 
 ## Controls
 
@@ -55,6 +55,8 @@ Keyboard and mouse:
 | Hide | Crouch behind a low rock. Standing, you can shoot over it |
 | Drop from a ledge | S or Down, while hanging |
 | Hide or show the map | M |
+| Show or hide the blue path | L |
+| Show or hide the small goal | G |
 | New rescue | R |
 
 Controller:
@@ -71,7 +73,15 @@ Controller:
 | Knock out / breach | X, from behind a soldier who is walking away, or at a sealed door |
 | Drop from a ledge | Left stick down, while hanging |
 | Hide or show the map | Start |
+| Show or hide the blue path | Y |
+| Show or hide the small goal | D-pad up |
 | New rescue | Back |
+
+Phone:
+
+Hold the phone sideways. The left stick moves. Drag on the right side to aim. Jump climbs a ledge. Crouch drops from a ledge. The other buttons shoot, dash, knock out, switch guns, show the path, show the small goal, show the map, and start a new rescue.
+
+A packaged phone app is not built on this computer yet. The same rescue can be played here in Godot with those on-screen controls.
 
 ## Weapons
 

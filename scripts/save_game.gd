@@ -5,7 +5,7 @@ const PATH := "user://rescue.save"
 
 func in_test() -> bool:
 	for arg in OS.get_cmdline_args():
-		if str(arg).contains("_test.gd") or str(arg).contains("woods_capture.gd") or str(arg).contains("map_capture.gd") or str(arg).contains("blend_capture.gd") or str(arg).contains("graybox_capture.gd") or str(arg).contains("graybox_probe.gd") or str(arg).contains("tunnel_capture.gd") or str(arg).contains("goal_capture.gd"):
+		if str(arg).contains("_test.gd") or str(arg).contains("woods_capture.gd") or str(arg).contains("map_capture.gd") or str(arg).contains("blend_capture.gd") or str(arg).contains("graybox_capture.gd") or str(arg).contains("graybox_probe.gd") or str(arg).contains("tunnel_capture.gd") or str(arg).contains("goal_capture.gd") or str(arg).contains("guide_capture.gd") or str(arg).contains("touch_capture.gd"):
 			return true
 	return false
 

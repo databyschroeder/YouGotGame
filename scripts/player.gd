@@ -152,8 +152,11 @@ func _physics_process(delta: float) -> void:
 	_update_takedown()
 
 	if Input.is_action_just_pressed("takedown"):
-		if not _try_breach():
+		_update_takedown()
+		if takedown_target != null:
 			_try_takedown()
+		else:
+			_try_breach()
 	elif Input.is_action_pressed("shoot"):
 		_try_shoot()
 
