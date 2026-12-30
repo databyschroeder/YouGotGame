@@ -67,11 +67,11 @@ func _run() -> void:
 	r = r.duplicate()
 	r.pressed = false
 	Input.parse_input_event(r)
-	if main.menu_page != "confirm":
-		return _fail("Restart did not ask first")
-	await _joy(JOY_BUTTON_A)
+	if main.menu_page != "slots" or main.slots.mode != "new":
+		return _fail("Restart did not ask for a slot first")
+	await _joy(JOY_BUTTON_B)
 	if main.paused:
-		return _fail("Keep playing did not resume")
+		return _fail("Backing out did not resume")
 
 	player.unlock_weapon("smg")
 	player.global_position = Vector2(1400, 1140)

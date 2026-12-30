@@ -44,7 +44,7 @@ const PAGES := [
 			["key", "Open the route", "Gates block the mountain, the woods, the city, and an office building. Each one needs a gun, key, or tool found nearby."],
 			["exit", "Call them out", "Reach the green extract at the far end of the office building to bring the crew to safety."],
 			["path", "Stuck?", "Press {path} for a blue line to your next goal, or {goal} to read what that goal is."],
-			["save", "Saving", "The game saves as you play. If you are dropped, you retry from your last checkpoint with full health."],
+			["save", "Saving", "The game saves as you play, and you have 10 save slots. If you are dropped, you retry from your last checkpoint with full health."],
 		],
 	},
 	{"title": "Controls", "controls": true},
@@ -110,6 +110,17 @@ const PAGES := [
 			["goal", "Small goal", "Press {goal} to show your current goal and the ones still ahead."],
 			["map", "Map", "Rooms fill in as you explore. Faint outlines are rooms nearby, and gold rooms are hidden caches. Press {map} to hide or show it."],
 			["map", "Full map", "Pause with {pause} and choose Map. Next area switches between the mountain, the woods, and the city."],
+		],
+	},
+	{
+		"title": "Saving and loading",
+		"intro": "You have 10 save slots. Each one holds its own rescue.",
+		"entries": [
+			["save", "Saving as you play", "Your progress saves by itself into the slot you are playing. Your other slots stay as they are."],
+			["new_slot", "Start another rescue", "Choose New rescue and pick an empty slot. Your earlier rescue is kept, and you can go back to it any time."],
+			["copy_slot", "Save by hand", "Pause with {pause} and choose Save game. Pick another slot to keep playing there and leave a copy in the old one."],
+			["load_slot", "Load a rescue", "Choose Load game on the title screen or in the pause menu. Continue rescue opens the one you played last."],
+			["drop_slot", "Delete a save", "On the Load game screen, choose Delete a save. The game always asks before it erases or replaces a save."],
 		],
 	},
 	{

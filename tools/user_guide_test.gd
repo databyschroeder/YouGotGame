@@ -101,8 +101,8 @@ func _run() -> void:
 	await _wait(10)
 	var main := current_scene
 	await _joy(JOY_BUTTON_START)
-	await _joy(JOY_BUTTON_DPAD_DOWN)
-	await _joy(JOY_BUTTON_DPAD_DOWN)
+	for i in 4:
+		await _joy(JOY_BUTTON_DPAD_DOWN)
 	await _joy(JOY_BUTTON_A)
 	if main.menu_page != "guide":
 		return _fail("Guide did not open from the pause menu")

@@ -3,10 +3,11 @@ extends Control
 const MenuScript := preload("res://scripts/menu.gd")
 const Rooms := preload("res://scripts/rooms.gd")
 const GuideScript := preload("res://scripts/user_guide.gd")
+const SlotsScript := preload("res://scripts/save_slots.gd")
 
 var menu: VBoxContainer
-var confirming := false
 var guide: Control
+var slots: Control
 
 
 func _ready() -> void:
@@ -28,26 +29,33 @@ func _ready() -> void:
 	menu.name = "Panel"
 	menu.custom_minimum_size = Vector2(560, 0)
 	center.add_child(menu)
-	menu.back.connect(_on_back)
 	Sfx.set_place("Tree Line")
 	_show_main()
 
 
-func _show_main() -> void:
-	confirming = false
+func _show_main(focus: String = "") -> void:
 	menu.clear()
 	menu.add_title("YOU GOT GAME", 64)
 	menu.add_title("The Iron Guard holds the station crew. Get them out.", 20, Color(0.85, 0.9, 0.92))
-	var saved := SaveGame.has_save()
-	if saved:
-		var data := SaveGame.read_save()
+	var data := SaveGame.read_save()
+	if data.is_empty():
+		var latest := SaveGame.latest_slot()
+		if latest > 0:
+			SaveGame.slot = latest
+			data = SaveGame.read_save()
+	if not data.is_empty():
 		var room := Rooms.room_at(Vector2(float(data.get("x", 280.0)), float(data.get("y", 1240.0))))
-		menu.add_title("Saved in %s" % room["name"], 17, Color(0.7, 0.86, 0.78))
-		menu.add_button("Continue rescue", _start, "Continue")
-	menu.add_button("New rescue", _ask_new, "New")
+		menu.add_title("Slot %d: saved in %s" % [SaveGame.slot, room["name"]], 17, Color(0.7, 0.86, 0.78))
+		menu.add_button("Continue rescue", _continue, "Continue")
+	if SaveGame.used_count() > 0:
+		menu.add_button("Load game", _show_slots.bind("load"), "Load")
+	menu.add_button("New rescue", _show_slots.bind("new"), "New")
 	menu.add_button("How to play", _show_guide, "Guide")
 	if not OS.has_feature("mobile"):
 		menu.add_button("Quit", func(): get_tree().quit(), "Quit")
+	for i in menu.buttons.size():
+		if menu.buttons[i].name == focus:
+			menu.select(i)
 
 
 func _show_guide() -> void:
@@ -59,36 +67,40 @@ func _show_guide() -> void:
 	add_child(guide)
 
 
+func _show_slots(mode: String) -> void:
+	menu.visible = false
+	slots = SlotsScript.new()
+	slots.mode = mode
+	slots.chosen.connect(func(n: int):
+		if mode == "new":
+			SaveGame.start_new(n)
+		else:
+			SaveGame.resume(n)
+		_start())
+	slots.closed.connect(func():
+		slots = null
+		menu.visible = true
+		_show_main("New" if mode == "new" else "Load"))
+	add_child(slots)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
 		if guide:
 			guide.close()
-		else:
-			_on_back()
+		elif slots:
+			slots.go_back()
 
 
-func _ask_new() -> void:
-	if not SaveGame.has_save():
-		_new_rescue()
-		return
-	confirming = true
-	menu.clear()
-	menu.add_title("Start over?", 40)
-	menu.add_title("Your saved rescue will be erased.", 20, Color(0.85, 0.9, 0.92))
-	menu.add_button("Keep my rescue", _show_main, "Keep")
-	menu.add_button("Erase and start over", _new_rescue, "Erase")
-
-
-func _on_back() -> void:
-	if confirming:
-		_show_main()
-
-
-func _new_rescue() -> void:
-	SaveGame.clear_save()
+func _continue() -> void:
+	SaveGame.resume(SaveGame.slot)
 	_start()
 
 
 func _start() -> void:
+	if slots:
+		slots.visible = false
+		slots.queue_free()
+		slots = null
 	SaveGame.pending = {}
 	get_tree().change_scene_to_file("res://scenes/main.tscn")

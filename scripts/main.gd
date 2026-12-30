@@ -6,6 +6,7 @@ const Depths := preload("res://scripts/depths.gd")
 const DepthsMap := preload("res://scripts/depths_map.gd")
 const MenuScript := preload("res://scripts/menu.gd")
 const GuideScript := preload("res://scripts/user_guide.gd")
+const SlotsScript := preload("res://scripts/save_slots.gd")
 const ArmorScript := preload("res://scripts/armor_pickup.gd")
 
 const PLACES := [
@@ -81,6 +82,10 @@ var menu: VBoxContainer
 var menu_page := ""
 var full_map: Control
 var user_guide: Control
+var slots: Control
+var played := 0.0
+var leaving := false
+var slots_from_play := false
 var locks := {}
 var spawned: Array[String] = []
 var checkpoint := {}
@@ -121,8 +126,14 @@ func _ready() -> void:
 		SaveGame.pending = {}
 		load_rescue(data)
 		message_label.text = "Back at the last checkpoint."
-	elif not SaveGame.in_test() and SaveGame.has_save():
+	elif SaveGame.fresh:
+		SaveGame.fresh = false
+		# Claim the slot now, so the new rescue is listed even if the game closes early.
+		save_rescue()
+	elif SaveGame.autosaves() and SaveGame.has_save():
 		load_rescue()
+		# Marks this slot as the latest, so Continue comes back to it.
+		save_rescue()
 	checkpoint = _snapshot()
 
 
@@ -211,6 +222,7 @@ func _process(delta: float) -> void:
 	_watch_crew()
 	if player.dead:
 		return
+	played += delta
 	if arrival_timer > 0.0:
 		arrival_timer = maxf(arrival_timer - delta, 0.0)
 		if arrival_timer == 0.0:
@@ -224,7 +236,7 @@ func _process(delta: float) -> void:
 	_refresh_status()
 	_update_guide()
 	_prompt_actions()
-	if not player.dead and not won:
+	if not player.dead:
 		save_timer += delta
 		if save_timer >= 4.0:
 			save_timer = 0.0
@@ -288,8 +300,12 @@ func _input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("restart"):
 		get_viewport().set_input_as_handled()
+		if player.dead:
+			return
+		save_rescue()
 		_open_menu()
-		_show_confirm()
+		_show_slots("new")
+		slots_from_play = true
 		return
 	if event is InputEventJoypadButton and event.pressed:
 		if event.button_index == JOY_BUTTON_Y and guide:
@@ -334,7 +350,7 @@ func _on_weapon_changed(weapon_id: String, ammo: int) -> void:
 func _on_player_died() -> void:
 	status_label.text = "You were dropped."
 	message_label.text = "The route is not clear yet."
-	if not checkpoint.is_empty() and not SaveGame.in_test():
+	if not checkpoint.is_empty() and SaveGame.autosaves() and not leaving:
 		SaveGame.write_save(_retry_data())
 	_end_later()
 
@@ -375,7 +391,8 @@ func _on_exit_entered(body: Node) -> void:
 	status_label.text = "Route clear. Crew extracted."
 	_refresh_mission()
 	_refresh_goal()
-	SaveGame.clear_save()
+	save_rescue()
+	_mark_checkpoint()
 	_end_later()
 
 
@@ -759,7 +776,7 @@ func _open_menu() -> void:
 	_show_main_menu()
 
 
-func _show_main_menu() -> void:
+func _show_main_menu(news: String = "") -> void:
 	menu_page = "main"
 	menu.clear()
 	menu.custom_minimum_size = Vector2(520, 0)
@@ -767,36 +784,85 @@ func _show_main_menu() -> void:
 		menu.add_title("YOU WERE DROPPED", 40, Color(0.95, 0.5, 0.42))
 		menu.add_title("The route is not clear yet.", 18, Color(0.85, 0.9, 0.92))
 		menu.add_button("Retry from checkpoint", _retry, "Retry")
-	elif won:
-		menu.add_title("THE CREW IS OUT", 40, Color(0.55, 0.95, 0.7))
-		var map := $HUD/Map
-		menu.add_title("Hidden caches found: %d / %d" % [map.found_caches(), map.total_caches()], 18, Color(0.95, 0.78, 0.4))
-		menu.add_button("Keep exploring", _resume_rescue, "Resume")
 	else:
-		menu.add_title("PAUSED", 40)
-		menu.add_title(location_label.text, 18, Color(0.7, 0.86, 0.78))
-		menu.add_button("Resume", _resume_rescue, "Resume")
+		if won:
+			menu.add_title("THE CREW IS OUT", 40, Color(0.55, 0.95, 0.7))
+			var map := $HUD/Map
+			menu.add_title("Hidden caches found: %d / %d" % [map.found_caches(), map.total_caches()], 18, Color(0.95, 0.78, 0.4))
+		else:
+			menu.add_title("PAUSED", 40)
+		var where := "%s   ·   Slot %d" % [location_label.text, SaveGame.slot]
+		menu.add_title(news if news != "" else where, 18, Color(0.55, 0.95, 0.7) if news != "" else Color(0.7, 0.86, 0.78)).name = "Where"
+		menu.add_button("Keep exploring" if won else "Resume", _resume_rescue, "Resume")
 		menu.add_button("Map", _show_full_map, "Map")
+		menu.add_button("Save game", _show_slots.bind("save"), "Save")
+	menu.add_button("Load game", _show_slots.bind("load"), "Load")
+	if not player.dead:
 		menu.add_button("How to play", _show_user_guide, "Guide")
-	menu.add_button("New rescue", _show_confirm, "New")
+	menu.add_button("New rescue", _show_slots.bind("new"), "New")
 	menu.add_button("Title screen", _return_to_title, "Title")
+	# Seven buttons need to be a little shorter to sit comfortably on screen.
+	menu.add_theme_constant_override("separation", 9)
+	for b in menu.buttons:
+		b.custom_minimum_size.y = 48
 
 
-func _show_confirm() -> void:
-	if won:
-		_new_rescue_from_pause()
+func _show_slots(mode: String) -> void:
+	save_rescue()
+	menu_page = "slots"
+	slots_from_play = false
+	menu.visible = false
+	slots = SlotsScript.new()
+	slots.mode = mode
+	slots.playing = SaveGame.slot
+	slots.chosen.connect(_on_slot_chosen.bind(mode))
+	slots.closed.connect(func():
+		slots = null
+		menu.visible = true
+		if slots_from_play:
+			_resume_rescue()
+		else:
+			_show_main_menu()
+			var back_to: String = {"save": "Save", "load": "Load", "new": "New"}[mode]
+			for i in menu.buttons.size():
+				if menu.buttons[i].name == back_to:
+					menu.select(i))
+	pause_layer.add_child(slots)
+
+
+func _on_slot_chosen(n: int, mode: String) -> void:
+	if leaving:
 		return
-	menu_page = "confirm"
-	menu.clear()
-	menu.add_title("Start over?", 36)
-	menu.add_title("This rescue will be erased.", 18, Color(0.85, 0.9, 0.92))
-	menu.add_button("Keep playing", _show_main_menu if player.dead else _resume_rescue, "Keep")
-	menu.add_button("Erase and start over", _new_rescue_from_pause, "Erase")
+	var before: int = SaveGame.slot
+	if mode == "save":
+		SaveGame.slot = n
+		if not save_rescue(true):
+			SaveGame.slot = before
+			slots.failed("Could not save to slot %d." % n)
+			return
+		slots.visible = false
+		slots.queue_free()
+		slots = null
+		menu.visible = true
+		var news := "Saved to slot %d." % n
+		if n != before:
+			news += " Slot %d is kept as it was." % before
+		_show_main_menu(news)
+		return
+	save_rescue()
+	leaving = true
+	if mode == "new":
+		SaveGame.start_new(n)
+	else:
+		SaveGame.resume(n)
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 
 func _show_full_map() -> void:
 	menu_page = "map"
 	menu.clear()
+	menu.add_theme_constant_override("separation", 12)
 	var map: Control = $HUD/Map
 	menu.add_title("MAP", 28)
 	menu.add_title("Hidden caches found: %d / %d" % [map.found_caches(), map.total_caches()], 16, Color(0.95, 0.78, 0.4))
@@ -831,7 +897,9 @@ func _show_user_guide() -> void:
 func _menu_back() -> void:
 	if menu_page == "guide":
 		user_guide.close()
-	elif menu_page == "map" or (menu_page == "confirm" and player.dead):
+	elif menu_page == "slots":
+		slots.go_back()
+	elif menu_page == "map":
 		_show_main_menu()
 	elif not player.dead:
 		_resume_rescue()
@@ -847,20 +915,16 @@ func _resume_rescue() -> void:
 
 
 func _return_to_title() -> void:
+	if leaving:
+		return
 	save_rescue()
+	leaving = true
 	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/title.tscn")
 
 
-func _new_rescue_from_pause() -> void:
-	SaveGame.clear_save()
-	SaveGame.pending = {}
-	get_tree().paused = false
-	get_tree().reload_current_scene()
-
-
 func _mark_checkpoint() -> void:
-	if player.dead or won:
+	if player.dead:
 		return
 	checkpoint = _snapshot()
 	var here: Vector2 = player.global_position
@@ -880,6 +944,7 @@ func _retry_data() -> Dictionary:
 		data["visited"] = map.visited.duplicate()
 	data["guide_shown"] = guide.shown if guide else false
 	data["goal_shown"] = goal_shown
+	data["played"] = played
 	return data
 
 
@@ -1209,12 +1274,12 @@ func take_release() -> void:
 	_mark_checkpoint()
 
 
-func save_rescue(force: bool = false) -> void:
-	if player.dead or won:
-		return
-	if SaveGame.in_test() and not force:
-		return
-	SaveGame.write_save(_snapshot())
+func save_rescue(force: bool = false) -> bool:
+	if player.dead or leaving:
+		return false
+	if not SaveGame.autosaves() and not force:
+		return false
+	return SaveGame.write_save(_snapshot())
 
 
 func _snapshot() -> Dictionary:
@@ -1248,6 +1313,8 @@ func _snapshot() -> Dictionary:
 		"pass_taken": pass_taken,
 		"gone": gone,
 		"visited": visited,
+		"played": played,
+		"won": won,
 	}
 
 
@@ -1265,6 +1332,10 @@ func load_rescue(data: Dictionary = {}) -> void:
 		var tool_node := get_node_or_null("Grapple")
 		if tool_node:
 			tool_node.queue_free()
+	played = float(data.get("played", 0.0))
+	won = bool(data.get("won", false))
+	if won:
+		status_label.text = "Route clear. Crew extracted."
 	player.facing = float(data.get("facing", 1.0))
 	player.charges = int(data.get("charges", 0))
 	if guide:

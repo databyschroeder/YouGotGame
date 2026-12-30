@@ -37,28 +37,41 @@ func _run() -> void:
 	if title.menu.get_node_or_null("Continue") != null:
 		return _fail("Continue showed with no save")
 	await _joy(JOY_BUTTON_A)
+	if title.slots == null or title.slots.mode != "new":
+		return _fail("A on New rescue did not open the save slots")
+	await _joy(JOY_BUTTON_A)
 	await _wait(10)
 	if current_scene == null or current_scene.name != "Main":
-		return _fail("A on New rescue did not start the game")
+		return _fail("A on an empty slot did not start the game")
 
 	save.write_save({"x": 12000.0, "y": 1240.0, "health": 11})
 	title = await _open()
 	if title.menu.get_node_or_null("Continue") == null:
 		return _fail("Continue missing with a save")
 	await _joy(JOY_BUTTON_DPAD_DOWN)
+	await _joy(JOY_BUTTON_DPAD_DOWN)
 	await _joy(JOY_BUTTON_A)
-	if not title.confirming or not save.has_save():
+	if title.slots == null or title.slots.index != 1:
+		return _fail("New rescue did not offer the next empty slot")
+	await _joy(JOY_BUTTON_DPAD_UP)
+	await _joy(JOY_BUTTON_A)
+	if not title.slots.asking() or not save.has_save():
 		return _fail("New rescue did not ask before erasing")
 	await _joy(JOY_BUTTON_B)
-	if title.confirming or not save.has_save():
+	if title.slots == null or title.slots.asking() or not save.has_save():
 		return _fail("B did not back out of the confirmation")
-	await _joy(JOY_BUTTON_DPAD_DOWN)
+	await _joy(JOY_BUTTON_B)
+	if title.slots != null or not title.menu.visible:
+		return _fail("B did not leave the save slots")
+	await _joy(JOY_BUTTON_A)
+	await _joy(JOY_BUTTON_DPAD_UP)
 	await _joy(JOY_BUTTON_A)
 	await _joy(JOY_BUTTON_DPAD_DOWN)
 	await _joy(JOY_BUTTON_A)
 	await _wait(10)
-	if save.has_save() or current_scene.name != "Main":
+	if current_scene.name != "Main" or save.slot != 1 or current_scene.continued:
 		return _fail("Confirming did not start a new rescue")
+	save.clear_save()
 	print("TITLE_TEST_PASS")
 	quit(0)
 

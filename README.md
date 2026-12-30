@@ -43,11 +43,22 @@ Riflemen, shield troops, sentry guns, and scout drones are all targets you can b
 
 Shots, hits, doors, and pickups make sound. The cave has a low rumble and drips. Past the command arch the station has a quieter steel hum. The woods have wind and birds. The city street has a low traffic bed. The building uses the indoor hum again.
 
-The game opens on a title screen. Continue rescue picks up a saved run. New rescue starts at the cave mouth, and asks first if that would erase a save. The rescue saves as you go, and again when you close the window.
+The game opens on a title screen. Continue rescue picks up the run you played last. New rescue starts at the cave mouth. The rescue saves as you go, and again when you close the window.
 
-Pause with Escape or P, Start on a controller, or Pause on a phone. From there you can resume, open the full map, read the How to play guide, start a new rescue, or go back to the title screen. In menus, use the arrow keys, D-pad, or left stick to choose, Enter or A to select, and Escape or B to go back.
+Pause with Escape or P, Start on a controller, or Pause on a phone. From there you can resume, open the full map, save or load a game, read the How to play guide, start a new rescue, or go back to the title screen. In menus, use the arrow keys, D-pad, or left stick to choose, Enter or A to select, and Escape or B to go back.
 
 If you are dropped, you can retry from your last checkpoint with full health. A checkpoint is set each time you enter a new area or take something that opens a lock.
+
+## Save slots
+
+You have 10 save slots, and each one holds its own rescue. Each slot shows where you are, your next goal, how far along you are, your health, your play time, and when it was saved.
+
+- **New rescue** asks which slot to use and suggests the first empty one. Your other rescues stay where they are.
+- **Save game** in the pause menu saves right away. If you pick a different slot, you keep playing in that one, and the old slot keeps a copy of where you were.
+- **Load game** on the title screen or in the pause menu opens any saved rescue. The one you are leaving is saved first.
+- **Delete a save** on the Load game screen removes a slot. You can also press Delete or X on the slot. You cannot delete the slot you are playing.
+
+The game asks before it replaces or deletes a save. A finished rescue stays in its slot, marked Crew rescued, so you can go back and keep exploring.
 
 ## Controls
 
@@ -75,7 +86,8 @@ Keyboard and mouse:
 | Show or hide the blue path | L |
 | Show or hide the small goal | G |
 | Pause | Escape or P |
-| New rescue | R, then confirm |
+| Save or load | Escape, then Save game or Load game |
+| New rescue | R, then choose a slot |
 
 Controller:
 
@@ -98,11 +110,12 @@ Controller:
 | Show or hide the blue path | Y |
 | Show or hide the small goal | D-pad up |
 | Pause | Start |
+| Save or load | Start, then Save game or Load game |
 | New rescue | Start, then New rescue |
 
 Phone:
 
-Hold the phone sideways. The left stick moves. Drag on the right side to aim. You can move, aim, and shoot at the same time. Crouch stays on until you tap it again. Knock becomes Down when you stand on a floor grate, and a Grapple button appears once you have the grapple. Path, Goal, Map, and Pause sit at the top left. Start a new rescue from the pause menu.
+Hold the phone sideways. The left stick moves. Drag on the right side to aim. You can move, aim, and shoot at the same time. Crouch stays on until you tap it again. Knock becomes Down when you stand on a floor grate, and a Grapple button appears once you have the grapple. Path, Goal, Map, and Pause sit at the top left. Save, load, or start a new rescue from the pause menu.
 
 A packaged phone app is not built yet.
 

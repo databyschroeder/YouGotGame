@@ -20,7 +20,7 @@ Open the folder in Godot and press Play, or from PowerShell:
 & "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64.exe" --path "C:\Users\jacki\code\YouGotGame"
 ```
 
-Play opens the title screen. Continue rescue loads `user://rescue.save`. New rescue clears that save, after asking, and starts at the cave mouth.
+Play opens the title screen. There are ten save slots. Continue rescue loads the latest one, Load game opens any of them, and New rescue starts at the cave mouth in the slot you choose. Slot 1 is `user://rescue.save` and slots 2 to 10 are `user://rescue_2.save` through `user://rescue_10.save`.
 
 Run every headless test at once with `powershell -ExecutionPolicy Bypass -File tools\run_tests.ps1`. Logs go to `%TEMP%\yougotgame_tests`. Single checks, from the project folder:
 
@@ -38,6 +38,7 @@ $godot = "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64_console
 & $godot --headless --path . -s res://tools/records_route_test.gd
 & $godot --headless --path . -s res://tools/sound_test.gd
 & $godot --headless --path . -s res://tools/save_test.gd
+& $godot --headless --path . -s res://tools/save_slots_test.gd
 & $godot --headless --path . -s res://tools/woods_test.gd
 & $godot --headless --path . -s res://tools/woods_route_test.gd
 & $godot --headless --path . -s res://tools/stealth_test.gd
@@ -55,14 +56,14 @@ $godot = "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64_console
 & $godot --headless --path . -s res://tools/route_playthrough_test.gd
 ```
 
-Each test prints a `*_PASS` line and exits 0. Any script run from `tools/` uses its own throwaway save file, so tests never touch the real rescue. `tools/route_capture.gd` (run without `--headless`) photographs the new rooms, joins, and menus. `tools/depths_capture.gd` does the same for the lower levels and the grapple, and `tools/user_guide_capture.gd` for each page of the guide. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
+Each test prints a `*_PASS` line and exits 0. Any script run from `tools/` uses its own throwaway save file, so tests never touch the real rescue. `tools/route_capture.gd` (run without `--headless`) photographs the new rooms, joins, and menus. `tools/depths_capture.gd` does the same for the lower levels and the grapple, `tools/user_guide_capture.gd` for each page of the guide, and `tools/save_slots_capture.gd` for the save slots. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
 
 ## Where things live
 
 | Path | Job |
 | --- | --- |
 | `project.godot` | Name, window, input map, autoloads, gravity |
-| `scenes/title.tscn` | Title screen. Continue a saved rescue, or start a new one |
+| `scenes/title.tscn` | Title screen. Continue or load a saved rescue, or start a new one |
 | `scenes/main.tscn` | The run: player, pickups, enemies, beacon, blast door, walk-out gate, extract zone, HUD |
 | `scenes/level.tscn` | Empty level node. Geometry is built in code |
 | `scripts/title.gd` | Title buttons and the jump into the run |
@@ -88,7 +89,8 @@ Each test prints a `*_PASS` line and exits 0. Any script run from `tools/` uses 
 | `scripts/weapons.gd` | Weapon stats. Autoload `WeaponDB` |
 | `scripts/art.gd` | Loads PNGs, including ones Godot has not imported yet. Autoload `Art` |
 | `scripts/sfx.gd` | Shots, hits, doors, pickups, and cave, station, woods, or city ambience. Autoload `Sfx` |
-| `scripts/save_game.gd` | Writes and reads `user://rescue.save`. Autoload `SaveGame` |
+| `scripts/save_game.gd` | Writes and reads the ten save slots and remembers which one is being played. Autoload `SaveGame` |
+| `scripts/save_slots.gd` | The slot screen for saving, loading, starting, and deleting. `describe()` works out what each card shows |
 | `scripts/gun_visual.gd` | Held pistol, SMG, and scatter gun |
 | `scripts/enemy.gd` | Riflemen and shield troops. They see forward. A hero behind them can knock them out with F, X, or Knock |
 | `scripts/breach_seal.gd` | Sealed side room. Opens with a breach charge |
@@ -346,7 +348,9 @@ Shield troops ignore shots that come from the direction they are facing. Rifleme
 
 Facing follows walking. The mouse turns him after it moves, and while he stands still the gun stays on that aim. Walking without a recent mouse move returns facing to the walk, so a parked cursor does not leave him facing left. Shooting with the mouse also aims at the mouse. On a controller or touch screen, shooting without the aim stick fires straight ahead. S or Down crouches on the ground and drops from a ledge while hanging. Crouch plus jump drops through a one-way deck. Crouch lowers the body to 48 pixels and the gun. Low cover is 52 pixels tall, in the `cover` group, and draws in front of the player. Sight rays aim at `player.sight_point()`, the head when standing and the crouched head when down, so low rock hides a crouch and not a stand. Tall outcrops hide either. `tools/cover_test.gd` checks both.
 
-The rescue saves to `user://rescue.save` when the place changes, when a soldier falls, when the blast door opens, every few seconds, when the app is suspended, and when the window closes. The title screen offers Continue rescue when that save exists, and New rescue always. Starting over asks before erasing a save. Escape, P, Start on a controller, the Android back button, or Pause on a phone stops the rescue and opens Resume, Map, How to play, New rescue, and Title screen. R opens the same confirmation. A checkpoint is kept in memory on entering a floor area and on each lock. After death, Retry from checkpoint reloads it with full health, and that checkpoint is also written to the save. Saves from before the new locks treat any gate already passed as open and keep every item in the new rooms. Headless tests do not load or write the real save. `tools/save_test.gd` writes a rescue and continues it. Controller bindings are checked by `tools/input_test.gd`. Phone buttons are checked by `tools/touch_test.gd`. Title and pause are checked by `tools/title_test.gd` and `tools/pause_test.gd`.
+The rescue saves to the slot being played (`SaveGame.slot`) when the place changes, when a soldier falls, when the blast door opens, every few seconds, when the app is suspended, and when the window closes. The title screen offers Continue rescue when a save exists, Load game, and New rescue always. Escape, P, Start on a controller, the Android back button, or Pause on a phone stops the rescue and opens Resume, Map, Save game, Load game, How to play, New rescue, and Title screen. R opens the slot screen for a new rescue. A checkpoint is kept in memory on entering a floor area and on each lock. After death, Retry from checkpoint reloads it with full health, and that checkpoint is also written to the save. Saves from before the new locks treat any gate already passed as open and keep every item in the new rooms. Headless tests do not load or write the real save. `tools/save_test.gd` writes a rescue and continues it.
+
+Save slots: `SLOTS` in `save_game.gd` sets how many there are, and `save_slots.gd` lays them out in two columns. Each write goes to a `.tmp` file first and stamps `saved_at`. The newest stamp is the slot Continue opens. `SaveGame.start_new()` sets `fresh`, so the next `main` replaces that slot on its first save. Saving by hand into another slot moves play there and leaves the old slot untouched. Leaving a slot saves it and sets `main.leaving`, so the old scene cannot write into the new slot. Replacing or deleting a slot always asks. Saves also carry `played` (seconds) and `won`. A finished rescue stays in its slot and loads ready to keep exploring. `tools/save_slots_test.gd` turns on `autosave_in_test` to cover all of this. Controller bindings are checked by `tools/input_test.gd`. Phone buttons are checked by `tools/touch_test.gd`. Title and pause are checked by `tools/title_test.gd` and `tools/pause_test.gd`.
 
 Sound lives in `scripts/sfx.gd`. The pistol, SMG, Scatter Gun, and enemy rifles each have their own shot. A hit, a kill, and a player wound are separate. The blast door clangs, the cave seals crack, and the walk-out gate opens with a heavier metal sound. Pickups and medkits have short tones. The cave loops a low rumble with drips. Past the command arch the station loops a quieter steel hum. The woods loop wind and birds. The city loops a low traffic bed. The building uses the station hum again. `tools/prepare_sfx.py` writes those sounds. `tools/sound_test.gd` checks that they load and play.
 
@@ -433,6 +437,7 @@ Check a box only when that piece is in the running game. Take the next work from
 - [x] A packaged build a person can install and play without this project folder
 - [x] A title screen, pause, and a clear way to start a new rescue or continue one
 - [x] Retry from a checkpoint after being dropped
+- [x] Ten save slots, so a new rescue can start without losing an old one
 - [x] A How to play guide inside the game, on the title screen and in the pause menu
 - [x] A full scripted playthrough of the route, from the cave mouth to calling the crew out of the building
 - [ ] A full playthrough by hand
@@ -460,6 +465,7 @@ For a phone build, install Java 17 and the Android SDK, set both in Godot under 
 
 ## Log
 
+- 2026-12-30: Added ten save slots. New rescue picks a slot and leaves the others alone. Save game and Load game are in the pause menu, and Load game is on the title screen. Each slot shows its place, next goal, progress, health, play time, and date. An existing save appears in slot 1. Finished rescues are kept, and the guide has a Saving and loading page.
 - 2026-12-30: Added a How to play guide to the title screen and the pause menu. Ten pages cover the mission, controls, movement, fighting, supplies, locks, the grapple, finding your way, and a two-part walkthrough. It shows the buttons for the device in use and can switch between keyboard, controller, and touch.
 - 2026-12-30: Ammo crates are always picked up, including ammo for a gun not found yet, which is added when the gun is found. Crates name their gun, and pickups show what was gained. A medkit says when health is full and now heals a hit taken while standing on it.
 - 2026-12-30: Dug three levels under the mountain, with 20 rooms and 27 guards. The crew's engineer gives the hero a grapple, which works on keyboard, mouse, controller, and touch. The gate release moved from the armory to Gate Control, reached only by grappling up the spillway. Four high nooks over the old route and four new armor caches were added. The camera follows the hero below, the blue path routes through the shafts, and the full map pages by region.

@@ -60,7 +60,7 @@ func _ready() -> void:
 	list.add_theme_constant_override("separation", 6)
 	middle.add_child(list)
 	for i in Pages.PAGES.size():
-		var b := _button(Pages.PAGES[i]["title"], show_page.bind(i), "Topic%d" % i, Vector2(270, 46), 18)
+		var b := _button(Pages.PAGES[i]["title"], show_page.bind(i), "Topic%d" % i, Vector2(270, 42), 18)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		list.add_child(b)
 		topics.append(b)
@@ -368,6 +368,21 @@ func _draw_icon(c: Control, kind: String) -> void:
 		"save", "goal":
 			for k in 3:
 				c.draw_rect(Rect2(o + Vector2(-18, -14 + k * 11), Vector2(36 - k * 8 if kind == "goal" else 36, 6)), GOLD if kind == "goal" else steel)
+		"new_slot", "drop_slot", "load_slot":
+			var tone: Color = {"new_slot": green, "drop_slot": red, "load_slot": GOLD}[kind]
+			c.draw_rect(Rect2(o + Vector2(-24, -16), Vector2(48, 32)), Color(tone, 0.2))
+			c.draw_rect(Rect2(o + Vector2(-24, -16), Vector2(48, 32)), tone, false, 3)
+			if kind == "new_slot":
+				c.draw_line(o + Vector2(-9, 0), o + Vector2(9, 0), tone, 4)
+				c.draw_line(o + Vector2(0, -9), o + Vector2(0, 9), tone, 4)
+			elif kind == "drop_slot":
+				c.draw_line(o + Vector2(-8, -8), o + Vector2(8, 8), tone, 4, true)
+				c.draw_line(o + Vector2(8, -8), o + Vector2(-8, 8), tone, 4, true)
+			else:
+				c.draw_colored_polygon(PackedVector2Array([o + Vector2(-6, -10), o + Vector2(10, 0), o + Vector2(-6, 10)]), tone)
+		"copy_slot":
+			c.draw_rect(Rect2(o + Vector2(-22, -18), Vector2(34, 24)), steel, false, 3)
+			c.draw_rect(Rect2(o + Vector2(-12, -6), Vector2(34, 24)), GOLD)
 		"map":
 			c.draw_rect(Rect2(o + Vector2(-22, 2), Vector2(20, 14)), Color(0.36, 0.42, 0.46))
 			c.draw_rect(Rect2(o + Vector2(0, 2), Vector2(22, 14)), Color(0.36, 0.42, 0.46))
