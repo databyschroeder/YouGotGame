@@ -82,9 +82,17 @@ func play_shot(weapon_id: String) -> void:
 	play("shot_%s" % weapon_id, -2.0)
 
 
-func set_place(place: String) -> void:
+func set_place(place: String, forced: String = "") -> void:
 	var next := "cave"
-	if place in ["Command Complex", "Station Hall", "Stores", "Holding", "Records", "Armory", "Walk-out", "Service Passage", "Return Passage"]:
+	if forced != "":
+		next = forced
+	elif place in ["Cells"]:
+		next = "station"
+	elif place in ["Creek Overlook", "Yard Shed"]:
+		next = "woods"
+	elif place == "Office Records":
+		next = "station"
+	elif place in ["Command Complex", "Station Hall", "Stores", "Holding", "Records", "Armory", "Walk-out", "Service Passage", "Return Passage"]:
 		next = "station"
 	elif place in ["Tree Line", "Woods Trail", "High Trail", "Creek", "Ranger Cabin", "Logging Road", "Timber Yard", "Outskirts"]:
 		next = "woods"

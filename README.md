@@ -12,11 +12,13 @@ The Iron Guard has taken a civilian station inside the mountain. You start at th
 4. Take the Scatter Gun and shoot the blast door until it breaks. Nothing else opens that door. The same gun opens the locked medkit on the left of the cave mouth, and the tunnel cache.
 5. The blast door opens into the station hall. Climb the decks for the stores, which hold a medkit and scatter ammo. A service passage above the hall drops back into the Deep Tunnels. The tunnel barracks above the high road hold SMG ammo.
 6. The station crew is held in the holding room. They stay there. Walking them through the fight would get them killed. The holding cells above that room hold scatter ammo. Records continues past holding. Climb to the armory for a medkit, SMG ammo, and the release that opens the walk-out gate. A return passage above Records drops back into the holding room.
-7. The mountain opens into the woods. The logging road is blocked. Climb to the ranger cabin and take the cabin key. The cabin log says the building key was taken into the city. Side shelves above the creek and the timber yard hold ammo if you climb for them.
-8. The road opens into the outskirts and the city. In the alley, climb the fire escape and take the building key.
-9. The lobby gate opens. Climb to the offices, then reach the green extract. The crew comes out once that route is clear. Medkits restore full health if you are hurt. They stay put while you are at full health.
+7. The mountain opens into the woods. The creek gate is winched shut. Climb the ladder beside it to the canopy walk and go west to the fire lookout for the winch handle. Past the creek, the logging road is blocked. Climb to the ranger cabin and take the cabin key. The cabin log says the building key was taken into the city. Side shelves above the creek and the timber yard hold ammo if you climb for them.
+8. A checkpoint blocks the way into the city. Climb the sawmill, cross the catwalk and the mill loft, and take the checkpoint pass from the signal cab. Rooftops run over the city street if you want another way across. In the alley, climb the fire escape and take the building key.
+9. The lobby gate opens, but the extract is locked down. Take the stairs to the briefing room, then up to the server room for the security override. Come back down and reach the green extract. The crew comes out once that route is clear. Medkits restore full health if you are hurt. They stay put while you are at full health.
 
-There are no phase walls. You walk from the Cave Mouth into the Waterfall Cavern, then the Deep Tunnels, then the Command Complex, then the Station Hall, the Holding room, Records, and the Walk-out. The route is laid out as rooms. Tunnel barracks sit above the high road, and holding cells sit above the holding floor. Past the mountain the route continues through the Tree Line, Woods Trail, Creek, Ranger Cabin, Logging Road, Timber Yard, Outskirts, City Street, Alley, Lobby, Offices, and Extract. Each crossing has an arch with the name of the next place. A line on screen names the place when you arrive. The small map in the top-right fills a room after you walk it. M hides or shows it. Hidden caches sit off the floor path above the tree line, the creek, the logging road, the timber yard, the street, the offices, and the extract.
+There are no phase walls. You walk from the Cave Mouth into the Waterfall Cavern, then the Deep Tunnels, then the Command Complex, then the Station Hall, the Holding room, Records, and the Walk-out. The route is laid out as rooms. Tunnel barracks sit above the high road, and holding cells sit above the holding floor. Past the mountain the route continues through the Tree Line, Woods Trail, Creek, Ranger Cabin, Logging Road, Timber Yard, Outskirts, City Street, Alley, Lobby, Offices, and Extract. Each crossing has an arch with the name of the next place. A line on screen names the place when you arrive. The small map in the top-right fills in one room at a time as you explore. Rooms next to ones you have walked show as faint outlines. M hides or shows it, and the pause menu has a full map of the route.
+
+Six hidden caches sit off the main path past the mountain, behind brush, tarps, and a loose wall panel. Look for quiet side ladders and the far ends of walkways. Each one holds body armor that adds 4 to your maximum health. The map counts how many you have found.
 
 The cave floor is mossy stone, and the rock ridges rise out of that floor. Past the command arch the floor turns to steel. Past the SMG cache, a thick rock balcony continues above the path. An ammo crate sits at the end of it. The ground route underneath stays open. Past the mountain the floor turns to dirt and pine needles, then to city pavement, then to the building floor. Woods shelves are earth and stone, not floating boards. The lobby and offices are built rooms: doors stand taller than a soldier, and desks, chairs, and plants sit at the same scale as the people walking past them. The ground fills the bottom of the view, and each place dissolves into the next.
 
@@ -26,15 +28,17 @@ The goal stays on screen: get the station crew out. The current small goal, such
 
 Riflemen and shield troops see in the direction they face. If one is walking away, come up behind him and press F to knock him out. X does the same on a controller. Knock does the same on a phone. Crouch to get closer before he hears you. If you stand close behind him, he hears you and turns around. Sentries and drones still watch the whole approach.
 
-Breach charges open sealed rooms, including rooms you already walked past. Charges are in the tunnel barracks and the holding cells. Sealed rooms are the cave survey, the falls gallery, the command radio room, and the records file room.
+Breach charges open sealed rooms, including rooms you already walked past. Charges are in the tunnel barracks, the holding cells, the mill loft, and on the city rooftops. Sealed rooms are the cave survey, the falls gallery, the command radio room, the records file room, and two of the hidden caches past the mountain.
 
 Riflemen, shield troops, sentry guns, and scout drones are all targets you can bring down. A shield in front of you soaks shots, but it still breaks if you keep firing. Getting beside it, or using the Scatter Gun, is faster. Sentries and drones fall to any gun. The hero and the riflemen take steps when they walk: the rear boot lifts, the feet pass, the front boot reaches forward, and the next step leads with the other boot. The gun stays in the hero's hands, large enough to read as a pistol, and turns with the aim, including up toward a drone. A shot kicks him back. Soldiers on the path can be jumped. Low rocks are cover: crouch behind one and the soldiers lose sight of you. Stand up and you can shoot over it. Tall rock hides you even while standing.
 
 Shots, hits, doors, and pickups make sound. The cave has a low rumble and drips. Past the command arch the station has a quieter steel hum. The woods have wind and birds. The city street has a low traffic bed. The building uses the indoor hum again.
 
-The game opens on a title screen. Continue rescue picks up a saved run. New rescue starts at the cave mouth. The rescue also saves as you go, and again when you close the window. Escape or P pauses. On a controller, click the right stick to pause, and Back starts a new rescue. On a phone, Pause stops the run, and the on-screen controls play the same rescue.
+The game opens on a title screen. Continue rescue picks up a saved run. New rescue starts at the cave mouth, and asks first if that would erase a save. The rescue saves as you go, and again when you close the window.
 
-If you die, press R, Back on a controller, or New on a phone, and the rescue begins again at the cave mouth.
+Pause with Escape or P, Start on a controller, or Pause on a phone. From there you can resume, open the full map, start a new rescue, or go back to the title screen. In menus, use the arrow keys, D-pad, or left stick to choose, Enter or A to select, and Escape or B to go back.
+
+If you are dropped, you can retry from your last checkpoint with full health. A checkpoint is set each time you enter a new area or take something that opens a lock.
 
 ## Controls
 
@@ -54,11 +58,12 @@ Keyboard and mouse:
 | Knock out / breach | F, from behind a soldier who is walking away, or at a sealed door |
 | Hide | Crouch behind a low rock. Standing, you can shoot over it |
 | Drop from a ledge | S or Down, while hanging |
+| Drop through a platform | Hold S or Down and press Space |
 | Hide or show the map | M |
 | Show or hide the blue path | L |
 | Show or hide the small goal | G |
 | Pause | Escape or P |
-| New rescue | R |
+| New rescue | R, then confirm |
 
 Controller:
 
@@ -73,17 +78,18 @@ Controller:
 | Crouch | Left stick down, while standing on the ground |
 | Knock out / breach | X, from behind a soldier who is walking away, or at a sealed door |
 | Drop from a ledge | Left stick down, while hanging |
-| Hide or show the map | Start |
+| Drop through a platform | Hold left stick down and press A |
+| Hide or show the map | Back |
 | Show or hide the blue path | Y |
 | Show or hide the small goal | D-pad up |
-| Pause | Right stick click |
-| New rescue | Back |
+| Pause | Start |
+| New rescue | Start, then New rescue |
 
 Phone:
 
-Hold the phone sideways. The left stick moves. Drag on the right side to aim. Jump climbs a ledge. Crouch drops from a ledge. The other buttons shoot, dash, knock out, switch guns, show the path, show the small goal, show the map, pause, and start a new rescue.
+Hold the phone sideways. The left stick moves. Drag on the right side to aim. You can move, aim, and shoot at the same time. Crouch stays on until you tap it again. Path, Goal, Map, and Pause sit at the top left. Start a new rescue from the pause menu.
 
-A packaged phone app is not built on this computer yet. The same rescue can be played here in Godot with those on-screen controls.
+A packaged phone app is not built yet.
 
 ## Weapons
 
@@ -93,8 +99,6 @@ A packaged phone app is not built on this computer yet. The same rescue can be p
 
 ## Run it on your computer
 
-Install [Godot 4.8](https://godotengine.org/download), open this folder, and press Play. The title screen starts a new rescue or continues a saved one. On this machine the editor is at:
-
-`C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64.exe`
+Unzip `YouGotGame-windows.zip` and open `YouGotGame.exe`. You do not need to install anything else. Windows may warn that the app is unrecognized. Choose More info, then Run anyway.
 
 This is a single-player game. You do not need a server to test it.

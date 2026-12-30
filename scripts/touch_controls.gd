@@ -1,35 +1,59 @@
 extends Control
 
-const STICK_CENTER := Vector2(150, 560)
+# On-screen controls. Every finger is tracked on its own, so moving, aiming, and shooting work together.
+
 const STICK_RADIUS := 78.0
+const BASE := Vector2(1280, 720)
+
+# [caption, action, position in a 1280x720 layout, size]
+const LAYOUT := [
+	["Jump", "jump", Vector2(1150, 610), Vector2(116, 90)],
+	["Shoot", "shoot", Vector2(1024, 610), Vector2(116, 90)],
+	["Dash", "dash", Vector2(1150, 530), Vector2(116, 70)],
+	["Knock", "takedown", Vector2(1024, 530), Vector2(116, 70)],
+	["Crouch", "crouch", Vector2(918, 630), Vector2(96, 70)],
+	["Gun", "weapon_next", Vector2(918, 550), Vector2(96, 70)],
+	["Path", "toggle_guide", Vector2(14, 200), Vector2(84, 52)],
+	["Goal", "toggle_goal", Vector2(106, 200), Vector2(84, 52)],
+	["Map", "toggle_map", Vector2(198, 200), Vector2(84, 52)],
+	["Pause", "pause", Vector2(290, 200), Vector2(96, 52)],
+]
 
 var stick_finger := -1
 var aim_finger := -1
 var stick_offset := Vector2.ZERO
+var held := {}
+var crouch_on := false
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	_add_button("Jump", "jump", Vector2(1040, 560), Vector2(110, 64))
-	_add_button("Shoot", "shoot", Vector2(1160, 470), Vector2(100, 64))
-	_add_button("Dash", "dash", Vector2(920, 560), Vector2(100, 64))
-	_add_button("Crouch", "crouch", Vector2(920, 640), Vector2(100, 56))
-	_add_button("Knock", "takedown", Vector2(1040, 640), Vector2(110, 56))
-	_add_button("Path", "toggle_guide", Vector2(1160, 560), Vector2(100, 56))
-	_add_button("Goal", "toggle_goal", Vector2(800, 560), Vector2(100, 56))
-	_add_button("Map", "toggle_map", Vector2(1160, 630), Vector2(100, 56))
-	_add_button("Gun", "weapon_next", Vector2(1040, 470), Vector2(110, 56))
-	_add_button("New", "restart", Vector2(800, 640), Vector2(100, 56))
-	_add_button("Pause", "pause", Vector2(800, 470), Vector2(100, 56))
+	for entry in LAYOUT:
+		_add_button(entry[0], entry[1], entry[2], entry[3])
 	visible = Controls.wants_touch_controls()
+	get_viewport().size_changed.connect(_layout)
+	_layout()
+
+
+func _layout() -> void:
+	var extra := get_viewport_rect().size - BASE
+	for button in get_children():
+		var at: Vector2 = button.get_meta("at")
+		button.position = at + (extra if at.x > 640.0 else Vector2.ZERO)
+
+
+func _stick_center() -> Vector2:
+	return Vector2(150, get_viewport_rect().size.y - 150)
 
 
 func _process(_delta: float) -> void:
-	visible = Controls.wants_touch_controls()
-	if not visible:
-		_clear_touch()
-	queue_redraw()
+	var want: bool = Controls.wants_touch_controls()
+	if visible and not want:
+		release_all()
+	visible = want
+	if visible:
+		queue_redraw()
 
 
 func _input(event: InputEvent) -> void:
@@ -37,19 +61,39 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventScreenTouch:
 		_handle_touch(event.index, event.position, event.pressed)
+		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag:
 		_handle_drag(event.index, event.position)
+		get_viewport().set_input_as_handled()
+	elif event is InputEventMouseButton:
+		# The emulated mouse click from a touch must not fire the gun.
+		get_viewport().set_input_as_handled()
 
 
 func _handle_touch(index: int, pos: Vector2, pressed: bool) -> void:
 	if pressed:
-		if pos.x < 420.0 and pos.y > 380.0 and stick_finger < 0:
+		var button := _button_at(pos)
+		if button:
+			var action: String = button.get_meta("action")
+			if action == "crouch":
+				crouch_on = not crouch_on
+				_send_action("crouch", crouch_on)
+				button.modulate = Color(1.0, 0.8, 0.4) if crouch_on else Color(1, 1, 1, 0.82)
+				return
+			held[index] = action
+			_send_action(action, true)
+			return
+		var view := get_viewport_rect().size
+		if pos.x < 420.0 and pos.y > view.y - 340.0 and stick_finger < 0:
 			stick_finger = index
 			_set_stick(pos)
-		elif pos.x > 700.0 and pos.y < 450.0 and aim_finger < 0 and not _over_button(pos):
+		elif pos.x > view.x * 0.5 and aim_finger < 0:
 			aim_finger = index
 			_set_aim(pos)
 	else:
+		if held.has(index):
+			_send_action(held[index], false)
+			held.erase(index)
 		if index == stick_finger:
 			stick_finger = -1
 			stick_offset = Vector2.ZERO
@@ -68,10 +112,8 @@ func _handle_drag(index: int, pos: Vector2) -> void:
 
 
 func _set_stick(pos: Vector2) -> void:
-	stick_offset = pos - STICK_CENTER
-	if stick_offset.length() > STICK_RADIUS:
-		stick_offset = stick_offset.normalized() * STICK_RADIUS
-	Controls.touch_move = clampf(stick_offset.x / STICK_RADIUS, -1.0, 1.0)
+	stick_offset = (pos - _stick_center()).limit_length(STICK_RADIUS)
+	Controls.touch_move = clampf(stick_offset.x / (STICK_RADIUS * 0.7), -1.0, 1.0)
 	Controls.using_touch = true
 
 
@@ -86,34 +128,45 @@ func _set_aim(pos: Vector2) -> void:
 	Controls.using_touch = true
 
 
-func _over_button(pos: Vector2) -> bool:
+func _button_at(pos: Vector2) -> Button:
 	for child in get_children():
 		if child is Button and child.get_global_rect().has_point(pos):
-			return true
-	return false
+			return child
+	return null
 
 
-func _add_button(caption: String, action: String, at: Vector2, size: Vector2) -> void:
+func _add_button(caption: String, action: String, at: Vector2, box: Vector2) -> void:
 	var button := Button.new()
 	button.text = caption
 	button.position = at
-	button.size = size
+	button.size = box
+	button.set_meta("action", action)
+	button.set_meta("at", at)
 	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_theme_font_size_override("font_size", 18)
 	button.modulate = Color(1, 1, 1, 0.82)
-	button.button_down.connect(func(): _send_action(action, true))
-	button.button_up.connect(func(): _send_action(action, false))
 	add_child(button)
 
 
 func _send_action(action: String, pressed: bool) -> void:
+	if action == "shoot":
+		Controls.touch_shoot = pressed
 	var event := InputEventAction.new()
 	event.action = action
 	event.pressed = pressed
 	Input.parse_input_event(event)
-	Controls.using_touch = true
 
 
-func _clear_touch() -> void:
+func release_all() -> void:
+	for index in held:
+		_send_action(held[index], false)
+	held.clear()
+	if crouch_on:
+		crouch_on = false
+		_send_action("crouch", false)
+		for button in get_children():
+			button.modulate = Color(1, 1, 1, 0.82)
 	stick_finger = -1
 	aim_finger = -1
 	stick_offset = Vector2.ZERO
@@ -122,8 +175,13 @@ func _clear_touch() -> void:
 	Controls.touch_aim = Vector2.ZERO
 
 
+func _exit_tree() -> void:
+	release_all()
+
+
 func _draw() -> void:
 	if not visible:
 		return
-	draw_circle(STICK_CENTER, STICK_RADIUS, Color(0.08, 0.12, 0.16, 0.45))
-	draw_circle(STICK_CENTER + stick_offset, 28.0, Color(0.35, 0.7, 1.0, 0.7))
+	var c := _stick_center()
+	draw_circle(c, STICK_RADIUS, Color(0.08, 0.12, 0.16, 0.45))
+	draw_circle(c + stick_offset, 28.0, Color(0.35, 0.7, 1.0, 0.7))

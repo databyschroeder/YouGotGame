@@ -1,5 +1,10 @@
 extends Node2D
 
+const Rooms := preload("res://scripts/rooms.gd")
+const Route := preload("res://scripts/route.gd")
+const MenuScript := preload("res://scripts/menu.gd")
+const ArmorScript := preload("res://scripts/armor_pickup.gd")
+
 const PLACES := [
 	{"name": "Cave Mouth", "x1": 1280.0, "arrival": ""},
 	{"name": "Waterfall Cavern", "x1": 2560.0, "arrival": "The cave mouth opens into the Waterfall Cavern."},
@@ -69,10 +74,18 @@ var guide: Node2D
 var goal_shown := false
 var paused := false
 var pause_layer: CanvasLayer
+var menu: VBoxContainer
+var menu_page := ""
+var full_map: Control
+var locks := {}
+var spawned: Array[String] = []
+var checkpoint := {}
+var room_id := ""
+var shown_line := ""
 
 
 func _ready() -> void:
-	process_mode = Node.PROCESS_MODE_ALWAYS
+	_spawn_route()
 	remaining = enemies.get_child_count()
 	for enemy in enemies.get_children():
 		if enemy.has_signal("died"):
@@ -82,7 +95,7 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	door.opened.connect(_on_door_opened)
 	exit_zone.body_entered.connect(_on_exit_entered)
-	_on_health_changed(player.health, player.MAX_HEALTH)
+	_on_health_changed(player.health, player.max_health)
 	_on_weapon_changed(player.weapon_id, player.ammo[player.weapon_id])
 	phase_label.text = "GET THE CREW OUT"
 	message_label.text = MISSION[0]
@@ -93,21 +106,92 @@ func _ready() -> void:
 	_setup_guide()
 	_setup_touch()
 	_setup_pause()
-	for child in get_children():
-		if child != pause_layer:
-			child.process_mode = Node.PROCESS_MODE_PAUSABLE
+	_setup_hud()
 	Sfx.set_place("Cave Mouth")
-	if not SaveGame.in_test() and SaveGame.has_save():
+	if not SaveGame.pending.is_empty():
+		var data: Dictionary = SaveGame.pending
+		SaveGame.pending = {}
+		load_rescue(data)
+		message_label.text = "Back at the last checkpoint."
+	elif not SaveGame.in_test() and SaveGame.has_save():
 		load_rescue()
+	checkpoint = _snapshot()
+
+
+func _spawn_route() -> void:
+	var pickups := $Pickups
+	for lock in Rooms.LOCKS:
+		var gate: Node2D = load("res://scenes/walk_gate.tscn").instantiate()
+		gate.name = lock["gate"]
+		gate.need_text = lock["need"]
+		gate.position = Vector2(lock["gate_x"], 1080)
+		add_child(gate)
+		var item: Node2D = load("res://scenes/key_pickup.tscn").instantiate()
+		item.name = lock["pickup"]
+		item.kind = lock["id"]
+		item.caption = lock["caption"]
+		item.position = lock["at"]
+		pickups.add_child(item)
+	for entry in Route.SPAWNS:
+		var kind: String = entry[1]
+		var node: Node2D
+		var parent: Node = self
+		var lift := 36.0
+		match kind:
+			"smg", "scatter":
+				node = load("res://scenes/ammo_cache.tscn").instantiate()
+				node.weapon_id = kind
+				node.amount = entry[4]
+				parent = pickups
+			"medkit":
+				node = load("res://scenes/medkit.tscn").instantiate()
+			"charge":
+				node = load("res://scenes/charge_pickup.tscn").instantiate()
+			"seal":
+				node = load("res://scenes/breach_seal.tscn").instantiate()
+				lift = 160.0
+			_:
+				node = ArmorScript.new()
+				node.amount = entry[4]
+		node.name = entry[0]
+		node.position = Vector2(entry[2], entry[3] - lift)
+		parent.add_child(node)
+		spawned.append(("Pickups/" if parent == pickups else "") + entry[0])
+	for entry in Route.GUARDS:
+		var guard: Node2D = load("res://scenes/enemy.tscn").instantiate()
+		guard.name = entry[0]
+		guard.kind = entry[1]
+		guard.position = Vector2(entry[2], entry[3] - 40.0)
+		guard.patrol_distance = entry[4]
+		guard.keep_ledge = true
+		enemies.add_child(guard)
+		spawned.append("Enemies/" + entry[0])
+
+
+func _setup_hud() -> void:
+	for label in [hint_label, status_label, weapon_label, health_label, message_label, location_label, phase_label, goal_label, need_label]:
+		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		label.add_theme_constant_override("outline_size", 5)
+	hint_label.add_theme_font_size_override("font_size", 14)
+	status_label.add_theme_font_size_override("font_size", 18)
+	status_label.offset_left = 560.0
+	weapon_label.offset_right = 550.0
+	var map: Control = $HUD/Map
+	map.anchor_left = 1.0
+	map.anchor_right = 1.0
+	map.offset_left = -262.0
+	map.offset_right = -8.0
+	map.offset_bottom = 190.0
 
 
 func _process(delta: float) -> void:
-	if paused:
-		return
 	hint_label.text = Controls.hint_text()
+	var view := get_viewport_rect().size
+	var line_y := view.y - 40.0
 	if Controls.wants_touch_controls():
-		message_label.offset_top = 430.0
-		message_label.offset_bottom = 462.0
+		line_y = view.y - 290.0
+	message_label.offset_top = line_y
+	message_label.offset_bottom = line_y + 32.0
 	_update_place()
 	_pulse_beacon(delta)
 	_watch_crew()
@@ -134,14 +218,31 @@ func _process(delta: float) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
 		save_rescue()
+	elif what == NOTIFICATION_APPLICATION_PAUSED and is_node_ready():
+		save_rescue()
+		if not paused:
+			_toggle_pause()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
+		if paused:
+			_menu_back()
+		else:
+			_toggle_pause()
 
 
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
-		_toggle_pause()
 		get_viewport().set_input_as_handled()
+		if paused:
+			_menu_back()
+		else:
+			_toggle_pause()
 		return
 	if paused:
+		return
+	if event.is_action_pressed("restart"):
+		get_viewport().set_input_as_handled()
+		_open_menu()
+		_show_confirm()
 		return
 	if event is InputEventJoypadButton and event.pressed:
 		if event.button_index == JOY_BUTTON_Y and guide:
@@ -164,15 +265,6 @@ func _input(event: InputEvent) -> void:
 		return
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if paused:
-		return
-	if event.is_action_pressed("restart"):
-		SaveGame.clear_save()
-		get_tree().paused = false
-		get_tree().reload_current_scene()
-
-
 func _on_enemy_died() -> void:
 	remaining = max(remaining - 1, 0)
 	_refresh_status()
@@ -193,8 +285,17 @@ func _on_weapon_changed(weapon_id: String, ammo: int) -> void:
 
 
 func _on_player_died() -> void:
-	status_label.text = "You were dropped. Press restart."
-	message_label.text = "The route is not clear yet. Restart from the cave mouth."
+	status_label.text = "You were dropped."
+	message_label.text = "The route is not clear yet."
+	if not checkpoint.is_empty() and not SaveGame.in_test():
+		SaveGame.write_save(_retry_data())
+	_end_later()
+
+
+func _end_later() -> void:
+	await get_tree().create_timer(1.2 if player.dead else 2.5, false).timeout
+	if not paused:
+		_open_menu()
 
 
 func _on_door_opened() -> void:
@@ -202,6 +303,7 @@ func _on_door_opened() -> void:
 	_refresh_status()
 	_refresh_mission()
 	save_rescue()
+	_mark_checkpoint()
 
 
 func _on_exit_entered(body: Node) -> void:
@@ -225,16 +327,47 @@ func _on_exit_entered(body: Node) -> void:
 	won = true
 	status_label.text = "Route clear. Crew extracted."
 	_refresh_mission()
+	_refresh_goal()
 	SaveGame.clear_save()
+	_end_later()
 
 
 func _refresh_mission() -> void:
 	var step := _mission_step()
-	if step == mission_step:
+	var lock := _active_lock()
+	var line: String = lock["line"] if not lock.is_empty() else MISSION[step]
+	if step == mission_step and line == shown_line:
 		return
 	mission_step = step
+	shown_line = line
 	arrival_timer = 0.0
-	message_label.text = MISSION[step]
+	message_label.text = line
+
+
+# The next lock past the mountain that still stands between the hero and the main goal.
+func _active_lock() -> Dictionary:
+	var step := _mission_step()
+	for lock in Rooms.LOCKS:
+		if lock["step"] == step and not locks.get(lock["id"], false):
+			return lock
+	return {}
+
+
+func take_lock(id: String) -> void:
+	var lock := Rooms.lock(id)
+	if lock.is_empty() or locks.get(id, false):
+		return
+	locks[id] = true
+	var gate := get_node_or_null(lock["gate"])
+	if gate:
+		gate.open_gate()
+	mission_step = -1
+	_refresh_status()
+	_refresh_mission()
+	_refresh_goal()
+	show_note(lock["done"])
+	save_rescue()
+	_mark_checkpoint()
 
 
 func _mission_step() -> int:
@@ -264,8 +397,27 @@ func _mission_step() -> int:
 
 
 func _update_place() -> void:
+	var room := Rooms.room_at(player.global_position)
 	var place := _place_name(player.global_position)
+	if room.has("sound"):
+		place = room["name"]
 	location_label.text = place
+	if room["id"] != room_id:
+		room_id = room["id"]
+		if room.has("sound"):
+			Sfx.set_place(place, room["sound"])
+			if room.get("cache", false):
+				if not locks.get("seen_" + room_id, false):
+					locks["seen_" + room_id] = true
+					show_note("Hidden cache found: %s." % room["name"])
+			elif room.has("arrival") and not won:
+				show_note(room["arrival"])
+		else:
+			Sfx.set_place(place)
+			if not room.has("rect"):
+				_mark_checkpoint()
+	if room.has("sound"):
+		return
 	var index := _place_index(place)
 	if index == place_index:
 		return
@@ -452,9 +604,13 @@ func _watch_crew() -> void:
 		mission_step = -1
 		_refresh_mission()
 		save_rescue()
+		_mark_checkpoint()
 
 
 func _goal_now() -> String:
+	var lock := _active_lock()
+	if not lock.is_empty():
+		return lock["goal"]
 	match _mission_step():
 		0:
 			return "Reach the crew beacon"
@@ -497,49 +653,102 @@ func _setup_pause() -> void:
 	pause_layer.visible = false
 	add_child(pause_layer)
 	var dim := ColorRect.new()
-	dim.color = Color(0.02, 0.03, 0.04, 0.72)
+	dim.color = Color(0.02, 0.03, 0.04, 0.8)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	pause_layer.add_child(dim)
-	var box := VBoxContainer.new()
-	box.position = Vector2(440, 220)
-	box.size = Vector2(400, 260)
-	box.add_theme_constant_override("separation", 12)
-	pause_layer.add_child(box)
-	var title := Label.new()
-	title.text = "PAUSED"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 32)
-	title.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
-	box.add_child(title)
-	_add_pause_button(box, "Resume", _resume_rescue)
-	_add_pause_button(box, "Title", _return_to_title)
-	_add_pause_button(box, "New rescue", _new_rescue_from_pause)
-
-
-func _add_pause_button(box: VBoxContainer, caption: String, callback: Callable) -> void:
-	var button := Button.new()
-	button.text = caption
-	button.custom_minimum_size = Vector2(0, 44)
-	button.pressed.connect(callback)
-	box.add_child(button)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pause_layer.add_child(center)
+	menu = MenuScript.new()
+	menu.name = "Menu"
+	menu.custom_minimum_size = Vector2(520, 0)
+	center.add_child(menu)
+	menu.back.connect(_menu_back)
 
 
 func _toggle_pause() -> void:
 	if paused:
 		_resume_rescue()
 	else:
-		paused = true
-		get_tree().paused = true
-		if pause_layer:
-			pause_layer.visible = true
 		save_rescue()
+		_open_menu()
+
+
+func _open_menu() -> void:
+	paused = true
+	get_tree().paused = true
+	pause_layer.visible = true
+	var touch := get_node_or_null("HUD/TouchControls")
+	if touch:
+		touch.release_all()
+	_show_main_menu()
+
+
+func _show_main_menu() -> void:
+	menu_page = "main"
+	menu.clear()
+	menu.custom_minimum_size = Vector2(520, 0)
+	if player.dead:
+		menu.add_title("YOU WERE DROPPED", 40, Color(0.95, 0.5, 0.42))
+		menu.add_title("The route is not clear yet.", 18, Color(0.85, 0.9, 0.92))
+		menu.add_button("Retry from checkpoint", _retry, "Retry")
+	elif won:
+		menu.add_title("THE CREW IS OUT", 40, Color(0.55, 0.95, 0.7))
+		var map := $HUD/Map
+		menu.add_title("Hidden caches found: %d / %d" % [map.found_caches(), map.total_caches()], 18, Color(0.95, 0.78, 0.4))
+		menu.add_button("Keep exploring", _resume_rescue, "Resume")
+	else:
+		menu.add_title("PAUSED", 40)
+		menu.add_title(location_label.text, 18, Color(0.7, 0.86, 0.78))
+		menu.add_button("Resume", _resume_rescue, "Resume")
+		menu.add_button("Map", _show_full_map, "Map")
+	menu.add_button("New rescue", _show_confirm, "New")
+	menu.add_button("Title screen", _return_to_title, "Title")
+
+
+func _show_confirm() -> void:
+	if won:
+		_new_rescue_from_pause()
+		return
+	menu_page = "confirm"
+	menu.clear()
+	menu.add_title("Start over?", 36)
+	menu.add_title("This rescue will be erased.", 18, Color(0.85, 0.9, 0.92))
+	menu.add_button("Keep playing", _show_main_menu if player.dead else _resume_rescue, "Keep")
+	menu.add_button("Erase and start over", _new_rescue_from_pause, "Erase")
+
+
+func _show_full_map() -> void:
+	menu_page = "map"
+	menu.clear()
+	var map: Control = $HUD/Map
+	menu.add_title("MAP", 28)
+	menu.add_title("Hidden caches found: %d / %d" % [map.found_caches(), map.total_caches()], 16, Color(0.95, 0.78, 0.4))
+	full_map = Control.new()
+	full_map.custom_minimum_size = Vector2(1160, 480)
+	full_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var canvas := full_map
+	canvas.draw.connect(func(): map.draw_full(canvas, Rect2(Vector2.ZERO, canvas.size)))
+	menu.add_child(canvas)
+	var back: Button = menu.add_button("Back", _show_main_menu, "Back")
+	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
+
+func _menu_back() -> void:
+	if menu_page == "map" or (menu_page == "confirm" and player.dead):
+		_show_main_menu()
+	elif not player.dead:
+		_resume_rescue()
 
 
 func _resume_rescue() -> void:
 	paused = false
 	get_tree().paused = false
-	if pause_layer:
-		pause_layer.visible = false
+	pause_layer.visible = false
+	menu_page = ""
+	# The press that closed the menu should not also jump or shoot.
+	player.input_lock = 0.25
 
 
 func _return_to_title() -> void:
@@ -550,6 +759,30 @@ func _return_to_title() -> void:
 
 func _new_rescue_from_pause() -> void:
 	SaveGame.clear_save()
+	SaveGame.pending = {}
+	get_tree().paused = false
+	get_tree().reload_current_scene()
+
+
+func _mark_checkpoint() -> void:
+	if player.dead or won:
+		return
+	checkpoint = _snapshot()
+
+
+func _retry_data() -> Dictionary:
+	var data := checkpoint.duplicate(true)
+	data["health"] = int(data.get("max_health", player.MAX_HEALTH))
+	var map := get_node_or_null("HUD/Map")
+	if map:
+		data["visited"] = map.visited.duplicate()
+	data["guide_shown"] = guide.shown if guide else false
+	data["goal_shown"] = goal_shown
+	return data
+
+
+func _retry() -> void:
+	SaveGame.pending = _retry_data()
 	get_tree().paused = false
 	get_tree().reload_current_scene()
 
@@ -565,8 +798,35 @@ func _setup_guide() -> void:
 func _update_guide() -> void:
 	if guide == null or player.dead:
 		return
+	var lock := _active_lock()
+	if not lock.is_empty():
+		guide.set_path(_lock_path(lock), lock["at"])
+		return
 	var target := _guide_target()
 	guide.set_path(_guide_path(target), target)
+
+
+func _lock_path(lock: Dictionary) -> PackedVector2Array:
+	var marks: Array = lock["path"]
+	var here := player.global_position
+	if here.y > 1180.0:
+		var path := _guide_path(marks[0])
+		for i in range(1, marks.size()):
+			path.append(marks[i])
+		return path
+	# Off the floor: join the route at the nearest leg and follow the rest.
+	var best := 0
+	var best_d := INF
+	for i in marks.size() - 1:
+		var near := Geometry2D.get_closest_point_to_segment(here, marks[i], marks[i + 1])
+		var d := here.distance_to(near)
+		if d <= best_d:
+			best_d = d
+			best = i
+	var route := PackedVector2Array([here])
+	for i in range(best + 1, marks.size()):
+		route.append(marks[i])
+	return route
 
 
 func _guide_target() -> Vector2:
@@ -666,10 +926,16 @@ func _refresh_goal() -> void:
 		needed.append("crew")
 	if not release_taken:
 		needed.append("release")
+	if not locks.get("winch", false) and not key_taken:
+		needed.append("winch handle")
 	if not key_taken:
 		needed.append("cabin key")
+	if not locks.get("checkpoint", false) and not pass_taken:
+		needed.append("checkpoint pass")
 	if not pass_taken:
 		needed.append("building key")
+	if not locks.get("override", false):
+		needed.append("override")
 	needed.append("extract")
 	need_label.text = "Small goals left: " + ", ".join(needed)
 	if player.charges > 0:
@@ -715,6 +981,9 @@ func _refresh_status() -> void:
 		gate = "Road sealed"
 	elif crew_found:
 		gate = "Walk-out sealed"
+	var lock := _active_lock()
+	if not lock.is_empty():
+		gate = {"winch": "Creek gate shut", "checkpoint": "Checkpoint shut", "override": "Extract locked"}[lock["id"]]
 	status_label.text = "Iron Guard ahead: %d    %s" % [remaining, gate]
 	if player.charges > 0:
 		status_label.text += "    Charges: %d" % player.charges
@@ -731,6 +1000,7 @@ func take_pass() -> void:
 	_refresh_status()
 	_refresh_mission()
 	save_rescue()
+	_mark_checkpoint()
 
 
 func take_key() -> void:
@@ -744,6 +1014,7 @@ func take_key() -> void:
 	_refresh_status()
 	_refresh_mission()
 	save_rescue()
+	_mark_checkpoint()
 
 
 func take_release() -> void:
@@ -757,6 +1028,7 @@ func take_release() -> void:
 	_refresh_status()
 	_refresh_mission()
 	save_rescue()
+	_mark_checkpoint()
 
 
 func save_rescue(force: bool = false) -> void:
@@ -764,15 +1036,22 @@ func save_rescue(force: bool = false) -> void:
 		return
 	if SaveGame.in_test() and not force:
 		return
+	SaveGame.write_save(_snapshot())
+
+
+func _snapshot() -> Dictionary:
 	var gone: Array = []
-	for path in _saved_nodes():
-		if get_node_or_null(path) == null:
+	for path in _saved_nodes() + spawned:
+		var node := get_node_or_null(path)
+		if node == null or node.is_queued_for_deletion():
 			gone.append(path)
 	var map := get_node_or_null("HUD/Map")
 	var visited := {}
 	if map:
 		visited = map.visited.duplicate()
-	SaveGame.write_save({
+	return {
+		"max_health": player.max_health,
+		"locks": locks.duplicate(),
 		"x": player.global_position.x,
 		"y": player.global_position.y,
 		"health": player.health,
@@ -791,15 +1070,18 @@ func save_rescue(force: bool = false) -> void:
 		"pass_taken": pass_taken,
 		"gone": gone,
 		"visited": visited,
-	})
+	}
 
 
-func load_rescue() -> void:
-	var data := SaveGame.read_save()
+func load_rescue(data: Dictionary = {}) -> void:
+	if data.is_empty():
+		data = SaveGame.read_save()
 	if data.is_empty():
 		return
 	player.global_position = Vector2(float(data.get("x", 280.0)), float(data.get("y", 1240.0)))
-	player.health = int(data.get("health", player.MAX_HEALTH))
+	player.max_health = int(data.get("max_health", player.MAX_HEALTH))
+	player.health = int(data.get("health", player.max_health))
+	locks = (data.get("locks", {}) as Dictionary).duplicate()
 	player.facing = float(data.get("facing", 1.0))
 	player.charges = int(data.get("charges", 0))
 	if guide:
@@ -818,7 +1100,7 @@ func load_rescue() -> void:
 	for weapon_id in ammo:
 		player.ammo[weapon_id] = int(ammo[weapon_id])
 	player.weapon_id = str(data.get("weapon_id", "pistol"))
-	player.health_changed.emit(player.health, player.MAX_HEALTH)
+	player.health_changed.emit(player.health, player.max_health)
 	player._emit_weapon()
 
 	door_open = bool(data.get("door_open", false))
@@ -826,7 +1108,20 @@ func load_rescue() -> void:
 	release_taken = bool(data.get("release_taken", false))
 	key_taken = bool(data.get("key_taken", false))
 	pass_taken = bool(data.get("pass_taken", false))
+	for lock in Rooms.LOCKS:
+		# A save from before these locks existed keeps every gate it already passed.
+		if player.global_position.x > lock["gate_x"] or (lock["id"] == "winch" and key_taken) or (lock["id"] == "checkpoint" and pass_taken):
+			locks[lock["id"]] = true
+		if locks.get(lock["id"], false):
+			for path in [lock["gate"], "Pickups/" + lock["pickup"]]:
+				var node := get_node_or_null(path)
+				if node:
+					node.queue_free()
+	var legacy := not data.has("locks")
 	for path in data.get("gone", []):
+		# Older saves list some of these names as gone before the items existed.
+		if legacy and spawned.has(str(path)):
+			continue
 		var node := get_node_or_null(str(path))
 		if node:
 			node.queue_free()
@@ -863,7 +1158,12 @@ func load_rescue() -> void:
 	_refresh_mission()
 	message_label.text = "Rescue continued."
 	arrival_timer = 3.0
-	Sfx.set_place(_place_name(player.global_position))
+	var room := Rooms.room_at(player.global_position)
+	Sfx.set_place(_place_name(player.global_position), room.get("sound", ""))
+	place_index = _place_index(_place_name(player.global_position))
+	room_id = room["id"]
+	player.camera.reset_smoothing()
+	checkpoint = _snapshot()
 
 
 func _saved_nodes() -> Array[String]:
@@ -893,10 +1193,6 @@ func _saved_nodes() -> Array[String]:
 		"Pickups/GalleryAmmo",
 		"Pickups/RadioAmmo",
 		"Pickups/FilesAmmo",
-		"Pickups/TreeAmmo",
-		"Pickups/DeckAmmo",
-		"Pickups/RoofAmmo",
-		"Pickups/LoftAmmo",
 		"BarracksCharge",
 		"CellsCharge",
 		"SurveySeal",
@@ -915,8 +1211,6 @@ func _saved_nodes() -> Array[String]:
 		"AlleyMedkit",
 		"OfficeMedkit",
 		"ExtractMedkit",
-		"TreeMedkit",
-		"RoofMedkit",
 		"CacheSeal",
 		"TunnelSeal",
 		"Door",

@@ -1,82 +1,129 @@
 extends SceneTree
 
+# Plays the whole rescue from the cave mouth to the extract with real movement, jumps, and shots.
+# Guards stay in. The bot shoots them and is topped up when hurt, so the run checks that the route can be finished.
+
+const Bot := preload("res://tools/route_bot.gd")
+
+var main: Node
+var bot
+
+
 func _initialize() -> void:
 	call_deferred("_run")
 
 
 func _run() -> void:
-	var packed: PackedScene = load("res://scenes/main.tscn")
-	var main := packed.instantiate()
+	Engine.physics_ticks_per_second = 240
+	Engine.time_scale = 4.0
+	Engine.max_physics_steps_per_frame = 16
+	main = load("res://scenes/main.tscn").instantiate()
 	root.add_child(main)
 	current_scene = main
 	for i in 8:
 		await physics_frame
-
-	for enemy in main.get_node("Enemies").get_children():
-		enemy.queue_free()
-
-	var player: CharacterBody2D = main.get_node("Player")
-	var floors := [
-		Vector2(280, 1240),
-		Vector2(1720, 1040),
-		Vector2(4160, 1040),
-		Vector2(6200, 1240),
-		Vector2(8680, 940),
-		Vector2(9800, 1240),
-		Vector2(11000, 1240),
-		Vector2(12220, 960),
-		Vector2(13520, 760),
-		Vector2(14980, 940),
-		Vector2(16380, 940),
-		Vector2(18380, 760),
-		Vector2(21200, 1240),
-		Vector2(21920, 840),
-		Vector2(22940, 940),
-		Vector2(25040, 940),
-		Vector2(27260, 840),
-		Vector2(28780, 940),
-		Vector2(29000, 1240),
-	]
-	for spot in floors:
-		player.global_position = spot
-		player.velocity = Vector2.ZERO
-		for i in 14:
-			await physics_frame
-		if not player.is_on_floor():
-			_fail("Route floor did not hold at %s. pos=%s" % [spot, player.global_position])
-			return
-
-	player.global_position = Vector2(14980, 944)
-	player.velocity = Vector2.ZERO
-	for i in 16:
-		await physics_frame
-	if main.key_taken != true:
-		_fail("Cabin key was not taken on the porch")
+	bot = Bot.new(self, main)
+	bot.fight = true
+	var guards: int = main.remaining
+	var ok: bool = await _play()
+	bot.move(0)
+	bot.stop_aim()
+	if not ok:
+		print("ROUTE_PLAYTHROUGH_TEST_FAIL: ", bot.error)
+		quit(1)
 		return
-
-	player.global_position = Vector2(22940, 944)
-	player.velocity = Vector2.ZERO
-	for i in 16:
-		await physics_frame
-	if main.pass_taken != true:
-		_fail("Building key was not taken on the fire escape")
-		return
-
-	main.door_open = true
-	main.crew_found = true
-	main.release_taken = true
-	main.key_taken = true
-	main.pass_taken = true
-	player.global_position = Vector2(29000, 1210)
-	main._on_exit_entered(player)
-	if main.won != true:
-		_fail("Extract did not finish the rescue")
-		return
-
+	print("Played %.1f minutes of game time. Guards down: %d of %d. Damage taken: %d. Rooms mapped: %d" % [bot.frames / 60.0 / 60.0, guards - main.remaining, guards, bot.damage_taken, main.get_node("HUD/Map").visited.size()])
 	print("ROUTE_PLAYTHROUGH_TEST_PASS")
 	quit(0)
 
 
-func _fail(message: String) -> void:
-	push_error("ROUTE_PLAYTHROUGH_TEST_FAIL: " + message)
-	quit(1)
+func _check(cond: bool, what: String) -> bool:
+	if not cond:
+		return bot.fail(what)
+	print("  ok  ", what)
+	return true
+
+
+func _steps(list: Array) -> bool:
+	for s in list:
+		var ok := false
+		match s[0]:
+			"walk":
+				ok = await bot.walk(s[1])
+			"hop":
+				ok = await bot.hop(s[1], s[2])
+			"climb":
+				ok = await bot.climb(s[1], s[2])
+			"drop":
+				ok = await bot.drop()
+			"settle":
+				await bot.settle()
+				ok = true
+		if not ok:
+			return false
+	return true
+
+
+func _play() -> bool:
+	var p = bot.player
+	if not await _steps([["walk", 1300.0], ["hop", 1420.0, 1180.0], ["walk", 1520.0], ["hop", 1640.0, 1080.0], ["walk", 1730.0]]):
+		return false
+	if not _check(p.unlocked.get("smg", false), "SMG taken"):
+		return false
+	if not await _steps([["walk", 3840.0], ["hop", 3960.0, 1180.0], ["walk", 4030.0], ["hop", 4120.0, 1080.0], ["walk", 4170.0]]):
+		return false
+	if not _check(p.unlocked.get("scatter", false), "Scatter Gun taken"):
+		return false
+	bot.fight = false
+	bot.stop_aim()
+	if not await _steps([["drop"]]):
+		return false
+	p.weapon_id = "scatter"
+	await bot.settle()
+	for i in 600:
+		if main.door_open:
+			break
+		bot.aim_at(Vector2(4300, 1160))
+		Input.action_press("shoot")
+		await bot.tick()
+	bot.stop_aim()
+	bot.fight = true
+	if not _check(main.door_open, "Blast door broken"):
+		return false
+	if not await _steps([["walk", 6200.0]]):
+		return false
+	if not _check(main.crew_found, "Crew found"):
+		return false
+	if not await _steps([["walk", 8000.0], ["hop", 8120.0, 1180.0], ["walk", 8190.0], ["hop", 8320.0, 1080.0], ["hop", 8320.0, 980.0], ["walk", 8690.0]]):
+		return false
+	if not _check(main.release_taken, "Armory release taken"):
+		return false
+	if not await _steps([["walk", 8100.0], ["drop"], ["drop"], ["walk", 10400.0]]):
+		return false
+	if not _check(main._goal_now().contains("winch"), "Goal points to the winch handle"):
+		return false
+	if not await _steps([["climb", 12530.0, 600.0], ["climb", 11330.0, 360.0], ["walk", 10960.0]]):
+		return false
+	if not _check(main.locks.get("winch", false), "Winch handle taken"):
+		return false
+	if not await _steps([["drop"], ["walk", 10900.0], ["drop"], ["walk", 14480.0], ["hop", 14600.0, 1180.0], ["walk", 14670.0], ["hop", 14800.0, 1080.0], ["hop", 14800.0, 980.0], ["walk", 14990.0]]):
+		return false
+	if not _check(main.key_taken, "Cabin key taken"):
+		return false
+	if not await _steps([["drop"], ["walk", 15300.0], ["settle"], ["climb", 16850.0, 600.0], ["climb", 19390.0, 360.0], ["walk", 19660.0]]):
+		return false
+	if not _check(main.locks.get("checkpoint", false), "Checkpoint pass taken"):
+		return false
+	if not await _steps([["drop"], ["drop"], ["walk", 22480.0], ["hop", 22600.0, 1180.0], ["walk", 22670.0], ["hop", 22800.0, 1080.0], ["hop", 22800.0, 980.0], ["walk", 22950.0]]):
+		return false
+	if not _check(main.pass_taken, "Building key taken"):
+		return false
+	if not await _steps([["drop"], ["climb", 25590.0, 600.0], ["climb", 26230.0, 340.0], ["walk", 25380.0]]):
+		return false
+	if not _check(main.locks.get("override", false), "Security override taken"):
+		return false
+	if not await _steps([["drop"], ["drop"], ["walk", 29000.0]]):
+		return false
+	for i in 10:
+		await bot.tick()
+	return _check(main.won, "Crew called out at the extract")

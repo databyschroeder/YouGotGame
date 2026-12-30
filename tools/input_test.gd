@@ -6,16 +6,15 @@ func _initialize() -> void:
 
 func _run() -> void:
 	var buttons := {
-		"jump": 0,
-		"dash": 1,
-		"takedown": 2,
-		"toggle_guide": 3,
-		"weapon_prev": 4,
-		"weapon_next": 5,
-		"restart": 6,
-		"toggle_map": 7,
-		"toggle_goal": 11,
-		"pause": 9,
+		"jump": JOY_BUTTON_A,
+		"dash": JOY_BUTTON_B,
+		"takedown": JOY_BUTTON_X,
+		"toggle_guide": JOY_BUTTON_Y,
+		"weapon_prev": JOY_BUTTON_LEFT_SHOULDER,
+		"weapon_next": JOY_BUTTON_RIGHT_SHOULDER,
+		"toggle_map": JOY_BUTTON_BACK,
+		"toggle_goal": JOY_BUTTON_DPAD_UP,
+		"pause": JOY_BUTTON_START,
 	}
 	for action in buttons.keys():
 		if not _has_joy_button(action, buttons[action]):

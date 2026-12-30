@@ -5,6 +5,7 @@ signal died
 @export var kind := "rifleman"
 @export var patrol_distance := 160.0
 @export var enemy_bullet_scene: PackedScene
+@export var keep_ledge := false
 
 @onready var visual: Node2D = $Visual
 
@@ -100,6 +101,10 @@ func _physics_process(delta: float) -> void:
 		velocity.x = facing * speed
 		shoot_timer = max(shoot_timer - delta, 0.0)
 
+	if keep_ledge and velocity.x != 0.0 and is_on_floor() and not _floor_ahead():
+		velocity.x = 0.0
+		if not sees_player:
+			facing *= -1.0
 	visual.facing = facing
 	visual.moving = abs(velocity.x) > 8.0
 	move_and_slide()
@@ -107,6 +112,12 @@ func _physics_process(delta: float) -> void:
 	if is_on_wall() and turn_lock <= 0.0 and get_wall_normal().x * facing < 0.0:
 		facing *= -1.0
 		turn_lock = 0.28
+
+
+func _floor_ahead() -> bool:
+	var from := global_position + Vector2(signf(velocity.x) * 26.0, 20.0)
+	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, 50), 1)
+	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
 func _fly_drone(delta: float) -> void:
@@ -186,6 +197,8 @@ func take_weapon_hit(damage: int, weapon_id: String = "", from_dir: Vector2 = Ve
 		# The shield is facing you. You can still bring it down, just slower.
 		damage = 1
 		_note("Shield up. Keep firing, get beside him, or use the Scatter Gun.")
+	if is_queued_for_deletion():
+		return
 	health -= damage
 	hurt_timer = 0.12
 	if health <= 0:

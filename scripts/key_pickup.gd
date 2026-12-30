@@ -8,6 +8,10 @@ func _ready() -> void:
 	var label := get_node_or_null("Label") as Label
 	if label:
 		label.text = caption
+		label.offset_left = -90.0
+		label.offset_right = 90.0
+		label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+		label.add_theme_constant_override("outline_size", 4)
 	var sprite := get_node_or_null("Sprite") as Sprite2D
 	if sprite == null:
 		return
@@ -23,7 +27,11 @@ func _on_body_entered(body: Node) -> void:
 	if not body.is_in_group("player"):
 		return
 	var main := get_tree().current_scene
-	if kind == "pass":
+	if kind != "key" and kind != "pass":
+		if main and main.has_method("take_lock"):
+			main.take_lock(kind)
+			Sfx.play("pickup")
+	elif kind == "pass":
 		if main and main.has_method("take_pass"):
 			main.take_pass()
 			Sfx.play("pickup")

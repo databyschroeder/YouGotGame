@@ -5,6 +5,8 @@ var using_touch := false
 var touch_move := 0.0
 var touch_aim := Vector2.ZERO
 var touch_aiming := false
+var scripted := false
+var touch_shoot := false
 
 
 func _input(event: InputEvent) -> void:
@@ -16,7 +18,7 @@ func _input(event: InputEvent) -> void:
 		using_controller = false
 	elif event is InputEventMouseButton and event.pressed:
 		using_controller = false
-	elif event is InputEventMouseMotion and event.relative.length() > 1.5:
+	elif event is InputEventMouseMotion and event.relative.length() > 6.0:
 		using_controller = false
 	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
 		using_touch = true
@@ -24,6 +26,8 @@ func _input(event: InputEvent) -> void:
 
 
 func move_axis() -> float:
+	if scripted:
+		return Input.get_axis("move_left", "move_right")
 	if absf(touch_move) > 0.15:
 		return touch_move
 
@@ -47,6 +51,8 @@ func move_axis() -> float:
 func stick_aim() -> Vector2:
 	if touch_aiming and touch_aim.length() > 0.2:
 		return touch_aim
+	if scripted:
+		return Vector2.ZERO
 	var pads := Input.get_connected_joypads()
 	if pads.is_empty():
 		return Vector2.ZERO
@@ -63,7 +69,7 @@ func wants_touch_controls() -> bool:
 
 func hint_text() -> String:
 	if wants_touch_controls() and not using_controller:
-		return "Left stick: move    Right side: aim    Buttons: jump, shoot, dash, crouch, knock out, path, goal, map, pause, new"
+		return "Left stick: move    Drag on the right: aim    Crouch + Jump: drop down"
 	if using_controller:
-		return "Left stick: move    A: jump    B: dash    X: knock out    Y: path    Up: goal    RT: shoot    LB/RB: guns    Down: crouch    Start: map    Stick click: pause    Back: new"
-	return "A/D: move    Space: jump    Shift: dash    F: knock out    L: path    G: goal    Click: shoot    S: crouch    M: map    Esc: pause    R: new rescue"
+		return "A: jump   B: dash   X: knock out   RT: shoot   LB/RB: guns   Down: crouch   Y: path   Up: goal   Back: map   Start: pause"
+	return "A/D: move   Space: jump   Shift: dash   F: knock out   Click: shoot   Q/E: guns   S: crouch   L: path   G: goal   M: map   Esc: pause"

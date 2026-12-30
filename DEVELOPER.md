@@ -6,9 +6,9 @@ Update this guide in the same change as the code. If a change moves a pickup, ad
 
 ## What this is right now
 
-A Godot 4.8 side-scroller. The camera stays locked to the side. One continuous route, 29440 by 1440 pixels, runs from the cave mouth through the mountain, the woods, the city, and an office building. The route is in graybox: plain rooms and door gaps from the cave mouth through the extract, with tunnel barracks, holding cells, and hidden caches off the floor path. The on-screen job is a rescue: reach the crew beacon, take the SMG, take the Scatter Gun, break the blast door, find the crew in the holding room, take the armory release, take the ranger cabin key, take the building key, and reach the extract. The crew stays in holding until that route is clear.
+A Godot 4.8 side-scroller. The camera stays locked to the side. One continuous route, 29440 by 1440 pixels, runs from the cave mouth through the mountain, the woods, the city, and an office building. The mountain is in graybox: plain rooms and door gaps, with tunnel barracks and holding cells. Past the mountain, upper rooms, three more locks, and hidden caches stand in front of the painted backdrops. The on-screen job is a rescue: reach the crew beacon, take the SMG, take the Scatter Gun, break the blast door, find the crew in the holding room, take the armory release, take the winch handle, take the ranger cabin key, take the checkpoint pass, take the building key, take the security override, and reach the extract. The crew stays in holding until that route is clear.
 
-There are no phase walls. Location names change as the player walks. The Scatter Gun opens the command blast door, the cave-mouth medkit, and the tunnel cache. The walk-out gate opens when the armory release is taken. The logging-road gate opens when the cabin key is taken. The lobby gate opens when the building key is taken.
+There are no phase walls. Location names change as the player walks. The Scatter Gun opens the command blast door, the cave-mouth medkit, and the tunnel cache. The walk-out gate opens when the armory release is taken. The creek gate opens with the winch handle. The logging-road gate opens when the cabin key is taken. The city checkpoint opens with the checkpoint pass. The lobby gate opens when the building key is taken. The extract security gate opens with the security override.
 
 Godot is installed at `C:\Users\jacki\AppData\Local\Godot\4.8\`. The project uses the GL Compatibility renderer so it runs on the Intel graphics in this machine. The window is 1280 by 720.
 
@@ -20,9 +20,9 @@ Open the folder in Godot and press Play, or from PowerShell:
 & "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64.exe" --path "C:\Users\jacki\code\YouGotGame"
 ```
 
-Play opens the title screen. Continue rescue loads `user://rescue.save`. New rescue clears that save and starts at the cave mouth.
+Play opens the title screen. Continue rescue loads `user://rescue.save`. New rescue clears that save, after asking, and starts at the cave mouth.
 
-Headless checks, from the project folder:
+Run every headless test at once with `powershell -ExecutionPolicy Bypass -File tools\run_tests.ps1`. Logs go to `%TEMP%\yougotgame_tests`. Single checks, from the project folder:
 
 ```powershell
 $godot = "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64_console.exe"
@@ -52,7 +52,7 @@ $godot = "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64_console
 & $godot --headless --path . -s res://tools/route_playthrough_test.gd
 ```
 
-Each test prints a `*_PASS` line and exits 0. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
+Each test prints a `*_PASS` line and exits 0. Any script run from `tools/` uses its own throwaway save file, so tests never touch the real rescue. `tools/route_capture.gd` (run without `--headless`) photographs the new rooms, joins, and menus. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
 
 ## Where things live
 
@@ -63,8 +63,13 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | `scenes/main.tscn` | The run: player, pickups, enemies, beacon, blast door, walk-out gate, extract zone, HUD |
 | `scenes/level.tscn` | Empty level node. Geometry is built in code |
 | `scripts/title.gd` | Title buttons and the jump into the run |
-| `scripts/main.gd` | Mission text, location name, pause, win and death |
-| `scripts/station_map.gd` | Compact map that fills a room after it is walked. M or Start hides it |
+| `scripts/menu.gd` | Shared menu buttons for keyboard, mouse, controller, and touch |
+| `scripts/main.gd` | Mission text, location name, locks, checkpoints, pause, win and death |
+| `scripts/rooms.gd` | Table of every map room, and the three locks past the mountain with their guide paths |
+| `scripts/route.gd` | Builds the upper rooms past the mountain and the ranger cabin. `SPAWNS` and `GUARDS` list what is placed there |
+| `scripts/cache_cover.gd` | Brush, tarp, or panel that hides a cache until the hero is close |
+| `scripts/armor_pickup.gd` | Body armor. Adds 4 maximum health |
+| `scripts/station_map.gd` | Corner map and full map. Rooms fill in as they are walked. M or Back hides it |
 | `scripts/level.gd` | Backgrounds, floor, rock rises, command decks |
 | `scripts/player.gd` | Move, jump, dash, aim, shoot, ledge grab, jumping soldiers |
 | `scripts/controls.gd` | Keyboard, mouse, controller, and touch. Autoload `Controls` |
@@ -85,12 +90,16 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | `scripts/key_pickup.gd` | Cabin key and building key |
 | `scripts/medkit.gd` | Health pickup. Calls `player.heal()` and stays if health is full |
 | `scripts/ammo_cache.gd` | Adds ammo for a weapon the player already carries |
-| `shaders/edge_fade.gdshader` | Fades backdrop and floor edges so the next place dissolves in |
+| `shaders/backdrop.gdshader` | Draws backdrops and floors in world space. Repeats crossfade and each stretch dissolves over the last |
+| `shaders/edge_fade.gdshader` | Older sprite edge fade, used only when `GRAYBOX_MOUNTAIN` is off |
 | `assets/` | Backgrounds, tiles, and character art |
 | `tools/prepare_art.py` | Turns generated source images into game PNGs |
 | `tools/prepare_walk.py` | Keys and aligns the walk frames for the hero, riflemen, and shields. It also removes the painted pistol from the hero frames |
 | `tools/prepare_sfx.py` | Writes the original shot, hit, door, and cave sounds into `assets/sfx/` |
 | `tools/*.gd` | Headless tests |
+| `tools/route_bot.gd` | Drives the hero with player inputs for the playthrough and cache tests |
+| `tools/run_tests.ps1` | Runs every headless test |
+| `tools/build.ps1` | Packages the game into `export/` |
 
 `scripts/phase_gate.gd` and `scenes/phase_gate.tscn` are leftover from the sealed-phase version. Nothing in `main.tscn` instances them.
 
@@ -113,7 +122,9 @@ Each test prints a `*_PASS` line and exits 0. A connected controller can play th
 | 10 | Building key taken | Reach the extract. The crew comes out once the route is clear |
 | 11 | Player enters the extract zone with the crew found, the release, the cabin key, and the building key | Route clear. Crew is out |
 
-The beacon itself is the `Beacon` node in `scenes/main.tscn`, labeled `CREW BEACON`, sitting on the ground before the waterfall climb. That label draws above the soldiers so the words stay readable. The cave-mouth seal and the tunnel cache are labeled `LOCKED MEDKIT`. Three painted crew members stand in the holding room, labeled `STATION CREW`, using `assets/crew_0.png` through `crew_2.png` and a walk frame for each. They face the door until the player reaches the holding room, then the label reads `CREW HOLDING HERE`. They stay in that room. They are not soldiers, and they do not walk through the firefight. The extract zone is `ExitZone` in the building, labeled `CALL THEM OUT`. The exit stays shut until the crew has been found, the release has been taken, the cabin key has been taken, and the building key has been taken. `tools/prepare_crew.py` keys those crew paintings. The compact map in the top-right fills a room after it is walked. Unvisited rooms stay as empty outlines. M on the keyboard, Start on a controller, or Map on a phone, hides and shows it. The HUD keeps the main goal on screen: get the station crew out. The current small goal, such as get the Scatter Gun, stays hidden until the player brings it up. G, D-pad up on a controller, or Goal on a phone, shows that small goal and the remaining small goals. The same control hides them again. A blue path line can run from the hero to that goal. The line stays hidden until the player brings it up. L, Y on a controller, or Path on a phone, shows the line, and the same control hides it again. `scripts/guide_line.gd` draws it. On a phone held sideways, `scripts/touch_controls.gd` draws the stick and buttons. The overlay stays off on this computer unless a touch is used, because this machine also reports a touch screen. A packaged Android build still needs the Android SDK, Java, and Godot export templates.
+Three locks sit inside those steps. While a lock in `LOCKS` (`scripts/rooms.gd`) is shut and its `step` is current, its line, small goal, and guide path replace the ones above: the winch handle in step 7, the checkpoint pass in step 8, and the security override in step 10.
+
+The beacon itself is the `Beacon` node in `scenes/main.tscn`, labeled `CREW BEACON`, sitting on the ground before the waterfall climb. That label draws above the soldiers so the words stay readable. The cave-mouth seal and the tunnel cache are labeled `LOCKED MEDKIT`. Three painted crew members stand in the holding room, labeled `STATION CREW`, using `assets/crew_0.png` through `crew_2.png` and a walk frame for each. They face the door until the player reaches the holding room, then the label reads `CREW HOLDING HERE`. They stay in that room. They are not soldiers, and they do not walk through the firefight. The extract zone is `ExitZone` in the building, labeled `CALL THEM OUT`. The exit stays shut until the crew has been found, the release has been taken, the cabin key has been taken, and the building key has been taken. `tools/prepare_crew.py` keys those crew paintings. The compact map in the top-right shows the 6400 pixels around the hero, laid out in four rows. A room fills in after it is walked. Unvisited rooms beside a visited one show as faint outlines. Hidden caches appear only once found. M on the keyboard, Back on a controller, or Map on a phone, hides and shows it. The pause menu opens the full map. The HUD keeps the main goal on screen: get the station crew out. The current small goal, such as get the Scatter Gun, stays hidden until the player brings it up. G, D-pad up on a controller, or Goal on a phone, shows that small goal and the remaining small goals. The same control hides them again. A blue path line can run from the hero to that goal. The line stays hidden until the player brings it up. L, Y on a controller, or Path on a phone, shows the line, and the same control hides it again. `scripts/guide_line.gd` draws it. On a phone held sideways, `scripts/touch_controls.gd` draws the stick and buttons. The overlay stays off on this computer unless a touch is used, because this machine also reports a touch screen. Touch buttons track each finger separately, and the overlay anchors to the screen edges. A packaged Android build still needs the Android SDK, Java, and the Android export templates.
 
 To change the story, edit `MISSION` and `_mission_step()` together, then update the "How to play" section of `README.md`.
 
@@ -123,7 +134,7 @@ World origin is the top-left. The floor the player stands on is y = 1280. The pl
 
 ## Screen grid
 
-This is the rescue map in screens. `S` is a screen column. The graybox now covers the mountain, the woods, the city, and the building.
+This is the rescue map in screens. `S` is a screen column. The mountain is graybox. The woods, city, and building use the same kind of room layout in front of painted backdrops.
 
 ```
 Upper:  [Survey] [Gallery] [Barracks] [Radio] [Stores] [Cells] [Armory] [Gantry]
@@ -131,18 +142,38 @@ Floor:  [Cave  ] [Falls  ] [Tunnels ] [Cmd  ] [Hall ] [Hold ] [Records] [Walk  ]
 Lower:  [Cache ] [Sump   ] [Drain   ] [Lock ] [Shop ] [Lockup] [Files ] [Dock  ]
 S:         0        1         2        3      4      5       6        7
 
-Upper:  [Trail] [Overlook] [Porch] [Road deck] [Shed] [Roof] [Escape] [Offices]
-Floor:  [Tree ] [Woods   ] [Creek] [Cabin    ] [Road] [Yard] [Edge ] [Street]
-S:         8       9        10       11        12     13     14      15
-
-Upper:  [Fire escape] [Office stair] [Records] [Extract loft]
-Floor:  [Alley      ] [Lobby       ] [Offices] [Extract     ]
-S:         16            17            18         19-22
+Top:    [Lookout]                    [Signal]           [Server] [Closet]
+Upper:  [Canopy ] [Poacher] [Ridge]  [Catwalk] [Mill] [Gantry] [Tower] [Roofs] [Stash] [Security] [Briefing] [Vault]
+Middle: [Blind  ] [Trail  ] [Overlook] [Porch] [Hold] [Shed] [Escape] [Mezzanine] [Archive]
+Floor:  [Tree] [Woods] [Creek] [Cabin] [Road] [Yard] [Edge] [Street] [Alley] [Lobby] [Offices] [Extract]
 ```
 
-Built in the graybox now: Cave, Falls, Tunnels, Barracks, Command, Station Hall, Stores, Holding, Cells, Records, Armory, Walk-out, Service Passage, Return Passage, Tree Line, Woods Trail, Creek, Creek overlook, Ranger Cabin, Cabin porch, Logging Road, Road deck, Timber Yard, Yard shed, Outskirts, City Street, Street roof, Alley, Fire Escape, Lobby, Offices, Office records, Extract, Extract loft, and the tree cache. Still planned: Survey, Gallery, Radio, Gantry, and the lower rooms. A later tool should open those lower rooms.
+Built now: Cave, Falls, Tunnels, Barracks, Command, Station Hall, Stores, Holding, Cells, Records, Armory, Walk-out, Service Passage, Return Passage, the four sealed mountain rooms, and every room listed in `scripts/rooms.gd`. Still planned: Gantry in the mountain and the lower rooms. A later tool should open those lower rooms.
 
-Locks on the grid: cave-mouth Scatter cache, SMG on the falls, Scatter Gun in Command, blast door, armory release, walk-out gate, cabin key, road gate, building key, lobby gate, extract.
+### Rooms past the mountain
+
+`scripts/route.gd` builds these. The upper floor is y = 600. The lookout and signal cab are at y = 360, and the server room is at y = 340. Climbs are columns of one-way rungs at most 120 pixels apart, so jumping straight up at the column's x climbs them. Crouch plus jump drops through any one-way deck.
+
+| Lock | Gate x | Pickup | Route |
+| --- | --- | --- | --- |
+| Winch handle | 12740 | `(10960, 324)` | Climb at 12530, west along the Canopy Walk, climb at 11330 to the Fire Lookout |
+| Checkpoint pass | 20340 | `(19660, 324)` | Climb at 16850, east over the Sawmill Catwalk, Mill Loft, and Signal Gantry, climb at 19390 |
+| Security override | 27740 | `(25380, 304)` | Climb at 25590 to the Briefing Room, climb at 26230, west through the Server Room |
+
+The Ridge Walk, the Rooftops, the Security Office, and the Records Vault are optional.
+
+| Hidden cache | Where | Way in |
+| --- | --- | --- |
+| Hunter's Blind | x 10440 to 10760, y 960 | Side ladder at 10600 |
+| Poacher's Cache | x 12820 to 13140, y 600 | Climb at 13040, the overlook, then the ladder at 13530 and west |
+| Smuggler's Hold | x 15970 to 16280, y 900 | Ladder at 15880. Sealed. Charge in the Mill Loft |
+| Water Tower | x 19880 to 20220, y 600 | East end of the Signal Gantry |
+| Rooftop Stash | x 23400 to 23800, y 640 | Ladder at 23300. Sealed. Charge on the Rooftops |
+| Supply Closet | x 26960 to 27360, y 340 | Ladder at 27060 in the Records Vault |
+
+Each cache holds armor worth 4 maximum health. Guards spawned by `route.gd` have `keep_ledge` set so they stay on their deck.
+
+Locks on the grid: cave-mouth Scatter cache, SMG on the falls, Scatter Gun in Command, blast door, armory release, walk-out gate, winch handle, creek gate, cabin key, road gate, checkpoint pass, checkpoint gate, building key, lobby gate, security override, security gate, extract.
 
 Places, from `PLACES` in `scripts/main.gd`:
 
@@ -179,8 +210,9 @@ Places, from `PLACES` in `scripts/main.gd`:
 | Return passage, y below 700, x 5820 to 9200 | Return Passage |
 | High woods trail, y below 1050, x 11600 to 14600 | High Trail |
 | Cabin porch, y below 1020, x 14520 to 15280 | Ranger Cabin |
+| New upper rooms | Named by `scripts/rooms.gd` |
 | Fire escape, y below 1020, x 22520 to 23140 | Fire Escape |
-| Office floor, y below 1020, x 24640 to 25400 | Offices |
+| Office floor, y below 1020, x 24640 to 25400 | Mezzanine |
 
 The cave wall is one repeating rock face, `assets/tile_rock_wall.png`, until the command arch. Steel plating fades in across that gateway. Past the walk-out the mountain opens into woods, then outskirts, a city street, an alley, and an office building. Outdoor places use paintings that overlap and fade. The building uses `assets/tile_office_wall.png`, with doors, windows, desks, chairs, and plants at soldier scale. Floors dissolve across the same joins. Rock ridges use `assets/ledge_ridge.png`. Metal shelves use `assets/ledge_metal.png`. A high road runs through the deep tunnels. Signs name the SMG cache, the high-road drone, the sentry, and the Scatter Gun door.
 
@@ -197,7 +229,7 @@ Walk-through arches, built by `_add_arch()`:
 | 9280 | Walk-out | Steel |
 | 10320 | Tree Line | Rock |
 | 12840 | Creek | Rock |
-| 14380 | Ranger Cabin | Rock |
+| 14270 | Ranger Cabin | Rock |
 | 15420 | Logging Road | Rock |
 | 18720 | Outskirts | Rock |
 | 20520 | City Street | Steel |
@@ -220,7 +252,7 @@ Rock in the cave is built with `_add_outcrop()` in `scripts/level.gd`. An outcro
 | `(2780, 1180, 260, 100)` | First tunnel rise |
 | `(3340, 1170, 280, 110)` | Second tunnel rise |
 
-Command decks are one-way platforms on metal columns, built with `_add_deck()`. The blast wall is at x = 4288. It stays shut at the floor, and a gap lets the service passage cross higher up. The door scene sits at `(4288, 1080)`. Past the door, station decks climb to the stores and the passage. The passage floor is one-way, so the climb can jump up through it. The left end drops into the Deep Tunnels. Past holding, Records climbs to the armory. The return passage floor is one-way at y = 640, and the left end drops into the holding room, clear of the stores roof. The walk-out wall is at x = 9480. The gate scene sits at `(9480, 1080)` until the release is taken. Past the mountain, the woods trail climbs to a ranger cabin. The cabin key opens the road gate at x = 15720. The city alley climbs a fire escape. The building key there opens the lobby gate at x = 24120. The offices sit above the lobby.
+Command decks are one-way platforms on metal columns, built with `_add_deck()`. The blast wall is at x = 4288. It stays shut at the floor, and a gap lets the service passage cross higher up. The door scene sits at `(4288, 1080)`. Past the door, station decks climb to the stores and the passage. The passage floor is one-way, so the climb can jump up through it. The left end drops into the Deep Tunnels. Past holding, Records climbs to the armory. The return passage floor is one-way at y = 640, and the left end drops into the holding room, clear of the stores roof. The walk-out wall is at x = 9480. The gate scene sits at `(9480, 1080)` until the release is taken. Past the mountain, the woods trail climbs to a ranger cabin. The cabin key opens the road gate at x = 15720. The city alley climbs a fire escape. The building key there opens the lobby gate at x = 24120. The mezzanine sits above the lobby, open on its east side toward the stairs.
 
 Important scene positions in `scenes/main.tscn`:
 
@@ -242,10 +274,7 @@ Important scene positions in `scenes/main.tscn`:
 | ArmoryAmmo | `(8520, 944)` | SMG ammo in the armory |
 | Release | `(8680, 944)` | Opens the walk-out gate |
 | WalkGate | `(9480, 1080)` | Sealed until the release is taken |
-| TreeAmmo | `(10640, 944)` | Hidden SMG ammo above the tree line |
-| DeckAmmo | `(16380, 944)` | Hidden scatter ammo on the logging-road deck |
-| RoofAmmo | `(21920, 844)` | Hidden SMG ammo on the street roof |
-| LoftAmmo | `(28780, 944)` | Hidden scatter ammo in the extract loft |
+| New caches, locks, guards | See `SPAWNS` and `GUARDS` in `scripts/route.gd` and `LOCKS` in `scripts/rooms.gd` | Spawned by `main._spawn_route()` and saved automatically |
 | Key | `(14980, 944)` | Opens the road gate |
 | RoadGate | `(15720, 1080)` | Sealed until the cabin key is taken |
 | Pass | `(22940, 944)` | Opens the lobby gate |
@@ -273,17 +302,17 @@ The player mask is 5, which is world plus enemies. Enemy mask is 1, world only, 
 
 Shield troops ignore shots that come from the direction they are facing. Riflemen shoot when they can see the player. Sight is a raycast on the world layer, so rock blocks vision.
 
-Facing follows walking. The mouse turns him after it moves, and while he stands still the gun stays on that aim. Walking without a recent mouse move returns facing to the walk, so a parked cursor does not leave him facing left. Shooting also aims at the mouse. S or Down crouches on the ground and drops from a ledge while hanging. Crouch lowers the body to 48 pixels and the gun. Low cover is 52 pixels tall, in the `cover` group, and draws in front of the player. Sight rays aim at `player.sight_point()`, the head when standing and the crouched head when down, so low rock hides a crouch and not a stand. Tall outcrops hide either. `tools/cover_test.gd` checks both.
+Facing follows walking. The mouse turns him after it moves, and while he stands still the gun stays on that aim. Walking without a recent mouse move returns facing to the walk, so a parked cursor does not leave him facing left. Shooting with the mouse also aims at the mouse. On a controller or touch screen, shooting without the aim stick fires straight ahead. S or Down crouches on the ground and drops from a ledge while hanging. Crouch plus jump drops through a one-way deck. Crouch lowers the body to 48 pixels and the gun. Low cover is 52 pixels tall, in the `cover` group, and draws in front of the player. Sight rays aim at `player.sight_point()`, the head when standing and the crouched head when down, so low rock hides a crouch and not a stand. Tall outcrops hide either. `tools/cover_test.gd` checks both.
 
-The rescue saves to `user://rescue.save` when the place changes, when a soldier falls, when the blast door opens, every few seconds, and when the window closes. The title screen offers Continue rescue when that save exists, and New rescue always. R, Back on a controller, or New on a phone, clears the save and starts a new rescue at the cave mouth. Escape, P, right-stick click, or Pause on a phone, stops the rescue and opens Resume, Title, and New rescue. Headless tests do not load or write that save. `tools/save_test.gd` writes a rescue and continues it. Controller bindings are checked by `tools/input_test.gd`. Phone buttons are checked by `tools/touch_test.gd`. Title and pause are checked by `tools/title_test.gd` and `tools/pause_test.gd`.
+The rescue saves to `user://rescue.save` when the place changes, when a soldier falls, when the blast door opens, every few seconds, when the app is suspended, and when the window closes. The title screen offers Continue rescue when that save exists, and New rescue always. Starting over asks before erasing a save. Escape, P, Start on a controller, the Android back button, or Pause on a phone stops the rescue and opens Resume, Map, New rescue, and Title screen. R opens the same confirmation. A checkpoint is kept in memory on entering a floor area and on each lock. After death, Retry from checkpoint reloads it with full health, and that checkpoint is also written to the save. Saves from before the new locks treat any gate already passed as open and keep every item in the new rooms. Headless tests do not load or write the real save. `tools/save_test.gd` writes a rescue and continues it. Controller bindings are checked by `tools/input_test.gd`. Phone buttons are checked by `tools/touch_test.gd`. Title and pause are checked by `tools/title_test.gd` and `tools/pause_test.gd`.
 
 Sound lives in `scripts/sfx.gd`. The pistol, SMG, Scatter Gun, and enemy rifles each have their own shot. A hit, a kill, and a player wound are separate. The blast door clangs, the cave seals crack, and the walk-out gate opens with a heavier metal sound. Pickups and medkits have short tones. The cave loops a low rumble with drips. Past the command arch the station loops a quieter steel hum. The woods loop wind and birds. The city loops a low traffic bed. The building uses the station hum again. `tools/prepare_sfx.py` writes those sounds. `tools/sound_test.gd` checks that they load and play.
 
-The player starts with 20 health. Enemy shots deal 1, and a hit grants 0.85 seconds of invulnerability. A medkit restores full health. Walk-through arches keep their posts and beam as pictures, and those pieces do not block walking, jumping, or shots. Drone hit boxes cover the drone sprite, and the tunnel drone sits clear of the high-road platform so a shot from the floor can reach it. Weapon numbers live in `scripts/weapons.gd`. The pistol has infinite ammo. The SMG and Scatter Gun get their ammo when picked up. Held-weapon art and grip points live in `scripts/gun_visual.gd`. The painted pistol is removed from the hero walk frames, including the short barrel and trigger that still showed past the fingers. At the hero's 100-pixel height that leftover read as a stick. The held pistol, SMG, and Scatter Gun are drawn over the hands at a size that still reads as a gun. The grip stays in those hands, and the barrel turns with the aim, including up toward a drone. While the hero is standing still, the gun stays on the mouse after the mouse has moved. Walking without a recent mouse move returns facing to the walk. The shot leaves the barrel. The body leans a little toward the aim. `hero_visual.gd` plays eight walk frames. The first four are one step: a stride, the rear boot lifted low, both boots down, and the front boot reaching forward. Frames 4 through 7 are the next step, with the opposite boot leading. Riflemen use the same eight-frame cycle. Shield troops keep the four-frame cycle, because the shield covers the legs. The rear boot stays near the ground. Step rate follows distance traveled, about 52 pixels a step for the hero and 40 for a soldier. `tools/prepare_opposite_walk.py` builds the opposite-boot frames from the existing step frames. Standing shows the feet-together frame and a small breath. A shot kicks the body and the gun back. A shadow sits under the feet. Drones and turrets stay whole sprites.
+The player starts with 20 health. Each armor pickup adds 4 to `max_health`. Enemy shots deal 1, and a hit grants 0.85 seconds of invulnerability. A medkit restores full health. Walk-through arches keep their posts and beam as pictures, and those pieces do not block walking, jumping, or shots. Drone hit boxes cover the drone sprite, and the tunnel drone sits clear of the high-road platform so a shot from the floor can reach it. Weapon numbers live in `scripts/weapons.gd`. The pistol has infinite ammo. The SMG and Scatter Gun get their ammo when picked up. Held-weapon art and grip points live in `scripts/gun_visual.gd`. The painted pistol is removed from the hero walk frames, including the short barrel and trigger that still showed past the fingers. At the hero's 100-pixel height that leftover read as a stick. The held pistol, SMG, and Scatter Gun are drawn over the hands at a size that still reads as a gun. The grip stays in those hands, and the barrel turns with the aim, including up toward a drone. While the hero is standing still, the gun stays on the mouse after the mouse has moved. Walking without a recent mouse move returns facing to the walk. The shot leaves the barrel. The body leans a little toward the aim. `hero_visual.gd` plays eight walk frames. The first four are one step: a stride, the rear boot lifted low, both boots down, and the front boot reaching forward. Frames 4 through 7 are the next step, with the opposite boot leading. Riflemen use the same eight-frame cycle. Shield troops keep the four-frame cycle, because the shield covers the legs. The rear boot stays near the ground. Step rate follows distance traveled, about 52 pixels a step for the hero and 40 for a soldier. `tools/prepare_opposite_walk.py` builds the opposite-boot frames from the existing step frames. Standing shows the feet-together frame and a small breath. A shot kicks the body and the gun back. A shadow sits under the feet. Drones and turrets stay whole sprites.
 
 ## Art
 
-The cave background is one repeating rock wall until the command arch, then steel. The cave floor is `assets/tile_cave_ground.png`, with a mossy ridge along the walk line. Rock rises and shelves use the cave wall for the mass and `assets/ledge_ridge.png` for the uneven top, and the rises meet the floor. The station floor is `assets/tile_metal_floor.png`. Past the mountain the woods use `assets/bg_exit.png`, `bg_woods.png`, `bg_creek_bank.png`, `bg_cabin.png`, and `bg_road.png`, tiled at each painting's own aspect, with `tile_woods_ground.png` underfoot. Woods and creek shelves are earth banks with a moss cap. The cabin porch stays wood. The city uses `bg_outskirts.png`, `bg_city.png`, and `bg_alley.png`, with `tile_city_walk.png`. The building uses a plaster face over `tile_office_wall.png`, interior floor slabs, and props `prop_door.png`, `prop_window.png`, `prop_desk.png`, `prop_office_desk.png`, `prop_chair.png`, and `prop_plant.png`, with `tile_building_floor.png`. A soldier is 100 pixels tall. A door is 148. A desk is about 50. Gameplay sits on the floor at y = 1280. Ground fills run to the bottom of the camera. Backgrounds and floors overlap by `BLEND` and `FLOOR_BLEND` in `scripts/level.gd`, and `shaders/edge_fade.gdshader` fades those edges. Tiled sprites report UV across the repeated region, so the fade span is the region width divided by the texture width. The place behind stays solid, and the next place fades in over it.
+The cave background is one repeating rock wall until the command arch, then steel. The cave floor is `assets/tile_cave_ground.png`, with a mossy ridge along the walk line. Rock rises and shelves use the cave wall for the mass and `assets/ledge_ridge.png` for the uneven top, and the rises meet the floor. The station floor is `assets/tile_metal_floor.png`. Past the mountain the woods use `assets/bg_exit.png`, `bg_woods.png`, `bg_creek_bank.png`, `bg_creek.png`, and `bg_road.png`, drawn 1000 pixels tall at their own aspect, with `tile_woods_ground.png` underfoot. Woods and creek shelves are earth banks with a moss cap. The ranger cabin is built by `route._build_cabin()`: 42-pixel timber landings on braced posts, a stone footing and log undercroft beneath the porch, a log back wall, and a pitched roof. The city uses `bg_outskirts.png`, `bg_city.png`, and `bg_alley.png`, with `tile_city_walk.png`. The building uses `tile_office_wall.png` with a darker lower wall, a concrete front around the lobby gate, interior floor slabs, and props `prop_door.png`, `prop_window.png`, `prop_desk.png`, `prop_office_desk.png`, `prop_chair.png`, and `prop_plant.png`, with `tile_building_floor.png`. A soldier is 100 pixels tall. A door is 148. A desk is about 50. Gameplay sits on the floor at y = 1280. Ground fills run to the bottom of the camera. `_add_backgrounds()` and `_add_ground()` in `scripts/level.gd` list each stretch. `shaders/backdrop.gdshader` samples in world space, crossfades one repeat into the next so no painting shows a seam, continues the top of a painting softly above it, and dissolves each stretch over the one behind across about 800 pixels. The floor is one collision body under all of it.
 
 Generated character and weapon art is chroma-keyed by `tools/prepare_art.py`. Source images live outside the repo. The game reads the PNGs in `assets/` through the `Art` autoload, which also loads a PNG directly if Godot has no import for it yet.
 
@@ -305,8 +334,8 @@ Check a box only when that piece is in the running game. Take the next work from
 
 - [x] Side-on camera, 1280 by 720, local play in Godot
 - [x] Keyboard, mouse, and controller
-- [x] Touch controls for phone play: move, aim, jump, shoot, dash, crouch, knock out, path, goal, map, pause, gun switch, and new rescue
-- [ ] A packaged phone build. Android SDK, Java, and Godot export templates are not installed on this machine yet
+- [x] Touch controls for phone play: move, aim, jump, shoot, dash, crouch, knock out, path, goal, map, pause, gun switch, and new rescue from the pause menu
+- [ ] A packaged phone build. The Android SDK, Java, and the Android export templates are not installed on this machine yet
 - [x] Move, jump, dash, crouch, ledge grab, and climb
 - [x] Facing follows walking. The mouse aims. The held gun stays in the hands and turns with the aim, including up toward a drone
 - [x] Pistol, SMG, and Scatter Gun, plus an SMG ammo crate
@@ -338,28 +367,41 @@ Check a box only when that piece is in the running game. Take the next work from
 - [x] Woods past the mountain: trail, creek, ranger cabin, logging road, and a cabin key that opens the road gate
 - [x] A city past the woods, with a street, an alley, and a fire escape
 - [x] A building past the city, with a lobby, offices, and a building key that opens the lobby gate
-- [ ] Places dissolve into each other. Rock, steel, woods, city, and the building do not hard-cut
+- [x] Places dissolve into each other. Rock, steel, woods, city, and the building do not hard-cut
 - [x] Rock ridges read as stone shelves, and building furniture sits at soldier scale
 - [x] The crew stays in holding. The goal is to clear the locked route and call them out
 - [x] Ground fills the view, woods shelves read as earth banks, and side caches sit above the creek, the timber yard, and the offices
-- [ ] Walk-out floor, outskirts-to-city floor, alley-to-lobby wall, and the logging-road painting still hard-cut
-- [ ] Cabin climb platforms still read as thin boards. They need posts, thickness, and a porch mass
+- [x] Walk-out floor, outskirts-to-city floor, alley-to-lobby wall, and the logging-road painting blend without hard cuts
+- [x] Cabin climb platforms have posts, thickness, and a porch mass
 
 ### Rebuild as a connected complex
 
 - [x] Draw the full rescue on a screen grid: jump height, locks, return paths, caches, and the extract
 - [x] Graybox the mountain as connected rooms before more painted joins
-- [x] Graybox the woods, city, and building as connected rooms
+- [x] Build the woods, city, and building out as connected rooms, in front of the painted backdrops
+- [ ] Enough rooms and locks for a rescue that lasts for hours. A scripted run of the main path takes about three minutes
 - [x] A later tool reopens rooms already walked, besides the Scatter Gun, the release, and the two keys
 - [x] The map fills by room, and hidden caches sit off the critical path
 
 ### Ready to sell
 
-- [ ] A packaged build a person can install and play without this project folder
+- [x] A packaged build a person can install and play without this project folder
 - [x] A title screen, pause, and a clear way to start a new rescue or continue one
-- [ ] A full playthrough of the finished route, from the cave mouth to calling the crew out of the building
+- [x] Retry from a checkpoint after being dropped
+- [x] A full scripted playthrough of the route, from the cave mouth to calling the crew out of the building
+- [ ] A full playthrough by hand
 
 Keep the side-on camera. Keep one mission line on screen. Add length by opening the map.
+
+## Packaging
+
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build.ps1
+```
+
+This writes `export/windows/YouGotGame.exe`, a single file with the game inside, and `export/YouGotGame-windows.zip`. It creates `export_presets.cfg` if that file is missing and leaves `tools/` out of the build. The Windows release template is in `%APPDATA%\Godot\export_templates\4.8.stable`. The build is not code-signed.
+
+For a phone build, install Java 17 and the Android SDK, set both in Godot under Editor Settings, Export, Android, install the Android export templates, and run `tools\build.ps1 -Android`.
 
 ## When you change the game
 
@@ -372,6 +414,7 @@ Keep the side-on camera. Keep one mission line on screen. Add length by opening 
 
 ## Log
 
+- 2026-12-30: Built upper rooms past the mountain in front of the painted backdrops, with three new locks: the winch handle, the checkpoint pass, and the security override. Six hidden caches hold armor. A new backdrop shader removes the hard cuts in floors, walls, and repeated paintings. Rebuilt the ranger cabin. The map now follows the layout of the world, with a full map in the pause menu. Fixed controller bindings that used old button numbers: Start pauses, Back toggles the map, LB and RB switch guns. Fixed breach seals that could not be reached and controller shots that aimed at the mouse. Added checkpoints, multitouch controls, a packaged Windows build, and a scripted full playthrough.
 - 2026-12-30: Grayboxed the woods, city, and building as rooms. The map fills a room after it is walked. Hidden caches sit above the tree line, the logging road, the street, and the extract. Cabin platforms have thicker boards, posts, and a porch mass. Floor joins fade across the walk-out, the city, and the lobby. The title screen continues a save or starts a new rescue. Escape, P, right-stick click, or Pause stops the run.
 - 2026-12-29: Knockout works from behind a soldier who is walking away, standing or crouched. F, X, or Knock does it. A soldier hears a standing hero only when very close, and a wall no longer flips facing every frame.
 - 2026-12-29: The blue path line and the small goal can be turned on and off with the controller. Y toggles the path. D-pad up toggles the small goal.

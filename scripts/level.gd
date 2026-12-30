@@ -22,7 +22,6 @@ const LOBBY_GATE_X := 24120.0
 const BLEND := 980.0
 const FLOOR_BLEND := 740.0
 const GRAYBOX_MOUNTAIN := true
-const GRAYBOX_ROUTE := true
 const JUMP_HEIGHT := 178.0
 const TREE_X := 11520.0
 const WOODS_X := 12800.0
@@ -38,19 +37,14 @@ func _ready() -> void:
 
 func _build_complex() -> void:
 	# Rock until the command arch, then steel. The change is the gateway, not a faded photo.
-	_add_floor(Rect2(0, 1280, COMMAND_X, 160), false)
-	_add_floor(Rect2(COMMAND_X, 1280, MOUNTAIN_X - COMMAND_X, 160), true)
-	if GRAYBOX_MOUNTAIN:
-		# Draw the gray floor under the woods so the walk-out join can fade.
-		_add_gray_floor(Rect2(0, 1280, MOUNTAIN_X - FLOOR_BLEND * 0.35, 160))
-	_add_woods_floor(Rect2(MOUNTAIN_X, 1280, CITY_X - MOUNTAIN_X, 160))
-	_add_city_floor(Rect2(CITY_X, 1280, LOBBY_X - CITY_X, 160))
-	_add_building_floor(Rect2(LOBBY_X, 1280, WORLD_WIDTH - LOBBY_X, 160))
+	_add_solid(Rect2(0, 1280, WORLD_WIDTH, 160), "", false, Vector2.ZERO, false)
+	_add_ground()
 	_add_solid(Rect2(0, 0, 40, WORLD_HEIGHT), "res://assets/tile_rock_wall.png")
 	_add_solid(Rect2(WORLD_WIDTH - 40, 0, 40, WORLD_HEIGHT), "res://assets/tile_metal_wall.png")
 	_add_solid(Rect2(0, 0, COMMAND_X, 40), "res://assets/tile_rock_wall.png")
-	_add_solid(Rect2(COMMAND_X, 0, MOUNTAIN_X - COMMAND_X, 40), "res://assets/tile_metal_wall.png")
-	_add_solid(Rect2(LOBBY_X, 0, WORLD_WIDTH - LOBBY_X, 40), "res://assets/tile_metal_wall.png")
+	_add_solid(Rect2(COMMAND_X, 0, 9524 - COMMAND_X, 40), "res://assets/tile_metal_wall.png")
+	_add_solid(Rect2(9524, -40, LOBBY_GATE_X - 9524, 40), "", false, Vector2.ZERO, false)
+	_add_solid(Rect2(LOBBY_GATE_X, 0, WORLD_WIDTH - LOBBY_GATE_X, 40), "res://assets/tile_metal_wall.png")
 
 	_add_arch(1000, "Waterfall Cavern", false)
 	_add_arch(2520, "Deep Tunnels", false)
@@ -89,8 +83,10 @@ func _build_complex() -> void:
 	_add_woods()
 	_add_city()
 	_add_building()
-	_add_route_rooms()
-	_blend_floors()
+	var route := Node2D.new()
+	route.name = "Route"
+	route.set_script(load("res://scripts/route.gd"))
+	geometry.add_child(route)
 
 
 func _add_backgrounds() -> void:
@@ -122,37 +118,82 @@ func _add_backgrounds() -> void:
 		steel.modulate = Color(0.52, 0.54, 0.58)
 		_apply_edge_fade(steel, (BLEND * 0.55) / steel_w, 0.0)
 		geometry.add_child(steel)
-	if GRAYBOX_ROUTE:
-		_add_route_graybox()
+	# Each painting dissolves in over the one before it. Repeats inside a painting crossfade too.
+	# [art, left join, right join, tint, sky, height]
+	var paintings := [
+		["res://assets/bg_exit.png", MOUNTAIN_X - 200.0, TREE_X, Color(1.05, 1.05, 1.0), Color(0.30, 0.32, 0.30), 1000.0],
+		["res://assets/bg_woods.png", TREE_X, CREEK_X, Color(0.95, 0.97, 0.95), Color(0.27, 0.31, 0.20), 1000.0],
+		["res://assets/bg_creek_bank.png", CREEK_X, CABIN_X, Color(0.95, 0.97, 0.95), Color(0.28, 0.31, 0.27), 1000.0],
+		["res://assets/bg_creek.png", CABIN_X, ROAD_X + 100.0, Color(0.95, 0.97, 0.95), Color(0.28, 0.30, 0.20), 1000.0],
+		["res://assets/bg_road.png", ROAD_X + 100.0, OUTSKIRTS_X, Color(0.85, 0.86, 0.84), Color(0.52, 0.54, 0.52), 1000.0],
+		["res://assets/bg_outskirts.png", OUTSKIRTS_X, CITY_X, Color(0.78, 0.78, 0.78), Color(0.62, 0.64, 0.67), 1000.0],
+		["res://assets/bg_city.png", CITY_X, ALLEY_X, Color(1.1, 1.1, 1.1), Color(0.30, 0.30, 0.33), 1000.0],
+		["res://assets/bg_alley.png", ALLEY_X, LOBBY_X, Color(1.5, 1.5, 1.5), Color(0.20, 0.19, 0.20), 1000.0],
+	]
+	for i in paintings.size():
+		var p: Array = paintings[i]
+		var half := 420.0
+		var height: float = p[5]
+		var width := height * 16.0 / 9.0
+		var start: float = p[1]
+		var finish: float = p[2]
+		# Center one whole copy in the stretch so the middle of each place is the untouched painting.
+		var origin_x := (start + finish) * 0.5 - width * 0.5
+		if i == 0:
+			origin_x = start - 260.0
+		_add_backdrop(p[0], Rect2(start - half, -200, finish - start + half * 2.0, 1500), -20, {
+			"tint": p[3], "tile": Vector2(width, height), "origin": Vector2(origin_x, 1300.0 - height),
+			"overlap": 0.2, "fade_from": start - half, "fade_to": start + half, "ragged": 120.0,
+			"sky": p[4], "sky_fade": 160.0,
+		})
+	_add_building_interior()
+
+
+func _add_backdrop(path: String, rect: Rect2, z: int, params: Dictionary) -> Polygon2D:
+	var poly := Polygon2D.new()
+	poly.polygon = PackedVector2Array([rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)])
+	var mat := ShaderMaterial.new()
+	mat.shader = load("res://shaders/backdrop.gdshader")
+	if path == "":
+		mat.set_shader_parameter("flat_fill", true)
 	else:
-		var paintings := [
-			["res://assets/bg_exit.png", MOUNTAIN_X - 720.0, TREE_X, Color(0.96, 0.97, 0.94)],
-			["res://assets/bg_woods.png", TREE_X, CREEK_X, Color(0.94, 0.96, 0.92)],
-			["res://assets/bg_creek_bank.png", CREEK_X, CABIN_X, Color(0.94, 0.96, 0.92)],
-			["res://assets/bg_cabin.png", CABIN_X, ROAD_X, Color(0.95, 0.96, 0.93)],
-			["res://assets/bg_road.png", ROAD_X, OUTSKIRTS_X, Color(0.95, 0.96, 0.92)],
-			["res://assets/bg_outskirts.png", OUTSKIRTS_X, CITY_X, Color(0.96, 0.96, 0.94)],
-			["res://assets/bg_city.png", CITY_X, ALLEY_X, Color(1.18, 1.16, 1.12)],
-			["res://assets/bg_alley.png", ALLEY_X, LOBBY_X, Color(1.22, 1.18, 1.12)],
-		]
-		for i in paintings.size():
-			var path: String = paintings[i][0]
-			var start: float = paintings[i][1]
-			var finish: float = paintings[i][2]
-			var tint: Color = paintings[i][3]
-			# The place behind stays solid. This painting fades in over it, then stays solid for the next join.
-			var lead := BLEND
-			var trail := 0.0 if i == paintings.size() - 1 else BLEND
-			var draw_x := start - lead
-			var draw_w := (finish - start) + lead + trail
-			var fade_l := lead / draw_w
-			_add_painting(path, draw_x, draw_w, 0.0, fade_l, 0.0, tint)
-		_add_building_interior()
-	_fill_route_ground()
-	# Daylight opens as the mountain gives way to the woods, then the alley opens into the lobby.
-	_add_wash(MOUNTAIN_X - 1100.0, 1500.0, Color(0.08, 0.09, 0.08, 0.18), false)
-	_add_wash(CITY_X - 900.0, 1200.0, Color(0.16, 0.15, 0.13, 0.10), true)
-	_add_wash(LOBBY_X - 980.0, 1200.0, Color(0.10, 0.09, 0.08, 0.16), false)
+		mat.set_shader_parameter("tex", Art.texture(path))
+	for key in params:
+		mat.set_shader_parameter(key, params[key])
+	poly.material = mat
+	poly.z_index = z
+	geometry.add_child(poly)
+	return poly
+
+
+func _add_ground() -> void:
+	# [art, left join, right join, half blend, tint, tile size, crop]
+	var stretches := [
+		["res://assets/tile_cave_ground.png", 0.0, COMMAND_X, 0.0, Color(0.85, 0.87, 0.80), Vector2(420, 236), Vector2(0, 1)],
+		["res://assets/tile_metal_floor.png", COMMAND_X, MOUNTAIN_X - 200.0, 160.0, Color(0.9, 0.92, 0.95), Vector2(284, 160), Vector2(0, 1)],
+		["res://assets/tile_woods_ground.png", MOUNTAIN_X - 200.0, CITY_X, 380.0, Color(1.05, 1.0, 0.92), Vector2(480, 270), Vector2(0, 1)],
+		["res://assets/tile_city_walk.png", CITY_X, LOBBY_X, 380.0, Color(0.95, 0.95, 0.95), Vector2(284, 160), Vector2(0, 1)],
+		["res://assets/tile_building_floor.png", LOBBY_X, WORLD_WIDTH + 400.0, 300.0, Color(0.85, 0.85, 0.88), Vector2(420, 236), Vector2(0, 1)],
+	]
+	for s in stretches:
+		var half: float = s[3]
+		var x0: float = s[1] - half
+		var x1: float = minf(s[2] + 400.0, WORLD_WIDTH)
+		var params := {
+			"tint": s[4], "tile": s[5], "origin": Vector2(0, 1280), "crop_y": s[6], "overlap": 0.15,
+			"shade": 0.55, "shade_top": 1290.0, "shade_depth": 150.0,
+		}
+		if half > 0.0:
+			params["fade_from"] = x0
+			params["fade_to"] = s[1] + half
+			params["ragged"] = half * 0.6
+		_add_backdrop(s[0], Rect2(x0, 1280, x1 - x0, 160), -1, params)
+	# A soft shadow where the ground meets the backdrop hides the straight line.
+	var shadow := Polygon2D.new()
+	shadow.polygon = PackedVector2Array([Vector2(9600, 1230), Vector2(WORLD_WIDTH, 1230), Vector2(WORLD_WIDTH, 1280), Vector2(9600, 1280)])
+	shadow.vertex_colors = PackedColorArray([Color(0, 0, 0, 0), Color(0, 0, 0, 0), Color(0, 0, 0, 0.35), Color(0, 0, 0, 0.35)])
+	shadow.z_index = -10
+	geometry.add_child(shadow)
 
 
 func _add_arch(x: float, title: String, metal: bool) -> void:
@@ -179,6 +220,8 @@ func _add_arch(x: float, title: String, metal: bool) -> void:
 	label.z_index = 5
 	label.add_theme_font_size_override("font_size", 14)
 	label.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	label.add_theme_constant_override("outline_size", 5)
 	geometry.add_child(label)
 
 
@@ -336,16 +379,16 @@ func _add_cave_ground() -> void:
 func _add_woods() -> void:
 	_add_arch(10320, "Tree Line", false)
 	_add_arch(12840, "Creek", false)
-	_add_arch(14380, "Ranger Cabin", false)
+	_add_arch(14270, "Ranger Cabin", false)
 	_add_arch(15420, "Logging Road", false)
 	_add_arch(18720, "Outskirts", false)
 
 	_add_woods_ground()
-	_add_log_cover(Rect2(10740, 1228, 120, 52))
+	_add_log_cover(Rect2(11000, 1228, 120, 52))
 	_add_log_cover(Rect2(11980, 1228, 120, 52))
 	_add_log_cover(Rect2(13340, 1228, 120, 52))
-	_add_log_cover(Rect2(14120, 1228, 120, 52))
-	_add_log_cover(Rect2(16240, 1228, 120, 52))
+	_add_log_cover(Rect2(14100, 1228, 120, 52))
+	_add_log_cover(Rect2(16360, 1228, 120, 52))
 	_add_log_cover(Rect2(17680, 1228, 120, 52))
 	_add_log_cover(Rect2(19140, 1228, 120, 52))
 
@@ -353,7 +396,6 @@ func _add_woods() -> void:
 	_add_earth_deck(Rect2(11620, 1180, 180, 26))
 	_add_earth_deck(Rect2(11840, 1080, 200, 26))
 	_add_earth_platform(Rect2(12120, 1000, 220, 26))
-	_add_earth_platform(Rect2(12440, 1080, 200, 26))
 	_add_earth_platform(Rect2(12920, 1000, 240, 26))
 	_add_earth_platform(Rect2(13300, 1080, 220, 26))
 	_add_earth_platform(Rect2(13680, 1000, 240, 26))
@@ -362,23 +404,19 @@ func _add_woods() -> void:
 	_add_earth_platform(Rect2(13140, 880, 200, 26))
 	_add_earth_platform(Rect2(13420, 800, 220, 26))
 
-	# Climb to the ranger cabin. The key is on the porch.
-	_add_cabin_climb()
-	var cabin := Label.new()
-	cabin.text = "RANGER CABIN"
-	cabin.position = Vector2(14840, 930)
-	cabin.z_index = 8
-	cabin.add_theme_font_size_override("font_size", 14)
-	cabin.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
-	geometry.add_child(cabin)
-
-	# High trail back from the cabin climb toward the creek. The porch roof stays clear.
-	_add_earth_platform(Rect2(14320, 880, 180, 26))
-	_add_earth_platform(Rect2(14080, 800, 200, 26))
-	_add_earth_platform(Rect2(13820, 880, 200, 26))
+	# The ranger cabin is built in scripts/route.gd.
 
 	# The road gate sits in a short wall. The cabin key opens it.
-	_add_solid(Rect2(ROAD_GATE_X, 40, 44, 1040), "res://assets/ledge_wood.png")
+	_add_solid(Rect2(ROAD_GATE_X, -400, 44, 440), "", false, Vector2.ZERO, false)
+	var road_wall := _add_solid(Rect2(ROAD_GATE_X, 40, 44, 1040), "res://assets/ledge_wood.png", false, Vector2.ZERO, false)
+	var road_face := Polygon2D.new()
+	road_face.polygon = PackedVector2Array([Vector2(0, -40), Vector2(44, -40), Vector2(44, 1040), Vector2(0, 1040)])
+	road_face.texture = Art.texture("res://assets/ledge_wood.png")
+	road_face.texture_repeat = CanvasItem.TEXTURE_REPEAT_MIRROR
+	road_face.texture_scale = Vector2(3, 3)
+	road_face.texture_rotation = PI * 0.5
+	road_face.color = Color(1.1, 0.9, 0.7)
+	road_wall.add_child(road_face)
 
 	_add_earth_deck(Rect2(17320, 1180, 180, 26))
 	_add_earth_deck(Rect2(17540, 1080, 200, 26))
@@ -387,30 +425,24 @@ func _add_woods() -> void:
 	_add_earth_platform(Rect2(18040, 880, 200, 26))
 	_add_earth_platform(Rect2(18280, 800, 220, 26))
 
-	if not GRAYBOX_ROUTE:
-		var pines := [
-			[10480.0, 420.0], [10920.0, 360.0], [11340.0, 460.0],
-			[11780.0, 390.0], [12260.0, 440.0], [12640.0, 350.0],
-			[13180.0, 400.0], [13740.0, 470.0], [14220.0, 340.0],
-			[15480.0, 380.0], [16040.0, 430.0], [16620.0, 360.0],
-			[17080.0, 450.0], [17940.0, 390.0], [18420.0, 420.0],
-			[19080.0, 370.0], [19640.0, 440.0], [20120.0, 400.0],
-			[20420.0, 260.0], [20640.0, 180.0],
-		]
-		_add_mouth(MOUNTAIN_X)
-		for pine in pines:
-			_add_pine(pine[0], pine[1])
+	var pines := [
+		[10330.0, 420.0], [10790.0, 360.0], [11420.0, 460.0],
+		[11780.0, 390.0], [12260.0, 440.0], [13180.0, 400.0],
+		[13740.0, 470.0], [14180.0, 340.0], [15330.0, 380.0],
+		[16420.0, 430.0], [17080.0, 450.0], [17940.0, 390.0],
+		[18560.0, 420.0], [19080.0, 370.0], [19640.0, 400.0],
+	]
+	for pine in pines:
+		_add_pine(pine[0], pine[1])
 
 
 func _add_city() -> void:
 	_add_arch(20520, "City Street", true)
 	_add_arch(22320, "Alley", true)
-	if not GRAYBOX_ROUTE:
-		_add_door_frame(LOBBY_X - 80.0, "res://assets/tile_metal_wall.png")
 	_add_city_cover(Rect2(20840, 1228, 90, 52))
-	_add_city_cover(Rect2(21620, 1228, 90, 52))
+	_add_city_cover(Rect2(21400, 1228, 90, 52))
 	_add_city_cover(Rect2(22680, 1228, 90, 52))
-	_add_city_cover(Rect2(23440, 1228, 90, 52))
+	_add_city_cover(Rect2(23600, 1228, 90, 52))
 
 	# Fire escape in the alley. The building key is on the landing.
 	_add_deck(Rect2(22520, 1180, 180, 26))
@@ -421,14 +453,12 @@ func _add_city() -> void:
 	_add_solid(Rect2(22700, 800, 428, 24), "res://assets/tile_metal_wall.png")
 	var escape := Label.new()
 	escape.text = "FIRE ESCAPE"
-	escape.position = Vector2(22820, 930)
+	escape.position = Vector2(22860, 832)
 	escape.z_index = 8
 	escape.add_theme_font_size_override("font_size", 14)
 	escape.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
 	geometry.add_child(escape)
 
-	_add_platform(Rect2(23240, 880, 180, 26), true)
-	_add_platform(Rect2(23460, 800, 200, 26), true)
 
 	# A street-level climb. The floor path stays open.
 	_add_deck(Rect2(20940, 1180, 180, 26))
@@ -441,20 +471,19 @@ func _add_building() -> void:
 	_add_arch(25900, "Offices", true)
 	_add_arch(27700, "Extract", true)
 	_add_building_props()
-	_add_cover_metal(Rect2(24480, 1228, 78, 52))
+	_add_cover_metal(Rect2(25000, 1228, 78, 52))
 	_add_cover_metal(Rect2(26240, 1228, 78, 52))
-	_add_cover_metal(Rect2(28080, 1228, 78, 52))
+	_add_cover_metal(Rect2(27960, 1228, 78, 52))
 
 	# Climb from the lobby to the offices.
 	_add_interior_deck(Rect2(24640, 1180, 180, 26))
 	_add_interior_deck(Rect2(24840, 1080, 180, 26))
 	_add_interior_deck(Rect2(24640, 980, 180, 26))
 	_add_interior_deck(Rect2(24820, 980, 560, 28))
-	_add_solid(Rect2(25360, 820, 28, 160), "res://assets/tile_office_wall.png")
 	_add_solid(Rect2(24820, 800, 568, 24), "res://assets/tile_office_wall.png")
 	var offices := Label.new()
-	offices.text = "OFFICES"
-	offices.position = Vector2(25000, 930)
+	offices.text = "MEZZANINE"
+	offices.position = Vector2(25060, 832)
 	offices.z_index = 8
 	offices.add_theme_font_size_override("font_size", 14)
 	offices.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
@@ -470,23 +499,7 @@ func _add_building() -> void:
 
 	# The lobby gate sits in a short wall. The building key opens it.
 	_add_solid(Rect2(LOBBY_GATE_X, 40, 44, 1040), "res://assets/tile_metal_wall.png")
-
-
-func _add_city_floor(rect: Rect2) -> void:
-	var body := _add_solid(rect, "res://assets/tile_city_walk.png", false, Vector2.ZERO, false)
-	var ground := _make_tiled_sprite("res://assets/tile_city_walk.png", Vector2(rect.size.x + FLOOR_BLEND * 2.0, rect.size.y))
-	ground.position = Vector2(-FLOOR_BLEND, 0)
-	_apply_edge_fade(ground, (FLOOR_BLEND * 2.0) / (rect.size.x + FLOOR_BLEND * 2.0), FLOOR_BLEND / (rect.size.x + FLOOR_BLEND * 2.0))
-	body.add_child(ground)
-
-
-func _add_building_floor(rect: Rect2) -> void:
-	var body := _add_solid(rect, "res://assets/tile_building_floor.png", false, Vector2.ZERO, false)
-	var ground := _make_tiled_sprite("res://assets/tile_building_floor.png", Vector2(rect.size.x + FLOOR_BLEND, rect.size.y))
-	ground.position = Vector2(-FLOOR_BLEND, 0)
-	ground.modulate = Color(0.82, 0.82, 0.84)
-	_apply_edge_fade(ground, (FLOOR_BLEND * 2.0) / (rect.size.x + FLOOR_BLEND), 0.0)
-	body.add_child(ground)
+	_add_solid(Rect2(LOBBY_GATE_X, -400, 44, 440), "res://assets/tile_metal_wall.png")
 
 
 func _add_city_cover(rect: Rect2) -> void:
@@ -507,93 +520,6 @@ func _add_cover_metal(rect: Rect2) -> void:
 	body.add_child(lip)
 
 
-func _add_painting(path: String, x: float, width: float, y: float = 0.0, fade_left: float = 0.0, fade_right: float = 0.0, tint: Color = Color.WHITE) -> void:
-	# Tile at the painting's own aspect so a place keeps its real proportions.
-	var painting := _make_tiled_sprite(path, Vector2(width, 1280.0))
-	painting.position = Vector2(x, y)
-	painting.z_index = -20
-	painting.modulate = tint
-	if fade_left > 0.0 or fade_right > 0.0:
-		_apply_edge_fade(painting, fade_left, fade_right)
-	geometry.add_child(painting)
-
-
-func _fill_route_ground() -> void:
-	_fill_ground(0.0, COMMAND_X + FLOOR_BLEND, "res://assets/tile_cave_ground.png", Color(0.78, 0.80, 0.72), 0.0, 0.0)
-	_fill_ground(COMMAND_X - FLOOR_BLEND, (MOUNTAIN_X - COMMAND_X) + FLOOR_BLEND * 2.0, "res://assets/tile_metal_floor.png", Color(0.82, 0.84, 0.86), (FLOOR_BLEND * 2.0) / ((MOUNTAIN_X - COMMAND_X) + FLOOR_BLEND * 2.0), FLOOR_BLEND / ((MOUNTAIN_X - COMMAND_X) + FLOOR_BLEND * 2.0))
-	_fill_ground(MOUNTAIN_X - FLOOR_BLEND, (CITY_X - MOUNTAIN_X) + FLOOR_BLEND * 2.0, "res://assets/tile_woods_ground.png", Color(0.70, 0.64, 0.50), (FLOOR_BLEND * 2.0) / ((CITY_X - MOUNTAIN_X) + FLOOR_BLEND * 2.0), FLOOR_BLEND / ((CITY_X - MOUNTAIN_X) + FLOOR_BLEND * 2.0))
-	_fill_ground(CITY_X - FLOOR_BLEND, (LOBBY_X - CITY_X) + FLOOR_BLEND * 2.0, "res://assets/tile_city_walk.png", Color.WHITE, (FLOOR_BLEND * 2.0) / ((LOBBY_X - CITY_X) + FLOOR_BLEND * 2.0), FLOOR_BLEND / ((LOBBY_X - CITY_X) + FLOOR_BLEND * 2.0))
-	_fill_ground(LOBBY_X - FLOOR_BLEND, (WORLD_WIDTH - LOBBY_X) + FLOOR_BLEND, "res://assets/tile_building_floor.png", Color(0.88, 0.88, 0.90), (FLOOR_BLEND * 2.0) / ((WORLD_WIDTH - LOBBY_X) + FLOOR_BLEND), 0.0)
-
-
-func _fill_ground(x: float, width: float, path: String, tint: Color, fade_left: float, fade_right: float) -> void:
-	var ground := _make_tiled_sprite(path, Vector2(width, 160.0))
-	ground.position = Vector2(x, 1280.0)
-	ground.z_index = -1
-	ground.modulate = tint
-	if fade_left > 0.0 or fade_right > 0.0:
-		_apply_edge_fade(ground, fade_left, fade_right)
-	geometry.add_child(ground)
-
-
-func _blend_floors() -> void:
-	# Each join keeps the floor behind solid, then the next floor fades in across a long overlap.
-	_fade_floor(MOUNTAIN_X - FLOOR_BLEND, FLOOR_BLEND * 2.0, "res://assets/tile_woods_ground.png", Color(0.70, 0.64, 0.50), true)
-	_fade_floor(CITY_X - FLOOR_BLEND, FLOOR_BLEND * 2.0, "res://assets/tile_city_walk.png", Color.WHITE, true)
-	_fade_floor(LOBBY_X - FLOOR_BLEND, FLOOR_BLEND * 2.0, "res://assets/tile_building_floor.png", Color(0.88, 0.88, 0.90), true)
-	_add_floor_crossfade(MOUNTAIN_X - FLOOR_BLEND * 1.6, FLOOR_BLEND * 2.8, Color(0.28, 0.29, 0.30, 1), Color(0.42, 0.36, 0.26, 1))
-	_add_floor_crossfade(CITY_X - FLOOR_BLEND * 1.6, FLOOR_BLEND * 2.8, Color(0.42, 0.36, 0.26, 1), Color(0.46, 0.46, 0.44, 1))
-	_add_floor_crossfade(LOBBY_X - FLOOR_BLEND * 1.6, FLOOR_BLEND * 2.8, Color(0.46, 0.46, 0.44, 1), Color(0.40, 0.39, 0.38, 1))
-	_add_wash(ROAD_X - 640.0, 1280.0, Color(0.18, 0.16, 0.12, 0.12), true)
-	_add_wash(LOBBY_X - 720.0, 1440.0, Color(0.12, 0.11, 0.10, 0.14), true)
-
-
-func _add_floor_crossfade(x: float, width: float, from_color: Color, to_color: Color) -> void:
-	var steps := 36
-	var slice := width / float(steps)
-	for i in steps:
-		var t := float(i) / float(steps - 1)
-		t = t * t * (3.0 - 2.0 * t)
-		var band := Polygon2D.new()
-		band.color = from_color.lerp(to_color, t)
-		band.color.a = 0.88
-		var left := x + slice * float(i)
-		band.polygon = PackedVector2Array([
-			Vector2(left, 1280.0),
-			Vector2(left + slice + 1.0, 1280.0),
-			Vector2(left + slice + 1.0, 1440.0),
-			Vector2(left, 1440.0),
-		])
-		band.z_index = 2
-		geometry.add_child(band)
-
-
-func _add_floor_wash(x: float, width: float, color: Color) -> void:
-	var image := Image.create(96, 4, false, Image.FORMAT_RGBA8)
-	for i in 96:
-		var t := float(i) / 95.0
-		t = t * t * (3.0 - 2.0 * t)
-		var alpha := color.a * (1.0 - absf(t * 2.0 - 1.0))
-		for y in 4:
-			image.set_pixel(i, y, Color(color.r, color.g, color.b, alpha))
-	var wash := Sprite2D.new()
-	wash.texture = ImageTexture.create_from_image(image)
-	wash.centered = false
-	wash.scale = Vector2(width / 96.0, 160.0 / 4.0)
-	wash.position = Vector2(x, 1280.0)
-	wash.z_index = 2
-	geometry.add_child(wash)
-
-
-func _fade_floor(x: float, width: float, path: String, tint: Color, fade_in: bool) -> void:
-	var plate := _make_tiled_sprite(path, Vector2(width, 160.0))
-	plate.position = Vector2(x, 1280.0)
-	plate.z_index = 1
-	plate.modulate = tint
-	_apply_edge_fade(plate, 1.0 if fade_in else 0.0, 0.0 if fade_in else 1.0)
-	geometry.add_child(plate)
-
-
 func _apply_edge_fade(sprite: Sprite2D, fade_left: float, fade_right: float) -> void:
 	var mat := ShaderMaterial.new()
 	mat.shader = load("res://shaders/edge_fade.gdshader")
@@ -612,109 +538,32 @@ func _uv_span(sprite: Sprite2D) -> float:
 	return 1.0
 
 
-func _add_wash(x: float, width: float, color: Color, fade_in: bool) -> void:
-	var image := Image.create(96, 4, false, Image.FORMAT_RGBA8)
-	for i in 96:
-		var t := float(i) / 95.0
-		t = t * t * (3.0 - 2.0 * t)
-		var alpha := color.a * (t if fade_in else 1.0 - t)
-		for y in 4:
-			image.set_pixel(i, y, Color(color.r, color.g, color.b, alpha))
-	var wash := Sprite2D.new()
-	wash.texture = ImageTexture.create_from_image(image)
-	wash.centered = false
-	wash.scale = Vector2(width / 96.0, 1280.0 / 4.0)
-	wash.position = Vector2(x, 0.0)
-	wash.z_index = -12
-	geometry.add_child(wash)
-
-
-func _add_mouth(x: float) -> void:
-	var left := _make_tiled_sprite("res://assets/tile_rock_wall.png", Vector2(118.0, 640.0))
-	left.position = Vector2(x - 168.0, 640.0)
-	left.z_index = -1
-	left.modulate = Color(0.42, 0.44, 0.40)
-	_apply_edge_fade(left, 0.35, 0.18)
-	geometry.add_child(left)
-	var cap := _make_stretch_sprite("res://assets/ledge_rock.png", Vector2(280.0, 56.0))
-	cap.position = Vector2(x - 196.0, 618.0)
-	cap.z_index = -1
-	geometry.add_child(cap)
-	var right := _make_tiled_sprite("res://assets/tile_rock_wall.png", Vector2(72.0, 280.0))
-	right.position = Vector2(x + 48.0, 1000.0)
-	right.z_index = -1
-	right.modulate = Color(0.40, 0.42, 0.38)
-	_apply_edge_fade(right, 0.22, 0.40)
-	geometry.add_child(right)
-	var lip := _make_stretch_sprite("res://assets/ledge_rock.png", Vector2(240.0, 42.0))
-	lip.position = Vector2(x - 40.0, 1248.0)
-	lip.z_index = 0
-	lip.modulate = Color(0.70, 0.66, 0.52)
-	geometry.add_child(lip)
-
-
-func _add_door_frame(x: float, path: String) -> void:
-	var left := _make_tiled_sprite(path, Vector2(36.0, 340.0))
-	left.position = Vector2(x, 940.0)
-	left.z_index = -1
-	left.modulate = Color(0.46, 0.48, 0.52)
-	geometry.add_child(left)
-	var right := _make_tiled_sprite(path, Vector2(36.0, 340.0))
-	right.position = Vector2(x + 188.0, 940.0)
-	right.z_index = -1
-	right.modulate = Color(0.46, 0.48, 0.52)
-	geometry.add_child(right)
-	var beam := _make_tiled_sprite(path, Vector2(224.0, 42.0))
-	beam.position = Vector2(x, 898.0)
-	beam.z_index = -1
-	beam.modulate = Color(0.50, 0.52, 0.56)
-	geometry.add_child(beam)
-	var wall := _make_tiled_sprite("res://assets/tile_metal_wall.png", Vector2(220.0, 520.0))
-	wall.position = Vector2(x - 250.0, 760.0)
-	wall.z_index = -2
-	wall.modulate = Color(0.28, 0.29, 0.32)
-	_apply_edge_fade(wall, 0.55, 0.20)
-	geometry.add_child(wall)
-
-
 func _add_building_interior() -> void:
-	var wall_x := LOBBY_X - BLEND
-	var wall_w := WORLD_WIDTH - wall_x
-	var wall := _make_tiled_sprite("res://assets/tile_office_wall.png", Vector2(wall_w, 1280.0))
-	wall.position = Vector2(wall_x, 0.0)
-	wall.z_index = -20
-	wall.modulate = Color(0.90, 0.88, 0.84)
-	_apply_edge_fade(wall, BLEND / wall_w, 0.0)
-	geometry.add_child(wall)
-	# A continuous plaster face hides the panel seams in the wall tile.
-	_add_fade_band(LOBBY_X - BLEND, WORLD_WIDTH - (LOBBY_X - BLEND), 118.0, 862.0, Color(0.70, 0.68, 0.64, 0.92), BLEND)
-	_add_fade_band(LOBBY_X - BLEND, WORLD_WIDTH - (LOBBY_X - BLEND), 0.0, 118.0, Color(0.78, 0.78, 0.76, 1), BLEND)
-	_add_fade_band(LOBBY_X - BLEND, WORLD_WIDTH - (LOBBY_X - BLEND), 980.0, 12.0, Color(0.42, 0.40, 0.38, 1), BLEND)
-	_add_fade_band(LOBBY_X - BLEND, WORLD_WIDTH - (LOBBY_X - BLEND), 992.0, 270.0, Color(0.46, 0.44, 0.42, 1), BLEND)
-	var x := LOBBY_X + 60.0
-	while x < WORLD_WIDTH - 80.0:
+	var half := 420.0
+	var x0 := LOBBY_X - half
+	var rect := Rect2(x0, -200, WORLD_WIDTH - x0, 1500)
+	var fade := {"fade_from": x0, "fade_to": LOBBY_X + half, "ragged": 100.0}
+	var wall := fade.duplicate()
+	wall.merge({"tint": Color(0.92, 0.92, 0.94), "tile": Vector2(1300, 1300), "origin": Vector2(0, -100), "overlap": 0.2})
+	_add_backdrop("res://assets/tile_office_wall.png", rect, -20, wall)
+	for band in [[1060.0, 10.0, Color(0.24, 0.24, 0.26)], [1070.0, 210.0, Color(0.34, 0.34, 0.36)], [1256.0, 24.0, Color(0.20, 0.20, 0.21)], [640.0, 24.0, Color(0.30, 0.30, 0.32)]]:
+		var params := fade.duplicate()
+		params["tint"] = band[2]
+		_add_backdrop("", Rect2(x0, band[0], WORLD_WIDTH - x0, band[1]), -18, params)
+	# Lamps and columns along the ground floor.
+	var x := LOBBY_X + 300.0
+	while x < WORLD_WIDTH - 200.0:
 		var lamp := Polygon2D.new()
-		lamp.color = Color(0.96, 0.95, 0.88, 0.95)
-		lamp.polygon = PackedVector2Array([
-			Vector2(x, 36),
-			Vector2(x + 72, 36),
-			Vector2(x + 72, 52),
-			Vector2(x, 52),
-		])
-		lamp.z_index = -17
+		lamp.color = Color(1.0, 0.97, 0.86)
+		lamp.polygon = PackedVector2Array([Vector2(x, 664), Vector2(x + 100, 664), Vector2(x + 100, 674), Vector2(x, 674)])
+		lamp.z_index = -16
 		geometry.add_child(lamp)
-		var seam := Polygon2D.new()
-		seam.color = Color(0.62, 0.62, 0.60, 0.7)
-		seam.polygon = PackedVector2Array([
-			Vector2(x + 108, 0),
-			Vector2(x + 112, 0),
-			Vector2(x + 112, 118),
-			Vector2(x + 108, 118),
-		])
-		seam.z_index = -17
-		geometry.add_child(seam)
-		x += 220.0
-	_add_fade_band(LOBBY_X - BLEND, WORLD_WIDTH - (LOBBY_X - BLEND), 1254.0, 26.0, Color(0.28, 0.27, 0.26, 1), BLEND)
+		var glow := Polygon2D.new()
+		glow.polygon = PackedVector2Array([Vector2(x, 674), Vector2(x + 100, 674), Vector2(x + 260, 1280), Vector2(x - 160, 1280)])
+		glow.vertex_colors = PackedColorArray([Color(1, 0.95, 0.8, 0.07), Color(1, 0.95, 0.8, 0.07), Color(1, 0.95, 0.8, 0), Color(1, 0.95, 0.8, 0)])
+		glow.z_index = -16
+		geometry.add_child(glow)
+		x += 420.0
 
 
 func _add_building_props() -> void:
@@ -778,24 +627,17 @@ func _add_prop(path: String, x: float, width: float, height: float) -> void:
 	geometry.add_child(prop)
 
 
-func _add_woods_floor(rect: Rect2) -> void:
-	var body := _add_solid(rect, "res://assets/tile_woods_ground.png", false, Vector2.ZERO, false)
-	var ground := _make_tiled_sprite("res://assets/tile_woods_ground.png", Vector2(rect.size.x + FLOOR_BLEND * 2.0, rect.size.y))
-	ground.position = Vector2(-FLOOR_BLEND, 0)
-	ground.modulate = Color(0.70, 0.64, 0.50)
-	_apply_edge_fade(ground, (FLOOR_BLEND * 2.0) / (rect.size.x + FLOOR_BLEND * 2.0), FLOOR_BLEND / (rect.size.x + FLOOR_BLEND * 2.0))
-	body.add_child(ground)
-
-
 func _add_woods_ground() -> void:
-	var x := MOUNTAIN_X + 180.0
+	# Tufts along the walk line. They thin out toward each join.
+	var x := MOUNTAIN_X - 360.0
 	var i := 0
-	while x < CITY_X - FLOOR_BLEND * 0.55:
+	while x < CITY_X + 200.0:
 		var width := 150.0 + float((i * 23) % 60)
-		var lip := _make_stretch_sprite("res://assets/tile_woods_ground.png", Vector2(width, 22.0 + float(i % 3) * 3.0))
-		lip.position = Vector2(x - 6.0, 1270.0)
+		var strength := minf(smoothstep(MOUNTAIN_X - 400.0, MOUNTAIN_X + 100.0, x), 1.0 - smoothstep(CITY_X - 400.0, CITY_X + 200.0, x))
+		var lip := _make_stretch_sprite("res://assets/ledge_ridge.png", Vector2(width, 26.0 + float(i % 3) * 4.0))
+		lip.position = Vector2(x - 6.0, 1268.0)
 		lip.z_index = 0
-		lip.modulate = Color(0.72, 0.66, 0.50)
+		lip.modulate = Color(0.80, 0.78, 0.62, strength)
 		geometry.add_child(lip)
 		x += width * 0.72
 		i += 1
@@ -823,65 +665,6 @@ func _add_pine(x: float, height: float) -> void:
 	tree.z_index = -8
 	tree.modulate = Color(0.82, 0.86, 0.78)
 	geometry.add_child(tree)
-
-
-func _add_wood_deck(rect: Rect2) -> void:
-	_add_wood_platform(rect)
-
-
-func _add_wood_post(x: float, top: float, bottom: float) -> void:
-	var post := _make_tiled_sprite("res://assets/ledge_wood.png", Vector2(28.0, bottom - top))
-	post.position = Vector2(x, top)
-	post.z_index = -2
-	post.modulate = Color(0.62, 0.52, 0.40)
-	geometry.add_child(post)
-
-
-func _add_wood_platform(rect: Rect2, one_way: bool = true) -> void:
-	var body := _add_solid(rect, "res://assets/ledge_wood.png", one_way, Vector2.ZERO, false)
-	var lip_h := minf(_shelf_height("res://assets/ledge_wood.png", rect.size.x), 72.0)
-	body.add_child(_make_stretch_sprite("res://assets/ledge_wood.png", Vector2(rect.size.x, lip_h)))
-	var beam := _make_tiled_sprite("res://assets/ledge_wood.png", Vector2(rect.size.x + 8.0, 40.0))
-	beam.position = Vector2(-4.0, 16.0)
-	beam.modulate = Color(0.48, 0.38, 0.28)
-	beam.z_index = -1
-	body.add_child(beam)
-	if rect.size.x >= 400.0:
-		var mass := _make_tiled_sprite("res://assets/ledge_wood.png", Vector2(rect.size.x, 88.0))
-		mass.position = Vector2(0.0, 28.0)
-		mass.modulate = Color(0.42, 0.34, 0.26)
-		mass.z_index = -2
-		body.add_child(mass)
-	if rect.position.y < 1200.0:
-		_add_wood_post(rect.position.x + 18.0, rect.position.y + rect.size.y, 1280.0)
-		_add_wood_post(rect.end.x - 40.0, rect.position.y + rect.size.y, 1280.0)
-		if rect.size.x >= 400.0:
-			_add_wood_post(rect.position.x + rect.size.x * 0.5 - 14.0, rect.position.y + rect.size.y, 1280.0)
-	body.add_to_group("ledge")
-	body.set_meta("ledge_rect", rect)
-	body.set_meta("metal", false)
-
-
-func _add_cabin_climb() -> void:
-	_add_wood_deck(Rect2(14520, 1180, 180, 36))
-	_add_wood_deck(Rect2(14720, 1080, 180, 36))
-	_add_wood_deck(Rect2(14520, 980, 180, 36))
-	_add_wood_deck(Rect2(14700, 980, 560, 40))
-	_add_solid(Rect2(15240, 820, 36, 160), "res://assets/ledge_wood.png")
-	_add_solid(Rect2(14700, 792, 576, 32), "res://assets/ledge_wood.png")
-	var porch := Polygon2D.new()
-	porch.color = Color(0.40, 0.32, 0.24, 1)
-	porch.polygon = PackedVector2Array([
-		Vector2(14700, 1020),
-		Vector2(15260, 1020),
-		Vector2(15260, 1188),
-		Vector2(14700, 1188),
-	])
-	porch.z_index = -3
-	geometry.add_child(porch)
-	_add_wood_post(14718.0, 1020.0, 1280.0)
-	_add_wood_post(14960.0, 1020.0, 1280.0)
-	_add_wood_post(15210.0, 1020.0, 1280.0)
 
 
 func _add_earth_deck(rect: Rect2) -> void:
@@ -941,51 +724,6 @@ func _add_interior_platform(rect: Rect2) -> void:
 	body.set_meta("metal", true)
 
 
-func _add_fade_band(x: float, width: float, y: float, height: float, color: Color, fade_left: float) -> void:
-	var steps := 10
-	var slice := fade_left / float(steps)
-	for i in steps:
-		var band := Polygon2D.new()
-		var alpha := color.a * float(i + 1) / float(steps)
-		band.color = Color(color.r, color.g, color.b, alpha)
-		var left := x + slice * float(i)
-		band.polygon = PackedVector2Array([
-			Vector2(left, y),
-			Vector2(left + slice + 1.0, y),
-			Vector2(left + slice + 1.0, y + height),
-			Vector2(left, y + height),
-		])
-		band.z_index = -17
-		geometry.add_child(band)
-	var solid := Polygon2D.new()
-	solid.color = color
-	solid.polygon = PackedVector2Array([
-		Vector2(x + fade_left, y),
-		Vector2(x + width, y),
-		Vector2(x + width, y + height),
-		Vector2(x + fade_left, y + height),
-	])
-	solid.z_index = -17
-	geometry.add_child(solid)
-
-
-func _add_floor(rect: Rect2, metal: bool) -> void:
-	var wall := "res://assets/tile_metal_wall.png" if metal else "res://assets/tile_cave_ground.png"
-	var tint := Color(0.32, 0.34, 0.38) if metal else Color(0.78, 0.80, 0.72)
-	var body := _add_solid(rect, wall, false, Vector2.ZERO, false)
-	if metal:
-		body.add_child(_make_matched_wall(wall, rect.size, tint))
-		var plate := _make_tiled_sprite("res://assets/tile_metal_floor.png", Vector2(rect.size.x + FLOOR_BLEND * 2.0, 160.0))
-		plate.position = Vector2(-FLOOR_BLEND, 0)
-		plate.modulate = Color(0.82, 0.84, 0.86)
-		_apply_edge_fade(plate, (FLOOR_BLEND * 2.0) / (rect.size.x + FLOOR_BLEND * 2.0), FLOOR_BLEND / (rect.size.x + FLOOR_BLEND * 2.0))
-		body.add_child(plate)
-	else:
-		var ground := _make_tiled_sprite(wall, Vector2(rect.size.x + FLOOR_BLEND, rect.size.y))
-		ground.modulate = tint
-		body.add_child(ground)
-
-
 func _add_clues() -> void:
 	_add_clue(Vector2(70, 1120), "Locked medkit. Scatter Gun opens it.")
 	_add_clue(Vector2(860, 1120), "SMG is up the falls")
@@ -1006,30 +744,23 @@ func _add_clues() -> void:
 	_add_clue(Vector2(8460, 900), "Armory. Take the release.")
 	_add_clue(Vector2(5880, 560), "Drop to the holding floor.")
 	_add_clue(Vector2(9320, 1120), "Walk-out gate. Needs the armory release.")
-	_add_clue(Vector2(10340, 1120), "The mountain opens into the woods.")
 	_add_clue(Vector2(11640, 1120), "High trail. SMG ammo is up here.")
-	_add_clue(Vector2(12920, 1120), "Creek bank. The ranger cabin is ahead.")
 	_add_clue(Vector2(13640, 960), "High trail cache. Scatter ammo.")
-	_add_clue(Vector2(14440, 1120), "Ranger cabin. The key opens the road gate.")
-	_add_clue(Vector2(14880, 900), "Cabin key")
-	_add_clue(Vector2(15540, 1120), "Road gate. Needs the cabin key.")
+	_add_clue(Vector2(14270, 1060), "The key is on the porch.")
 	_add_clue(Vector2(17240, 1120), "Timber yard. The town is further on.")
 	_add_clue(Vector2(17780, 960), "Yard cache. SMG ammo.")
 	_add_clue(Vector2(18840, 1120), "Outskirts. The city street is ahead.")
 	_add_clue(Vector2(20600, 1120), "City street. The building is past the alley.")
 	_add_clue(Vector2(22400, 1120), "Alley. The building key is up the fire escape.")
-	_add_clue(Vector2(22880, 900), "Building key")
-	_add_clue(Vector2(23920, 1120), "Lobby gate. Needs the building key.")
-	_add_clue(Vector2(24840, 900), "Offices above. Extract is deeper in.")
-	_add_clue(Vector2(27840, 1120), "Extract. The crew comes out when the route is clear.")
+	_add_clue(Vector2(24860, 860), "Supplies up here.")
+	_add_clue(Vector2(27940, 1120), "Extract. The crew comes out when the route is clear.")
 	_add_clue(Vector2(13160, 840), "Creek overlook. Scatter ammo is up here.")
 	_add_clue(Vector2(18060, 840), "Yard shed. SMG ammo is up here.")
 	_add_clue(Vector2(27190, 840), "Office records. A cache sits above the stair.")
 	_add_clue(Vector2(6180, 1120), "The crew stays here. Clear the route out.")
 	_add_clue(Vector2(8680, 860), "This release opens the mountain. The road is still locked.")
-	_add_clue(Vector2(14940, 860), "Cabin log. The building key was taken into the city.")
+	_add_clue(Vector2(14790, 822), "Cabin log. The building key was taken into the city.")
 	_add_clue(Vector2(21420, 960), "Street cache. SMG ammo.")
-	_add_clue(Vector2(24740, 1120), "Lobby. The crew is still in the mountain.")
 
 
 func _add_clue(at: Vector2, text: String) -> void:
@@ -1039,6 +770,8 @@ func _add_clue(at: Vector2, text: String) -> void:
 	label.z_index = 6
 	label.add_theme_font_size_override("font_size", 13)
 	label.add_theme_color_override("font_color", Color(0.96, 0.9, 0.62))
+	label.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	label.add_theme_constant_override("outline_size", 4)
 	geometry.add_child(label)
 
 
@@ -1249,35 +982,6 @@ func _make_cap_tile(path: String, size: Vector2, cap_ratio: float) -> Sprite2D:
 	return sprite
 
 
-func _add_route_graybox() -> void:
-	var rooms := [
-		[MOUNTAIN_X, TREE_X, Color(0.24, 0.28, 0.22), "TREE LINE"],
-		[TREE_X, WOODS_X, Color(0.22, 0.26, 0.21), "WOODS TRAIL"],
-		[WOODS_X, CABIN_X, Color(0.21, 0.25, 0.24), "CREEK"],
-		[CABIN_X, ROAD_X, Color(0.26, 0.24, 0.20), "RANGER CABIN"],
-		[ROAD_X, YARD_X, Color(0.25, 0.23, 0.20), "LOGGING ROAD"],
-		[YARD_X, OUTSKIRTS_X, Color(0.24, 0.23, 0.21), "TIMBER YARD"],
-		[OUTSKIRTS_X, CITY_X, Color(0.23, 0.24, 0.23), "OUTSKIRTS"],
-		[CITY_X, ALLEY_X, Color(0.22, 0.23, 0.26), "CITY STREET"],
-		[ALLEY_X, LOBBY_X, Color(0.20, 0.21, 0.24), "ALLEY"],
-		[LOBBY_X, OFFICE_X, Color(0.26, 0.25, 0.24), "LOBBY"],
-		[OFFICE_X, EXTRACT_X, Color(0.25, 0.25, 0.27), "OFFICES"],
-		[EXTRACT_X, WORLD_WIDTH, Color(0.24, 0.26, 0.25), "EXTRACT"],
-	]
-	for room in rooms:
-		_add_gray_room(room[0], room[1], room[2], room[3])
-	_add_gray_room(10540.0, 10820.0, Color(0.28, 0.30, 0.24), "TREE CACHE", 900.0, 1006.0)
-	_add_gray_room(13140.0, 13640.0, Color(0.26, 0.28, 0.24), "CREEK OVERLOOK", 740.0, 826.0)
-	_add_gray_room(14700.0, 15260.0, Color(0.30, 0.26, 0.20), "CABIN PORCH", 792.0, 1020.0)
-	_add_gray_room(16280.0, 16540.0, Color(0.28, 0.26, 0.22), "ROAD DECK", 900.0, 1006.0)
-	_add_gray_room(18040.0, 18500.0, Color(0.27, 0.25, 0.21), "YARD SHED", 740.0, 826.0)
-	_add_gray_room(21780.0, 22060.0, Color(0.24, 0.25, 0.28), "STREET ROOF", 820.0, 906.0)
-	_add_gray_room(22700.0, 23140.0, Color(0.24, 0.24, 0.28), "FIRE ESCAPE", 792.0, 1020.0)
-	_add_gray_room(24820.0, 25380.0, Color(0.28, 0.27, 0.26), "OFFICE FLOOR", 792.0, 1020.0)
-	_add_gray_room(27180.0, 27380.0, Color(0.27, 0.26, 0.25), "OFFICE RECORDS", 820.0, 906.0)
-	_add_gray_room(28680.0, 28960.0, Color(0.26, 0.28, 0.26), "EXTRACT LOFT", 900.0, 1006.0)
-
-
 func _add_mountain_graybox() -> void:
 	var rooms := [
 		[0.0, 1280.0, Color(0.22, 0.24, 0.22), "CAVE MOUTH"],
@@ -1287,25 +991,12 @@ func _add_mountain_graybox() -> void:
 		[4332.0, 5600.0, Color(0.26, 0.27, 0.30), "STATION HALL"],
 		[5600.0, 7680.0, Color(0.25, 0.24, 0.26), "HOLDING"],
 		[7680.0, 9200.0, Color(0.23, 0.24, 0.27), "RECORDS"],
-		[9200.0, 10240.0, Color(0.28, 0.28, 0.26), "WALK-OUT"],
+		[9200.0, 10600.0, Color(0.28, 0.28, 0.26), "WALK-OUT"],
 	]
 	for room in rooms:
 		_add_gray_room(room[0], room[1], room[2], room[3])
 	_add_gray_room(3040.0, 3520.0, Color(0.30, 0.28, 0.24), "BARRACKS", 780.0, 880.0)
 	_add_gray_room(6440.0, 6960.0, Color(0.30, 0.26, 0.24), "CELLS", 980.0, 1080.0)
-
-
-func _add_gray_floor(rect: Rect2) -> void:
-	var floor := Polygon2D.new()
-	floor.color = Color(0.34, 0.35, 0.33)
-	floor.polygon = PackedVector2Array([
-		Vector2(rect.position.x, rect.position.y),
-		Vector2(rect.end.x, rect.position.y),
-		Vector2(rect.end.x, rect.end.y),
-		Vector2(rect.position.x, rect.end.y),
-	])
-	floor.z_index = -1
-	geometry.add_child(floor)
 
 
 func _add_gray_room(x0: float, x1: float, color: Color, title: String, top: float = 40.0, floor_y: float = 1280.0) -> void:
@@ -1327,8 +1018,10 @@ func _add_gray_room(x0: float, x1: float, color: Color, title: String, top: floa
 		Vector2(x1, top + 18.0),
 		Vector2(x0, top + 18.0),
 	])
-	ceiling.z_index = -18
+	ceiling.z_index = -20
 	geometry.add_child(ceiling)
+	if floor_y >= 1280.0:
+		floor_y = WORLD_HEIGHT
 	var floor := Polygon2D.new()
 	floor.color = color.lightened(0.12)
 	floor.polygon = PackedVector2Array([
@@ -1393,42 +1086,6 @@ func _add_mountain_rooms() -> void:
 	_add_platform(Rect2(7860, 980, 150, 26), false)
 	_add_platform(Rect2(7840, 900, 280, 26), false)
 	_add_clue(Vector2(7860, 860), "File room. Sealed until a breach charge.")
-
-
-func _add_route_rooms() -> void:
-	if not GRAYBOX_ROUTE:
-		return
-	# Door gaps stay taller than a jump. High gaps keep the trail, porch, and fire escape open.
-	_add_room_divider(MOUNTAIN_X, [[980.0, 1280.0]])
-	_add_room_divider(TREE_X, [[980.0, 1280.0]])
-	_add_room_divider(WOODS_X, [[980.0, 1280.0], [840.0, 1140.0]])
-	_add_room_divider(CABIN_X, [[980.0, 1280.0], [680.0, 940.0], [840.0, 1140.0]])
-	_add_room_divider(ROAD_X, [[980.0, 1280.0]])
-	_add_room_divider(YARD_X, [[980.0, 1280.0]])
-	_add_room_divider(OUTSKIRTS_X, [[980.0, 1280.0]])
-	_add_room_divider(CITY_X, [[980.0, 1280.0]])
-	_add_room_divider(ALLEY_X, [[980.0, 1280.0], [840.0, 1060.0]])
-	_add_room_divider(LOBBY_X, [[980.0, 1280.0]])
-	_add_room_divider(OFFICE_X, [[980.0, 1280.0], [840.0, 1040.0]])
-	_add_room_divider(EXTRACT_X, [[980.0, 1280.0]])
-
-	# Hidden caches sit off the floor path.
-	_add_earth_deck(Rect2(10540, 1180, 160, 26))
-	_add_earth_deck(Rect2(10720, 1080, 160, 26))
-	_add_earth_platform(Rect2(10560, 980, 220, 26))
-	_add_clue(Vector2(10580, 940), "Tree cache. Ammo is here.")
-
-	_add_earth_deck(Rect2(16280, 1180, 160, 26))
-	_add_earth_deck(Rect2(16460, 1080, 160, 26))
-	_add_earth_platform(Rect2(16300, 980, 220, 26))
-	_add_clue(Vector2(16320, 940), "Road deck. Ammo is here.")
-
-	_add_deck(Rect2(21620, 980, 180, 26))
-	_add_platform(Rect2(21820, 880, 220, 26), true)
-	_add_clue(Vector2(21840, 840), "Street roof. Ammo is here.")
-
-	_add_interior_platform(Rect2(28680, 980, 240, 26))
-	_add_clue(Vector2(28700, 940), "Extract loft. Ammo is here.")
 
 
 func _add_room_divider(x: float, gaps: Array) -> void:

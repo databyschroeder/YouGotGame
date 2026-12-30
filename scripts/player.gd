@@ -34,6 +34,8 @@ var invuln_timer := 0.0
 var facing := 1.0
 var dash_dir := 1.0
 var health := MAX_HEALTH
+var max_health := MAX_HEALTH
+var input_lock := 0.0
 var unlocked := {"pistol": true}
 var ammo := {"pistol": -1, "smg": 0, "scatter": 0}
 var weapon_id := "pistol"
@@ -68,6 +70,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	shoot_timer = max(shoot_timer - delta, 0.0)
+	input_lock = max(input_lock - delta, 0.0)
 	dash_cooldown = max(dash_cooldown - delta, 0.0)
 	invuln_timer = max(invuln_timer - delta, 0.0)
 	grab_cooldown = max(grab_cooldown - delta, 0.0)
@@ -77,7 +80,7 @@ func _physics_process(delta: float) -> void:
 		_update_pull_up(delta)
 		_aim_gun()
 		_update_visual_state()
-		if Input.is_action_pressed("shoot"):
+		if _wants_shoot():
 			_try_shoot()
 		return
 
@@ -85,7 +88,7 @@ func _physics_process(delta: float) -> void:
 		_update_hang()
 		_aim_gun()
 		_update_visual_state()
-		if Input.is_action_pressed("shoot"):
+		if _wants_shoot():
 			_try_shoot()
 		return
 
@@ -107,8 +110,15 @@ func _physics_process(delta: float) -> void:
 		coyote_timer = max(coyote_timer - delta, 0.0)
 		velocity.y += gravity * delta
 
-	if Input.is_action_just_pressed("jump"):
-		jump_buffer_timer = JUMP_BUFFER
+	if Input.is_action_just_pressed("jump") and input_lock <= 0.0:
+		if is_on_floor() and _wants_drop() and _on_one_way():
+			# Crouch and jump drops through a one-way deck.
+			global_position.y += 8.0
+			velocity.y = 160.0
+			coyote_timer = 0.0
+			grab_cooldown = 0.5
+		else:
+			jump_buffer_timer = JUMP_BUFFER
 	else:
 		jump_buffer_timer = max(jump_buffer_timer - delta, 0.0)
 
@@ -128,7 +138,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, SPEED * 1.6)
 
-	if Input.is_action_just_pressed("dash") and dash_cooldown <= 0.0 and not crouching:
+	if Input.is_action_just_pressed("dash") and input_lock <= 0.0 and dash_cooldown <= 0.0 and not crouching:
 		dash_timer = DASH_TIME
 		dash_cooldown = DASH_COOLDOWN
 		if direction != 0.0:
@@ -157,8 +167,15 @@ func _physics_process(delta: float) -> void:
 			_try_takedown()
 		else:
 			_try_breach()
-	elif Input.is_action_pressed("shoot"):
+	elif _wants_shoot():
 		_try_shoot()
+
+
+func _wants_shoot() -> bool:
+	if Controls.wants_touch_controls() and not Controls.using_controller:
+		# A touch also arrives as a mouse click. Only the Shoot button fires.
+		return Controls.touch_shoot
+	return Input.is_action_pressed("shoot")
 
 
 func unlock_weapon(new_weapon: String) -> void:
@@ -182,11 +199,33 @@ func add_ammo(weapon_id: String, amount: int) -> bool:
 
 
 func heal(_amount: int = 0) -> bool:
-	if dead or health >= MAX_HEALTH:
+	if dead or health >= max_health:
 		return false
-	health = MAX_HEALTH
-	health_changed.emit(health, MAX_HEALTH)
+	health = max_health
+	health_changed.emit(health, max_health)
 	return true
+
+
+func add_armor(amount: int) -> void:
+	max_health += amount
+	health = max_health
+	health_changed.emit(health, max_health)
+
+
+func _on_one_way() -> bool:
+	var space := get_world_2d().direct_space_state
+	var found := false
+	for dx in [-12.0, 0.0, 12.0]:
+		var from := global_position + Vector2(dx, 30.0)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters2D.create(from, from + Vector2(0, 24), 1))
+		if hit.is_empty():
+			continue
+		for child in (hit["collider"] as Node).get_children():
+			if child is CollisionShape2D:
+				if not child.one_way_collision:
+					return false
+				found = true
+	return found
 
 
 func take_weapon_hit(damage: int, _weapon_id: String = "", _from_dir: Vector2 = Vector2.ZERO) -> void:
@@ -195,7 +234,7 @@ func take_weapon_hit(damage: int, _weapon_id: String = "", _from_dir: Vector2 = 
 	health = max(health - damage, 0)
 	invuln_timer = 0.85
 	Sfx.play("hurt")
-	health_changed.emit(health, MAX_HEALTH)
+	health_changed.emit(health, max_health)
 	if health <= 0:
 		dead = true
 		died.emit()
@@ -218,9 +257,15 @@ func _aim_gun() -> void:
 		mouse_aim_latched = false
 
 	aiming = false
+	var no_mouse: bool = Controls.using_controller or Controls.wants_touch_controls()
+	if no_mouse:
+		mouse_aim_timer = 0.0
+		mouse_aim_latched = false
 	if stick.length() > 0.28:
 		aim_dir = stick.normalized()
 		aiming = true
+	elif no_mouse:
+		aim_dir = Vector2(facing, -0.15 if crouching else 0.0).normalized()
 	elif mouse_aim_timer > 0.0 or mouse_aim_latched or Input.is_action_pressed("shoot"):
 		var mouse_aim := get_global_mouse_position() - gun.global_position
 		if mouse_aim.length() > 0.001:
@@ -286,7 +331,9 @@ func _try_breach() -> bool:
 	for seal in get_tree().get_nodes_in_group("breach_seal"):
 		if not is_instance_valid(seal):
 			continue
-		if global_position.distance_to(seal.global_position) > 70.0:
+		# Seal origin is its top-left corner. Measure from the middle of the door.
+		var offset: Vector2 = global_position - (seal.global_position + Vector2(22, 80))
+		if absf(offset.x) > 90.0 or absf(offset.y) > 90.0:
 			continue
 		if seal.has_method("try_open"):
 			if seal.try_open(self):
@@ -319,7 +366,7 @@ func sight_point() -> Vector2:
 
 
 func _try_shoot() -> void:
-	if shoot_timer > 0.0 or bullet_scene == null:
+	if shoot_timer > 0.0 or bullet_scene == null or input_lock > 0.0:
 		return
 	var data: Dictionary = WeaponDB.get_weapon(weapon_id)
 	if ammo[weapon_id] == 0:

@@ -26,7 +26,7 @@ func _run() -> void:
 		_fail("Touch controls stayed hidden during phone play")
 		return
 
-	var needed := ["Jump", "Shoot", "Dash", "Crouch", "Knock", "Path", "Goal", "Map", "Gun", "New", "Pause"]
+	var needed := ["Jump", "Shoot", "Dash", "Crouch", "Knock", "Path", "Goal", "Map", "Gun", "Pause"]
 	var found := {}
 	for child in touch.get_children():
 		if child is Button:
@@ -44,6 +44,31 @@ func _run() -> void:
 	_release("jump")
 	if player.global_position.y >= start_y - 8.0 and player.velocity.y >= 0.0:
 		_fail("Jump button did not lift the hero")
+		return
+
+	# Two fingers at once: hold the stick and press Shoot.
+	var shoot: Button = null
+	var pause: Button = null
+	for child in touch.get_children():
+		if child.text == "Shoot":
+			shoot = child
+		elif child.text == "Pause":
+			pause = child
+	touch._handle_touch(0, touch._stick_center() + Vector2(60, 0), true)
+	touch._handle_touch(1, shoot.get_global_rect().get_center(), true)
+	if controls.touch_move < 0.5 or not controls.touch_shoot:
+		_fail("Moving and shooting together did not work on touch")
+		return
+	touch._handle_touch(1, Vector2.ZERO, false)
+	touch._handle_touch(0, Vector2.ZERO, false)
+	if controls.touch_shoot or controls.touch_move != 0.0:
+		_fail("Touch input stuck after release")
+		return
+	touch._handle_touch(0, pause.get_global_rect().get_center(), true)
+	for i in 4:
+		await process_frame
+	if not main.paused:
+		_fail("Touch Pause did not open the menu")
 		return
 
 	print("TOUCH_TEST_PASS")

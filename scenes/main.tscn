@@ -147,26 +147,6 @@ position = Vector2(8060, 864)
 weapon_id = "scatter"
 amount = 12
 
-[node name="TreeAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
-position = Vector2(10640, 944)
-weapon_id = "smg"
-amount = 40
-
-[node name="DeckAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
-position = Vector2(16380, 944)
-weapon_id = "scatter"
-amount = 12
-
-[node name="RoofAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
-position = Vector2(21920, 844)
-weapon_id = "smg"
-amount = 40
-
-[node name="LoftAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
-position = Vector2(28780, 944)
-weapon_id = "scatter"
-amount = 12
-
 [node name="SMG" parent="Pickups" instance=ExtResource("5_pickup")]
 position = Vector2(1720, 1048)
 weapon_id = "smg"
@@ -234,12 +214,6 @@ position = Vector2(25040, 944)
 
 [node name="ExtractMedkit" parent="." instance=ExtResource("8_medkit")]
 position = Vector2(28240, 1236)
-
-[node name="TreeMedkit" parent="." instance=ExtResource("8_medkit")]
-position = Vector2(10720, 944)
-
-[node name="RoofMedkit" parent="." instance=ExtResource("8_medkit")]
-position = Vector2(21980, 844)
 
 [node name="Beacon" type="Node2D" parent="."]
 position = Vector2(1220, 1248)
@@ -427,7 +401,7 @@ kind = "turret"
 patrol_distance = 0.0
 
 [node name="RoadRifle" parent="Enemies" instance=ExtResource("4_enemy")]
-position = Vector2(16540, 1245)
+position = Vector2(16620, 1245)
 kind = "rifleman"
 patrol_distance = 80.0
 
@@ -442,7 +416,7 @@ kind = "drone"
 patrol_distance = 110.0
 
 [node name="YardRifle" parent="Enemies" instance=ExtResource("4_enemy")]
-position = Vector2(17720, 1245)
+position = Vector2(17560, 1245)
 kind = "rifleman"
 patrol_distance = 80.0
 
@@ -482,7 +456,7 @@ kind = "rifleman"
 patrol_distance = 80.0
 
 [node name="CityShield" parent="Enemies" instance=ExtResource("4_enemy")]
-position = Vector2(21580, 1245)
+position = Vector2(21620, 1245)
 kind = "shield"
 patrol_distance = 50.0
 
