@@ -35,6 +35,26 @@ func _ready() -> void:
 				_poly([Vector2(x, r.position.y), Vector2(x + 14, r.position.y), Vector2(x + 26, r.end.y), Vector2(x + 4, r.end.y)], Color(0.20, 0.22, 0.16))
 				x += 58.0
 			_rect(Rect2(r.position.x, r.position.y + r.size.y * 0.55, r.size.x, 5), Color(0.55, 0.47, 0.32))
+		"rock":
+			_rect(area, Color(0.17, 0.17, 0.16))
+			for i in int(area.size.x * area.size.y / 900.0):
+				var c := area.position + Vector2(rng.randf() * area.size.x, rng.randf() * area.size.y)
+				c = c.clamp(area.position + Vector2(30, 24), area.end - Vector2(30, 24))
+				var g := rng.randf_range(0.15, 0.27)
+				_blob(c, rng.randf_range(16, 28), Color(g, g, g * 0.95), rng)
+			var k := Vector2(area.end.x - 70, area.position.y + 40)
+			for i in 4:
+				var n := k + Vector2(rng.randf_range(-22, 10), 26)
+				_poly([k, k + Vector2(4, 0), n + Vector2(4, 0), n], Color(0.06, 0.06, 0.06))
+				k = n
+		"steel":
+			_rect(area, Color(0.24, 0.26, 0.29))
+			var sx := area.position.x
+			while sx < area.end.x:
+				_rect(Rect2(sx, area.position.y, 3, area.size.y), Color(0.17, 0.18, 0.2))
+				sx += 100.0
+			for i in 5:
+				_rect(Rect2(area.position.x + 30, area.position.y + 50 + i * 12, 50, 5), Color(0.12, 0.13, 0.14))
 		_:
 			_rect(area, Color(0.50, 0.48, 0.46))
 			_rect(Rect2(area.position.x, area.end.y - 80, area.size.x, 80), Color(0.30, 0.31, 0.33))

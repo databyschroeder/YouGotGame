@@ -201,3 +201,70 @@ func press(action: String) -> void:
 	await tick()
 	Input.action_release(action)
 	await tick()
+
+
+# Descend through a floor grate.
+func descend(x: float) -> bool:
+	if not await walk(x):
+		return false
+	await settle()
+	if not player.on_hatch():
+		return fail("No grate at %d" % x)
+	await press("takedown")
+	for i in 20:
+		await tick()
+	await settle()
+	return true
+
+
+# Fire the grapple at a named ring, steering toward it like a player would.
+func grapple(id: String) -> bool:
+	var ring: Node2D = main.get_node("Level/Geometry/Depths/Ring" + id)
+	var g = player.grapple
+	if not g.hanging:
+		await settle()
+	var dx: float = ring.via.x - player.global_position.x
+	move(signf(dx) if absf(dx) > 60.0 else 0.0)
+	aim_at(ring.via)
+	var picked = g.find_target()
+	if picked != ring:
+		return fail("Grapple picked %s instead of %s" % [picked.name if picked else "nothing", id])
+	var was_fighting := fight
+	fight = false
+	await press("grapple")
+	move(0)
+	controls.touch_aiming = false
+	fight = was_fighting
+	for i in 240:
+		if not g.busy() or g.hanging:
+			break
+		await tick()
+	if ring.hangs:
+		return true if g.active == ring and g.hanging else fail("Did not hang on " + id)
+	await settle()
+	if player.global_position.distance_to(ring.land) > 30.0:
+		return fail("Grapple did not land at " + id)
+	return true
+
+
+# The whole trip under the mountain, from the holding room to Records.
+func depths_route() -> bool:
+	var steps := [
+		["descend", 7400.0], ["descend", 2900.0], ["descend", 5400.0], ["walk", 2350.0],
+		["walk", 6800.0], ["grapple", "Climb"], ["grapple", "SpillW"], ["grapple", "Hang1"], ["grapple", "Hang2"],
+		["grapple", "SpillE"], ["walk", 9300.0], ["grapple", "LiftMid"], ["grapple", "LiftTop"],
+		["walk", 8980.0], ["walk", 8660.0], ["grapple", "Exit"],
+	]
+	for s in steps:
+		var ok := false
+		match s[0]:
+			"descend":
+				ok = await descend(s[1])
+			"walk":
+				ok = await walk(s[1])
+			"grapple":
+				ok = await grapple(s[1])
+		if not ok:
+			return false
+		print("  ok  ", s[0], " ", s[1])
+	return true

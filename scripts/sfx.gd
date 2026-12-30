@@ -47,8 +47,33 @@ func _ready() -> void:
 	ambient_fade.bus = "Master"
 	ambient_fade.volume_db = -80.0
 	add_child(ambient_fade)
+	streams["grapple"] = _make_zip()
 	for key in PATHS:
 		streams[key] = _load_stream(PATHS[key], key == "cave" or key == "station" or key == "woods" or key == "city")
+
+
+# A short rising whir with a click at the end, made here so it needs no file.
+func _make_zip() -> AudioStreamWAV:
+	var rate := 22050
+	var count := int(rate * 0.32)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var phase := 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for i in count:
+		var t := float(i) / count
+		phase += TAU * lerpf(180.0, 900.0, t * t) / rate
+		var env := minf(t * 12.0, 1.0) * (1.0 - t)
+		var s := (sin(phase) * 0.5 + sin(phase * 2.01) * 0.2 + rng.randf_range(-0.25, 0.25)) * env
+		if t < 0.06:
+			s += rng.randf_range(-0.6, 0.6) * (1.0 - t / 0.06)
+		data.encode_s16(i * 2, int(clampf(s, -1.0, 1.0) * 20000.0))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = rate
+	wav.data = data
+	return wav
 
 
 func _process(delta: float) -> void:

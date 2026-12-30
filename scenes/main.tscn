@@ -52,7 +52,7 @@ weapon_id = "smg"
 amount = 40
 
 [node name="Release" parent="Pickups" instance=ExtResource("13_release")]
-position = Vector2(8680, 944)
+position = Vector2(8980, 2004)
 
 [node name="WoodsAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
 position = Vector2(12220, 964)

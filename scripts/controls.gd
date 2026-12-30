@@ -7,6 +7,31 @@ var touch_aim := Vector2.ZERO
 var touch_aiming := false
 var scripted := false
 var touch_shoot := false
+var has_grapple := false
+
+
+func _ready() -> void:
+	if InputMap.has_action("grapple"):
+		return
+	InputMap.add_action("grapple", 0.5)
+	var key := InputEventKey.new()
+	key.physical_keycode = KEY_C
+	InputMap.action_add_event("grapple", key)
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_RIGHT
+	InputMap.action_add_event("grapple", click)
+	var trigger := InputEventJoypadMotion.new()
+	trigger.axis = JOY_AXIS_TRIGGER_LEFT
+	trigger.axis_value = 1.0
+	InputMap.action_add_event("grapple", trigger)
+
+
+func grapple_hint() -> String:
+	if using_controller:
+		return "LT"
+	if wants_touch_controls():
+		return "Grapple"
+	return "C"
 
 
 func _input(event: InputEvent) -> void:
@@ -71,5 +96,9 @@ func hint_text() -> String:
 	if wants_touch_controls() and not using_controller:
 		return "Left stick: move    Drag on the right: aim    Crouch + Jump: drop down"
 	if using_controller:
+		if has_grapple:
+			return "A: jump  B: dash  LT: grapple  X: knock out  RT: shoot  LB/RB: guns  Down: crouch  Y: path  Up: goal  Back: map  Start: pause"
 		return "A: jump   B: dash   X: knock out   RT: shoot   LB/RB: guns   Down: crouch   Y: path   Up: goal   Back: map   Start: pause"
+	if has_grapple:
+		return "A/D: move  Space: jump  Shift: dash  C: grapple  F: knock out  Click: shoot  Q/E: guns  S: crouch  L: path  G: goal  M: map  Esc: pause"
 	return "A/D: move   Space: jump   Shift: dash   F: knock out   Click: shoot   Q/E: guns   S: crouch   L: path   G: goal   M: map   Esc: pause"

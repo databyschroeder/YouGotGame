@@ -4,7 +4,7 @@ $root = Split-Path $PSScriptRoot -Parent
 $logs = Join-Path $env:TEMP "yougotgame_tests"
 New-Item -ItemType Directory -Force $logs | Out-Null
 $queue = [System.Collections.Queue]::new()
-Get-ChildItem "$PSScriptRoot\*_test.gd" | Where-Object { $_.Name -ne 'shader_test.gd' } | Sort-Object { $_.Name -notmatch 'playthrough|cache' } | ForEach-Object { $queue.Enqueue($_.BaseName) }
+Get-ChildItem "$PSScriptRoot\*_test.gd" | Where-Object { $_.Name -ne 'shader_test.gd' } | Sort-Object { $_.Name -notmatch 'playthrough|cache|depths' } | ForEach-Object { $queue.Enqueue($_.BaseName) }
 $running = @()
 $failed = 0
 while ($queue.Count -gt 0 -or $running.Count -gt 0) {

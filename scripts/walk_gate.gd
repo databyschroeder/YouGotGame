@@ -1,6 +1,6 @@
 extends StaticBody2D
 
-@export var need_text := "Needs the armory release."
+@export var need_text := "Needs the gate release."
 
 @onready var visual: Sprite2D = $Visual
 @onready var label: Label = $Label

@@ -2,6 +2,8 @@ extends Node2D
 
 const Rooms := preload("res://scripts/rooms.gd")
 const Route := preload("res://scripts/route.gd")
+const Depths := preload("res://scripts/depths.gd")
+const DepthsMap := preload("res://scripts/depths_map.gd")
 const MenuScript := preload("res://scripts/menu.gd")
 const ArmorScript := preload("res://scripts/armor_pickup.gd")
 
@@ -12,8 +14,8 @@ const PLACES := [
 	{"name": "Command Complex", "x1": 4332.0, "arrival": "Cut rock gives way to steel. This is the Command Complex."},
 	{"name": "Station Hall", "x1": 5600.0, "arrival": "The blast door opens into the station hall. The crew is held deeper in."},
 	{"name": "Holding", "x1": 7680.0, "arrival": "This is the holding room. The station crew stays here until the route is clear."},
-	{"name": "Records", "x1": 9200.0, "arrival": "This is Records. The armory release is above. A return passage runs back to the holding room."},
-	{"name": "Walk-out", "x1": 10240.0, "arrival": "This is the walk-out. The gate opens with the armory release."},
+	{"name": "Records", "x1": 9200.0, "arrival": "This is Records. The armory is above. A return passage runs back to the holding room."},
+	{"name": "Walk-out", "x1": 10240.0, "arrival": "This is the walk-out. The gate opens from Gate Control, deep under the station."},
 	{"name": "Tree Line", "x1": 11520.0, "arrival": "The mountain opens into the woods. The crew still needs a way out."},
 	{"name": "Woods Trail", "x1": 12800.0, "arrival": "This is the woods trail. A high path runs above the floor."},
 	{"name": "Creek", "x1": 14336.0, "arrival": "This is the creek bank. The ranger cabin is ahead."},
@@ -34,7 +36,7 @@ const MISSION := [
 	"SMG recovered. The high rock runs on above the path. The blast door needs the Scatter Gun.",
 	"Scatter Gun ready. Break the blast door. The same gun opens the cave-mouth medkit and the tunnel cache.",
 	"Door is down. The crew is held deeper in the station. Stores are above. A service passage runs back to the tunnels.",
-	"The crew is in holding. They stay here. The walk-out gate is sealed. The armory release is in Records.",
+	"The walk-out gate is sealed from below. The crew says their engineer fled into the lower levels.",
 	"Release taken. The mountain is open. The crew stays in holding. The woods are beyond the gate.",
 	"The logging road is blocked. The ranger cabin key is above the creek. Caches sit off the floor path.",
 	"Cabin key taken. The road is open. The city is past the timber yard.",
@@ -82,10 +84,14 @@ var spawned: Array[String] = []
 var checkpoint := {}
 var room_id := ""
 var shown_line := ""
+var cam_bottom := 1440.0
+var cam_lift := 0.0
+var prompting := false
 
 
 func _ready() -> void:
 	_spawn_route()
+	Controls.has_grapple = false
 	remaining = enemies.get_child_count()
 	for enemy in enemies.get_children():
 		if enemy.has_signal("died"):
@@ -132,7 +138,7 @@ func _spawn_route() -> void:
 		item.caption = lock["caption"]
 		item.position = lock["at"]
 		pickups.add_child(item)
-	for entry in Route.SPAWNS:
+	for entry in Route.SPAWNS + Depths.DEEP_SPAWNS:
 		var kind: String = entry[1]
 		var node: Node2D
 		var parent: Node = self
@@ -147,6 +153,8 @@ func _spawn_route() -> void:
 				node = load("res://scenes/medkit.tscn").instantiate()
 			"charge":
 				node = load("res://scenes/charge_pickup.tscn").instantiate()
+			"grapple":
+				node = preload("res://scripts/grapple_pickup.gd").new()
 			"seal":
 				node = load("res://scenes/breach_seal.tscn").instantiate()
 				lift = 160.0
@@ -157,7 +165,7 @@ func _spawn_route() -> void:
 		node.position = Vector2(entry[2], entry[3] - lift)
 		parent.add_child(node)
 		spawned.append(("Pickups/" if parent == pickups else "") + entry[0])
-	for entry in Route.GUARDS:
+	for entry in Route.GUARDS + Depths.DEEP_GUARDS:
 		var guard: Node2D = load("res://scenes/enemy.tscn").instantiate()
 		guard.name = entry[0]
 		guard.kind = entry[1]
@@ -165,6 +173,9 @@ func _spawn_route() -> void:
 		guard.patrol_distance = entry[4]
 		guard.keep_ledge = true
 		enemies.add_child(guard)
+		# Guards on the westbound stretches below start out facing the way the hero comes from.
+		if (entry[3] > 1300.0 and entry[3] < 2100.0 and entry[2] < 7400.0) or (entry[3] > 2900.0 and entry[2] < 5400.0):
+			guard.facing = 1.0
 		spawned.append("Enemies/" + entry[0])
 
 
@@ -189,10 +200,11 @@ func _process(delta: float) -> void:
 	var view := get_viewport_rect().size
 	var line_y := view.y - 40.0
 	if Controls.wants_touch_controls():
-		line_y = view.y - 290.0
+		line_y = view.y - (320.0 if player.has_grapple else 290.0)
 	message_label.offset_top = line_y
 	message_label.offset_bottom = line_y + 32.0
 	_update_place()
+	_update_camera(delta)
 	_pulse_beacon(delta)
 	_watch_crew()
 	if player.dead:
@@ -202,6 +214,8 @@ func _process(delta: float) -> void:
 		if arrival_timer == 0.0:
 			mission_step = -1
 			_refresh_mission()
+		_refresh_goal()
+		_update_guide()
 		return
 	_refresh_mission()
 	_refresh_goal()
@@ -213,6 +227,37 @@ func _process(delta: float) -> void:
 		if save_timer >= 4.0:
 			save_timer = 0.0
 			save_rescue()
+
+
+# The camera stays above ground until the hero goes down a hatch.
+func _update_camera(delta: float, snap: bool = false) -> void:
+	var want: float = DepthsMap.BOTTOM if DepthsMap.below(player.global_position) else 1440.0
+	if want < cam_bottom:
+		cam_bottom = minf(cam_bottom, maxf(want, player.global_position.y + 400.0))
+	cam_bottom = want if snap else move_toward(cam_bottom, want, delta * 2400.0)
+	player.camera.limit_bottom = int(cam_bottom)
+	player.camera.limit_right = 10000 if DepthsMap.below(player.global_position) else 29440
+	var half := get_viewport_rect().size.y * 0.5
+	var low := maxf(cam_bottom - half, half)
+	var y: float = player.global_position.y
+	var lift := _camera_center(half, low) - clampf(y, half, low)
+	cam_lift = lift if snap else move_toward(cam_lift, lift, delta * 420.0)
+	player.camera.position.y = 0.0 if absf(cam_lift) < 0.5 else clampf(y, half, low) + cam_lift - y
+
+
+# Below ground the floor sits near the bottom of the screen. A ring in reach pulls the view up to show it.
+func _camera_center(half: float, low: float) -> float:
+	var here: Vector2 = player.global_position
+	var center := clampf(here.y, half, low)
+	var g = player.grapple
+	if DepthsMap.below(here) and not g.hanging:
+		center = clampf(DepthsMap.floor_under(here) + 130.0 - half, here.y - 190.0, here.y)
+	var focus: Node2D = g.target
+	if focus and is_instance_valid(focus) and not g.busy():
+		var show: float = minf(focus.global_position.y, focus.via.y - 70.0) + half - 170.0
+		if show < center:
+			center = maxf(show, here.y - (half - 120.0))
+	return clampf(center, half, low)
 
 
 func _notification(what: int) -> void:
@@ -316,7 +361,7 @@ func _on_exit_entered(body: Node) -> void:
 		message_label.text = "The crew is still held deeper in the station."
 		return
 	if not release_taken:
-		message_label.text = "The walk-out gate needs the armory release."
+		message_label.text = "The walk-out gate needs the release from Gate Control."
 		return
 	if not key_taken:
 		message_label.text = "The logging road is blocked. The ranger cabin key opens the gate."
@@ -336,6 +381,8 @@ func _refresh_mission() -> void:
 	var step := _mission_step()
 	var lock := _active_lock()
 	var line: String = lock["line"] if not lock.is_empty() else MISSION[step]
+	if step == 5 and player.has_grapple:
+		line = "Gate Control holds the release. The only way in climbs up through the spillway."
 	if step == mission_step and line == shown_line:
 		return
 	mission_step = step
@@ -368,6 +415,26 @@ func take_lock(id: String) -> void:
 	show_note(lock["done"])
 	save_rescue()
 	_mark_checkpoint()
+
+
+func take_grapple() -> void:
+	if player.has_grapple:
+		return
+	_give_grapple()
+	mission_step = -1
+	_refresh_status()
+	_refresh_mission()
+	_refresh_goal()
+	show_note("The engineer's grapple. Face a steel ring and press %s. Gate Control is up through the spillway, east of here." % Controls.grapple_hint())
+	arrival_timer = 7.0
+	save_rescue()
+	_mark_checkpoint()
+
+
+func _give_grapple() -> void:
+	player.has_grapple = true
+	locks["grapple"] = true
+	Controls.has_grapple = true
 
 
 func _mission_step() -> int:
@@ -412,6 +479,9 @@ func _update_place() -> void:
 					show_note("Hidden cache found: %s." % room["name"])
 			elif room.has("arrival") and not won:
 				show_note(room["arrival"])
+			if room.get("check", false):
+				_mark_checkpoint()
+				save_rescue()
 		else:
 			Sfx.set_place(place)
 			if not room.has("rect"):
@@ -552,13 +622,13 @@ func _arrival_for(place: String) -> String:
 		"Holding":
 			return "This is the holding room. The station crew stays here until the route is clear."
 		"Records":
-			return "This is Records. The armory release is above. A return passage runs back to the holding room."
+			return "This is Records. The armory is above. A return passage runs back to the holding room."
 		"Armory":
-			return "This is the armory. The release here opens the walk-out gate."
+			return "This is the armory. The gate release was moved to the lower levels."
 		"Return Passage":
 			return "This return passage runs back to the holding room."
 		"Walk-out":
-			return "This is the walk-out. The gate opens with the armory release."
+			return "This is the walk-out. The gate opens from Gate Control, deep under the station."
 		"Tree Line":
 			return "The mountain opens into the woods. The crew stays in holding until the route is clear."
 		"Woods Trail":
@@ -599,7 +669,7 @@ func _arrival_for(place: String) -> String:
 func _watch_crew() -> void:
 	if crew_found or not door_open or player.dead:
 		return
-	if player.global_position.x > 5960.0:
+	if player.global_position.x > 5960.0 and not DepthsMap.below(player.global_position):
 		crew_found = true
 		mission_step = -1
 		_refresh_mission()
@@ -623,7 +693,9 @@ func _goal_now() -> String:
 		4:
 			return "Find the crew in holding"
 		5:
-			return "Get the armory release"
+			if player.has_grapple:
+				return "Climb the spillway to Gate Control and take the release"
+			return "Find the engineer at the bottom of the lower levels"
 		6:
 			return "Open the walk-out gate"
 		7:
@@ -725,14 +797,21 @@ func _show_full_map() -> void:
 	var map: Control = $HUD/Map
 	menu.add_title("MAP", 28)
 	menu.add_title("Hidden caches found: %d / %d" % [map.found_caches(), map.total_caches()], 16, Color(0.95, 0.78, 0.4))
+	map.page = map.page_here()
 	full_map = Control.new()
-	full_map.custom_minimum_size = Vector2(1160, 480)
+	full_map.custom_minimum_size = Vector2(1160, 420)
 	full_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var canvas := full_map
 	canvas.draw.connect(func(): map.draw_full(canvas, Rect2(Vector2.ZERO, canvas.size)))
 	menu.add_child(canvas)
 	var back: Button = menu.add_button("Back", _show_main_menu, "Back")
 	back.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	back.custom_minimum_size.y = 44
+	var turn: Button = menu.add_button("Next area", func():
+		map.next_page()
+		canvas.queue_redraw(), "NextArea")
+	turn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	turn.custom_minimum_size.y = 44
 
 
 func _menu_back() -> void:
@@ -768,6 +847,13 @@ func _mark_checkpoint() -> void:
 	if player.dead or won:
 		return
 	checkpoint = _snapshot()
+	var here: Vector2 = player.global_position
+	if DepthsMap.below(here) and not player.is_on_floor():
+		# A checkpoint taken in midair below ground restarts on solid floor.
+		var spot: Vector2 = DepthsMap.NODES[DepthsMap.nearest(here)]
+		if spot.y != 2700.0:
+			checkpoint["x"] = spot.x
+			checkpoint["y"] = spot.y
 
 
 func _retry_data() -> Dictionary:
@@ -799,11 +885,57 @@ func _update_guide() -> void:
 	if guide == null or player.dead:
 		return
 	var lock := _active_lock()
+	var here := player.global_position
+	var goal_at: Vector2 = lock["at"] if not lock.is_empty() else _guide_target()
+	if DepthsMap.below(here) or DepthsMap.below(goal_at):
+		guide.set_path(_deep_path(here, goal_at, lock), goal_at)
+		return
 	if not lock.is_empty():
 		guide.set_path(_lock_path(lock), lock["at"])
 		return
-	var target := _guide_target()
-	guide.set_path(_guide_path(target), target)
+	guide.set_path(_guide_path(goal_at), goal_at)
+
+
+func _deep_have() -> Dictionary:
+	return {"grapple": player.has_grapple, "release": release_taken, "lift_out": release_taken and player.has_grapple}
+
+
+# Follows the walking graph under the mountain, joined to the surface path at a hatch.
+func _deep_path(here: Vector2, target: Vector2, lock: Dictionary) -> PackedVector2Array:
+	var have := _deep_have()
+	var path := PackedVector2Array()
+	var ids: Array
+	if not DepthsMap.below(here):
+		ids = DepthsMap.find("entry", [DepthsMap.nearest(target)], have)
+		path = _guide_path(DepthsMap.NODES["entry"])
+	elif DepthsMap.below(target):
+		path.append(here)
+		ids = DepthsMap.find(DepthsMap.nearest(here), [DepthsMap.nearest(target)], have)
+	else:
+		path.append(here)
+		ids = DepthsMap.find(DepthsMap.nearest(here), ["entry", "exit"], have)
+	if DepthsMap.below(here) and ids.size() > 1:
+		# Already on the way to the second point: skip the one behind.
+		var a: Vector2 = DepthsMap.NODES[ids[0]]
+		var b: Vector2 = DepthsMap.NODES[ids[1]]
+		if absf(a.y - b.y) < 10.0 and absf(here.y - a.y) < 200.0 and (here.x - a.x) * (b.x - a.x) > 0.0:
+			ids.pop_front()
+	for id in ids:
+		path.append(DepthsMap.NODES[id])
+	if ids.is_empty():
+		path.append(target)
+		return path
+	if DepthsMap.below(target):
+		path.append(target)
+		return path
+	var out: Vector2 = DepthsMap.NODES[ids[ids.size() - 1]]
+	if lock.is_empty():
+		path.append_array(_guide_path(target, out))
+	else:
+		path.append_array(_guide_path(lock["path"][0], out))
+		for i in range(1, lock["path"].size()):
+			path.append(lock["path"][i])
+	return path
 
 
 func _lock_path(lock: Dictionary) -> PackedVector2Array:
@@ -842,7 +974,7 @@ func _guide_target() -> Vector2:
 		4:
 			return Vector2(6190, 1200)
 		5:
-			return Vector2(8680, 944)
+			return DepthsMap.RELEASE_AT if player.has_grapple else DepthsMap.GRAPPLE_AT
 		6:
 			return Vector2(9600, 1200)
 		7:
@@ -855,9 +987,9 @@ func _guide_target() -> Vector2:
 			return Vector2(29000, 1200)
 
 
-func _guide_path(target: Vector2) -> PackedVector2Array:
+func _guide_path(target: Vector2, from: Vector2 = Vector2.INF) -> PackedVector2Array:
 	var path := PackedVector2Array()
-	var start := player.global_position
+	var start := player.global_position if from == Vector2.INF else from
 	path.append(start)
 	var floor_y := 1240.0
 	if absf(start.y - floor_y) > 50.0 and absf(start.x - target.x) > 180.0:
@@ -893,10 +1025,6 @@ func _guide_climbs(target: Vector2) -> Array[Vector2]:
 	elif target.x < 4300.0:
 		climbs.append(Vector2(3920, 1140))
 		climbs.append(Vector2(4080, 1040))
-	elif target.x < 9000.0:
-		climbs.append(Vector2(8080, 1140))
-		climbs.append(Vector2(8300, 1040))
-		climbs.append(Vector2(8600, 940))
 	elif target.x < 16000.0:
 		climbs.append(Vector2(14540, 1140))
 		climbs.append(Vector2(14880, 980))
@@ -925,6 +1053,8 @@ func _refresh_goal() -> void:
 	if not crew_found:
 		needed.append("crew")
 	if not release_taken:
+		if not player.has_grapple:
+			needed.append("grapple")
 		needed.append("release")
 	if not locks.get("winch", false) and not key_taken:
 		needed.append("winch handle")
@@ -954,11 +1084,40 @@ func _apply_goal_visibility() -> void:
 func _prompt_actions() -> void:
 	if player.dead or won:
 		return
+	if arrival_timer > 0.0:
+		return
+	var touch: bool = Controls.wants_touch_controls() and not Controls.using_controller
+	if player.takedown_target == null and player.on_hatch():
+		prompting = true
+		if touch:
+			message_label.text = "Floor grate. Tap Down to go below."
+		elif Controls.using_controller:
+			message_label.text = "Floor grate. Press X to go below."
+		else:
+			message_label.text = "Floor grate. Press F to go below."
+		return
+	if player.takedown_target == null and not player.has_grapple and _near_ring():
+		prompting = true
+		message_label.text = "A steel ring hangs up there. Some kind of grapple could reach it."
+		return
+	if prompting and player.takedown_target == null:
+		prompting = false
+		message_label.text = shown_line
 	if player.takedown_target != null and arrival_timer <= 0.0:
+		prompting = true
 		if Controls.wants_touch_controls() and not Controls.using_controller:
 			message_label.text = "Soldier walking away. Tap Knock to knock him out."
 		else:
 			message_label.text = "Soldier walking away. Press %s to knock him out." % _knock_hint()
+
+
+func _near_ring() -> bool:
+	for ring in get_tree().get_nodes_in_group("grapple_anchor"):
+		var d: Vector2 = ring.global_position - player.global_position
+		if ring.enabled and not ring.hangs and absf(d.x) < 140.0 and d.y < -150.0 and d.y > -600.0:
+			if not player.grapple._blocked(player.global_position, ring.global_position):
+				return true
+	return false
 
 
 func _knock_hint() -> String:
@@ -1021,12 +1180,15 @@ func take_release() -> void:
 	if release_taken:
 		return
 	release_taken = true
+	$Level/Geometry/Depths.open_control()
 	var gate := get_node_or_null("WalkGate")
 	if gate and gate.has_method("open_gate"):
 		gate.open_gate()
 	mission_step = -1
 	_refresh_status()
 	_refresh_mission()
+	show_note("Gate release taken. The walk-out gate and the hatch up to Records are open.")
+	arrival_timer = 5.0
 	save_rescue()
 	_mark_checkpoint()
 
@@ -1082,6 +1244,11 @@ func load_rescue(data: Dictionary = {}) -> void:
 	player.max_health = int(data.get("max_health", player.MAX_HEALTH))
 	player.health = int(data.get("health", player.max_health))
 	locks = (data.get("locks", {}) as Dictionary).duplicate()
+	if locks.get("grapple", false):
+		_give_grapple()
+		var tool_node := get_node_or_null("Grapple")
+		if tool_node:
+			tool_node.queue_free()
 	player.facing = float(data.get("facing", 1.0))
 	player.charges = int(data.get("charges", 0))
 	if guide:
@@ -1128,6 +1295,7 @@ func load_rescue(data: Dictionary = {}) -> void:
 	if door_open and get_node_or_null("Door"):
 		door.queue_free()
 	if release_taken:
+		$Level/Geometry/Depths.open_control()
 		var gate := get_node_or_null("WalkGate")
 		if gate:
 			gate.queue_free()
@@ -1162,6 +1330,7 @@ func load_rescue(data: Dictionary = {}) -> void:
 	Sfx.set_place(_place_name(player.global_position), room.get("sound", ""))
 	place_index = _place_index(_place_name(player.global_position))
 	room_id = room["id"]
+	_update_camera(0.0, true)
 	player.camera.reset_smoothing()
 	checkpoint = _snapshot()
 

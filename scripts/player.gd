@@ -55,12 +55,20 @@ var last_mouse := Vector2.INF
 var aiming := false
 var charges := 0
 var takedown_target: Node2D
+var has_grapple := false
+var grapple: Node2D
+var sliding_past: Array = []
+var slide_to := 0.0
 
 
 func _ready() -> void:
 	add_to_group("player")
 	camera.make_current()
 	stand_shape_pos = body_shape.position
+	grapple = Node2D.new()
+	grapple.set_script(preload("res://scripts/grapple.gd"))
+	grapple.name = "Grapple"
+	add_child(grapple)
 	_emit_weapon()
 	health_changed.emit(health, MAX_HEALTH)
 
@@ -92,6 +100,17 @@ func _physics_process(delta: float) -> void:
 			_try_shoot()
 		return
 
+	if grapple.update(delta):
+		takedown_target = null
+		hero_visual.dashing = not grapple.hanging
+		_aim_gun()
+		_update_visual_state()
+		hero_visual.hanging = grapple.hanging
+		hero_visual.on_floor = false
+		if grapple.hanging and _wants_shoot():
+			_try_shoot()
+		return
+
 	if dash_timer > 0.0:
 		dash_timer -= delta
 		velocity.x = dash_dir * DASH_SPEED
@@ -103,6 +122,10 @@ func _physics_process(delta: float) -> void:
 		return
 
 	hero_visual.dashing = false
+	if not sliding_past.is_empty() and (global_position.y + 40.0 > slide_to - 60.0 or Input.is_action_just_pressed("jump")):
+		for rung in sliding_past:
+			remove_collision_exception_with(rung)
+		sliding_past = []
 
 	if is_on_floor():
 		coyote_timer = COYOTE_TIME
@@ -111,12 +134,11 @@ func _physics_process(delta: float) -> void:
 		velocity.y += gravity * delta
 
 	if Input.is_action_just_pressed("jump") and input_lock <= 0.0:
-		if is_on_floor() and _wants_drop() and _on_one_way():
+		if on_hatch() and _wants_drop():
+			go_below()
+		elif is_on_floor() and _wants_drop() and _on_one_way():
 			# Crouch and jump drops through a one-way deck.
-			global_position.y += 8.0
-			velocity.y = 160.0
-			coyote_timer = 0.0
-			grab_cooldown = 0.5
+			drop_through()
 		else:
 			jump_buffer_timer = JUMP_BUFFER
 	else:
@@ -165,10 +187,44 @@ func _physics_process(delta: float) -> void:
 		_update_takedown()
 		if takedown_target != null:
 			_try_takedown()
+		elif on_hatch():
+			go_below()
 		else:
 			_try_breach()
 	elif _wants_shoot():
 		_try_shoot()
+
+
+func drop_through() -> void:
+	global_position.y += 8.0
+	velocity.y = 160.0
+	coyote_timer = 0.0
+	grab_cooldown = 0.5
+
+
+# Standing on a floor grate that leads below.
+func on_hatch() -> bool:
+	return _hatch() != null
+
+
+func _hatch() -> Node:
+	if not is_on_floor():
+		return null
+	for hatch in get_tree().get_nodes_in_group("hatch"):
+		var r: Rect2 = hatch.get_meta("rect")
+		if global_position.x > r.position.x + 16.0 and global_position.x < r.end.x - 16.0 and absf(global_position.y + 40.0 - r.position.y) < 6.0:
+			return hatch
+	return null
+
+
+# Slide down the ladder past every rung to the floor below.
+func go_below() -> void:
+	var hatch := _hatch()
+	sliding_past = (hatch.get_meta("rungs", []) as Array).duplicate()
+	slide_to = hatch.get_meta("bottom", 0.0)
+	for rung in sliding_past:
+		add_collision_exception_with(rung)
+	drop_through()
 
 
 func _wants_shoot() -> bool:
@@ -181,16 +237,16 @@ func _wants_shoot() -> bool:
 func unlock_weapon(new_weapon: String) -> void:
 	if not WeaponDB.DATA.has(new_weapon):
 		return
+	# Ammo found before the gun is kept and added now.
+	var saved: int = 0 if unlocked.get(new_weapon, false) else maxi(int(ammo.get(new_weapon, 0)), 0)
 	unlocked[new_weapon] = true
-	ammo[new_weapon] = WeaponDB.get_weapon(new_weapon)["ammo"]
+	ammo[new_weapon] = int(WeaponDB.get_weapon(new_weapon)["ammo"]) + saved
 	weapon_id = new_weapon
 	_emit_weapon()
 
 
 func add_ammo(weapon_id: String, amount: int) -> bool:
-	if not unlocked.get(weapon_id, false):
-		return false
-	if ammo.get(weapon_id, 0) < 0:
+	if not WeaponDB.DATA.has(weapon_id) or ammo.get(weapon_id, 0) < 0:
 		return false
 	ammo[weapon_id] = int(ammo[weapon_id]) + amount
 	if weapon_id == self.weapon_id:
@@ -237,6 +293,7 @@ func take_weapon_hit(damage: int, _weapon_id: String = "", _from_dir: Vector2 = 
 	health_changed.emit(health, max_health)
 	if health <= 0:
 		dead = true
+		grapple.release()
 		died.emit()
 
 

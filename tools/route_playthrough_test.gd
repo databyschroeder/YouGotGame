@@ -94,11 +94,11 @@ func _play() -> bool:
 		return false
 	if not _check(main.crew_found, "Crew found"):
 		return false
-	if not await _steps([["walk", 8000.0], ["hop", 8120.0, 1180.0], ["walk", 8190.0], ["hop", 8320.0, 1080.0], ["hop", 8320.0, 980.0], ["walk", 8690.0]]):
+	if not await bot.depths_route():
 		return false
-	if not _check(main.release_taken, "Armory release taken"):
+	if not _check(main.release_taken, "Gate release taken"):
 		return false
-	if not await _steps([["walk", 8100.0], ["drop"], ["drop"], ["walk", 10400.0]]):
+	if not await _steps([["walk", 10400.0]]):
 		return false
 	if not _check(main._goal_now().contains("winch"), "Goal points to the winch handle"):
 		return false

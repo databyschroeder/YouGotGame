@@ -16,7 +16,7 @@ func _run() -> void:
 		_fail("Walk-out gate is missing")
 		return
 	if main.get_node_or_null("Pickups/Release") == null:
-		_fail("Armory release is missing")
+		_fail("Gate release is missing")
 		return
 	if main.get_node_or_null("ArmoryMedkit") == null:
 		_fail("Armory medkit is missing")
@@ -48,12 +48,12 @@ func _run() -> void:
 		_fail("Return passage did not hold the player. pos=%s" % player.global_position)
 		return
 
-	player.global_position = Vector2(8680, 944)
+	player.global_position = Vector2(8980, 2000)
 	player.velocity = Vector2.ZERO
 	for i in 20:
 		await physics_frame
 	if main.release_taken != true:
-		_fail("Walking onto the armory release did not take it. pos=%s" % player.global_position)
+		_fail("Walking onto the gate release did not take it. pos=%s" % player.global_position)
 		return
 	if main.get_node_or_null("WalkGate") != null:
 		_fail("Walk-out gate stayed shut after the release")

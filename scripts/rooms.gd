@@ -3,6 +3,8 @@ extends RefCounted
 # Every room on the map. Upper rooms come first so they win over the floor room below.
 # id stays stable for saves. rect is in world pixels. row is the map row: 0 top, 1 upper, 2 middle, 3 floor.
 
+const Depths := preload("res://scripts/depths_map.gd")
+
 const UPPER := [
 	# Mountain
 	{"id": "Survey", "name": "Survey Room", "rect": Rect2(36, 960, 130, 130), "row": 2, "cache": true},
@@ -12,7 +14,7 @@ const UPPER := [
 	{"id": "Barracks", "name": "Barracks", "rect": Rect2(3040, 790, 480, 120), "row": 2},
 	{"id": "Cells", "name": "Cells", "rect": Rect2(6440, 960, 520, 150), "row": 2},
 	{"id": "Armory", "name": "Armory", "rect": Rect2(8220, 820, 620, 200), "row": 2},
-	{"id": "Return", "name": "Return Passage", "rect": Rect2(5820, 500, 3380, 200), "row": 0},
+	{"id": "Return", "name": "Return Passage", "rect": Rect2(5820, 500, 3380, 200), "row": 1},
 	{"id": "Stores", "name": "Stores", "rect": Rect2(5080, 820, 500, 200), "row": 2},
 	{"id": "Passage", "name": "Service Passage", "rect": Rect2(2960, 620, 2200, 170), "row": 1},
 	# Woods
@@ -109,6 +111,11 @@ const LOCKS := [
 
 
 static func room_at(pos: Vector2) -> Dictionary:
+	for room in Depths.ROOMS:
+		if (room["rect"] as Rect2).has_point(pos):
+			return room
+	if Depths.below(pos):
+		return _nearest_below(pos)
 	for room in UPPER:
 		var rect: Rect2 = room["rect"]
 		if rect.has_point(pos):
@@ -119,8 +126,26 @@ static func room_at(pos: Vector2) -> Dictionary:
 	return FLOOR[FLOOR.size() - 1]
 
 
+static func _nearest_below(pos: Vector2) -> Dictionary:
+	var best: Dictionary = Depths.ROOMS[0]
+	var best_d := INF
+	for room in Depths.ROOMS:
+		if room["row"] < 4 or room.get("cache", false):
+			continue
+		var r: Rect2 = room["rect"]
+		var d := pos.distance_to(pos.clamp(r.position, r.end))
+		if d < best_d:
+			best_d = d
+			best = room
+	return best
+
+
+static func side_rooms() -> Array:
+	return UPPER + Depths.ROOMS
+
+
 static func find(id: String) -> Dictionary:
-	for room in UPPER:
+	for room in side_rooms():
 		if room["id"] == id:
 			return room
 	for room in FLOOR:
@@ -130,7 +155,7 @@ static func find(id: String) -> Dictionary:
 
 
 static func all_rooms() -> Array:
-	return FLOOR + UPPER
+	return FLOOR + side_rooms()
 
 
 static func span(room: Dictionary) -> Vector2:

@@ -6,6 +6,7 @@ const TARGET_HEIGHT := 96.0
 
 var walk_phase := 0.0
 var following := false
+var floor_y := 1240.0
 var frames: Array[Texture2D] = []
 
 @onready var sprite: Sprite2D = $Sprite
@@ -13,6 +14,7 @@ var frames: Array[Texture2D] = []
 
 func _ready() -> void:
 	add_to_group("crew")
+	floor_y = global_position.y
 	z_index = 2
 	var stand: Texture2D = Art.texture("res://assets/crew_%d.png" % slot)
 	var walk: Texture2D = Art.texture("res://assets/crew_%d_walk.png" % slot)
@@ -66,7 +68,7 @@ func _process(delta: float) -> void:
 		walk_phase = 0.0
 		_show_frame(0)
 		bob = sin(Time.get_ticks_msec() * 0.002 + float(slot)) * 0.5
-	global_position.y = 1240.0
+	global_position.y = floor_y
 	_place_sprite()
 	if sprite:
 		sprite.position.y -= bob

@@ -13,6 +13,7 @@ const LAYOUT := [
 	["Knock", "takedown", Vector2(1024, 530), Vector2(116, 70)],
 	["Crouch", "crouch", Vector2(918, 630), Vector2(96, 70)],
 	["Gun", "weapon_next", Vector2(918, 550), Vector2(96, 70)],
+	["Grapple", "grapple", Vector2(1024, 450), Vector2(242, 70)],
 	["Path", "toggle_guide", Vector2(14, 200), Vector2(84, 52)],
 	["Goal", "toggle_goal", Vector2(106, 200), Vector2(84, 52)],
 	["Map", "toggle_map", Vector2(198, 200), Vector2(84, 52)],
@@ -24,6 +25,8 @@ var aim_finger := -1
 var stick_offset := Vector2.ZERO
 var held := {}
 var crouch_on := false
+var grapple_button: Button
+var knock_button: Button
 
 
 func _ready() -> void:
@@ -53,6 +56,10 @@ func _process(_delta: float) -> void:
 		release_all()
 	visible = want
 	if visible:
+		grapple_button.visible = Controls.has_grapple
+		var hero := get_tree().get_first_node_in_group("player")
+		if hero:
+			knock_button.text = "Down" if hero.takedown_target == null and hero.on_hatch() else "Knock"
 		queue_redraw()
 
 
@@ -130,7 +137,7 @@ func _set_aim(pos: Vector2) -> void:
 
 func _button_at(pos: Vector2) -> Button:
 	for child in get_children():
-		if child is Button and child.get_global_rect().has_point(pos):
+		if child is Button and child.visible and child.get_global_rect().has_point(pos):
 			return child
 	return null
 
@@ -147,6 +154,11 @@ func _add_button(caption: String, action: String, at: Vector2, box: Vector2) -> 
 	button.add_theme_font_size_override("font_size", 18)
 	button.modulate = Color(1, 1, 1, 0.82)
 	add_child(button)
+	if action == "takedown":
+		knock_button = button
+	if action == "grapple":
+		grapple_button = button
+		button.visible = false
 
 
 func _send_action(action: String, pressed: bool) -> void:

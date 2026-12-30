@@ -25,6 +25,7 @@ const GRAYBOX_MOUNTAIN := true
 const JUMP_HEIGHT := 178.0
 const TREE_X := 11520.0
 const WOODS_X := 12800.0
+const DepthsMap := preload("res://scripts/depths_map.gd")
 
 @onready var geometry: Node2D = $Geometry
 
@@ -37,7 +38,8 @@ func _ready() -> void:
 
 func _build_complex() -> void:
 	# Rock until the command arch, then steel. The change is the gateway, not a faded photo.
-	_add_solid(Rect2(0, 1280, WORLD_WIDTH, 160), "", false, Vector2.ZERO, false)
+	for piece in _floor_pieces(0.0, WORLD_WIDTH):
+		_add_solid(Rect2(piece.x, 1280, piece.y - piece.x, 160), "", false, Vector2.ZERO, false)
 	_add_ground()
 	_add_solid(Rect2(0, 0, 40, WORLD_HEIGHT), "res://assets/tile_rock_wall.png")
 	_add_solid(Rect2(WORLD_WIDTH - 40, 0, 40, WORLD_HEIGHT), "res://assets/tile_metal_wall.png")
@@ -87,6 +89,24 @@ func _build_complex() -> void:
 	route.name = "Route"
 	route.set_script(load("res://scripts/route.gd"))
 	geometry.add_child(route)
+	var depths := Node2D.new()
+	depths.name = "Depths"
+	depths.set_script(load("res://scripts/depths.gd"))
+	geometry.add_child(depths)
+
+
+# The stretches of floor between x0 and x1, leaving out the hatches down to the lower levels.
+func _floor_pieces(x0: float, x1: float) -> Array[Vector2]:
+	var pieces: Array[Vector2] = []
+	var x := x0
+	for h in DepthsMap.HATCHES:
+		if h[1] <= x0 or h[0] >= x1:
+			continue
+		if h[0] > x:
+			pieces.append(Vector2(x, h[0]))
+		x = h[1]
+	pieces.append(Vector2(x, x1))
+	return pieces
 
 
 func _add_backgrounds() -> void:
@@ -187,7 +207,8 @@ func _add_ground() -> void:
 			params["fade_from"] = x0
 			params["fade_to"] = s[1] + half
 			params["ragged"] = half * 0.6
-		_add_backdrop(s[0], Rect2(x0, 1280, x1 - x0, 160), -1, params)
+		for piece in _floor_pieces(x0, x1):
+			_add_backdrop(s[0], Rect2(piece.x, 1280, piece.y - piece.x, 160), -1, params)
 	# A soft shadow where the ground meets the backdrop hides the straight line.
 	var shadow := Polygon2D.new()
 	shadow.polygon = PackedVector2Array([Vector2(9600, 1230), Vector2(WORLD_WIDTH, 1230), Vector2(WORLD_WIDTH, 1280), Vector2(9600, 1280)])
@@ -739,11 +760,11 @@ func _add_clues() -> void:
 	_add_clue(Vector2(3180, 700), "Drop to the Deep Tunnels.")
 	_add_clue(Vector2(5720, 1120), "Holding. The crew is here.")
 	_add_clue(Vector2(2460, 980), "Scatter Gun opens the tunnel cache.")
-	_add_clue(Vector2(7720, 1120), "Records. Armory release opens the walk-out.")
+	_add_clue(Vector2(7720, 1120), "Records. The armory holds supplies.")
 	_add_clue(Vector2(8120, 820), "Armory above. Return passage right.")
-	_add_clue(Vector2(8460, 900), "Armory. Take the release.")
+	_add_clue(Vector2(8460, 900), "Armory. Supplies are here.")
 	_add_clue(Vector2(5880, 560), "Drop to the holding floor.")
-	_add_clue(Vector2(9320, 1120), "Walk-out gate. Needs the armory release.")
+	_add_clue(Vector2(9320, 1120), "Walk-out gate. Needs the gate release.")
 	_add_clue(Vector2(11640, 1120), "High trail. SMG ammo is up here.")
 	_add_clue(Vector2(13640, 960), "High trail cache. Scatter ammo.")
 	_add_clue(Vector2(14270, 1060), "The key is on the porch.")
@@ -758,7 +779,7 @@ func _add_clues() -> void:
 	_add_clue(Vector2(18060, 840), "Yard shed. SMG ammo is up here.")
 	_add_clue(Vector2(27190, 840), "Office records. A cache sits above the stair.")
 	_add_clue(Vector2(6180, 1120), "The crew stays here. Clear the route out.")
-	_add_clue(Vector2(8680, 860), "This release opens the mountain. The road is still locked.")
+	_add_clue(Vector2(8680, 860), "Note: release moved to Gate Control, below.")
 	_add_clue(Vector2(14790, 822), "Cabin log. The building key was taken into the city.")
 	_add_clue(Vector2(21420, 960), "Street cache. SMG ammo.")
 
@@ -836,7 +857,9 @@ func _add_records() -> void:
 
 	# Return passage back to the station hall. The left end drops.
 	_add_solid(Rect2(5820, 640, 3380, 24), "res://assets/tile_metal_platform.png", true, Vector2.ZERO, true, Color(0.72, 0.74, 0.78))
-	_add_solid(Rect2(5820, 512, 3380, 24), "res://assets/tile_metal_wall.png", false, Vector2.ZERO, true, Color(0.42, 0.44, 0.48))
+	# A gap in the roof leads up to the warden's office.
+	_add_solid(Rect2(5820, 512, 680, 24), "res://assets/tile_metal_wall.png", false, Vector2.ZERO, true, Color(0.42, 0.44, 0.48))
+	_add_solid(Rect2(6700, 512, 2500, 24), "res://assets/tile_metal_wall.png", false, Vector2.ZERO, true, Color(0.42, 0.44, 0.48))
 	# Climb to the return passage, clear of the armory roof and the Records floor climb.
 	_add_deck(Rect2(9000, 1180, 180, 26))
 	_add_deck(Rect2(9000, 1080, 180, 26))
