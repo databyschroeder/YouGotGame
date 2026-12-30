@@ -26,7 +26,7 @@ func _run() -> void:
 		_fail("Touch controls stayed hidden during phone play")
 		return
 
-	var needed := ["Jump", "Shoot", "Dash", "Crouch", "Knock", "Path", "Goal", "Map", "Gun", "New"]
+	var needed := ["Jump", "Shoot", "Dash", "Crouch", "Knock", "Path", "Goal", "Map", "Gun", "New", "Pause"]
 	var found := {}
 	for child in touch.get_children():
 		if child is Button:

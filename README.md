@@ -16,7 +16,7 @@ The Iron Guard has taken a civilian station inside the mountain. You start at th
 8. The road opens into the outskirts and the city. In the alley, climb the fire escape and take the building key.
 9. The lobby gate opens. Climb to the offices, then reach the green extract. The crew comes out once that route is clear. Medkits restore full health if you are hurt. They stay put while you are at full health.
 
-There are no phase walls. You walk from the Cave Mouth into the Waterfall Cavern, then the Deep Tunnels, then the Command Complex, then the Station Hall, the Holding room, Records, and the Walk-out. The mountain is laid out as rooms. Tunnel barracks sit above the high road, and holding cells sit above the holding floor. Past the mountain the route continues through the Tree Line, Woods Trail, Creek, Ranger Cabin, Logging Road, Timber Yard, Outskirts, City Street, Alley, Lobby, Offices, and Extract. Each crossing has an arch with the name of the next place. The picture, the light, and the floor change from one place into the next. Some joins still show a hard edge. A line on screen names the place when you arrive. The small map in the top-right marks the rooms you have already walked. M hides or shows it.
+There are no phase walls. You walk from the Cave Mouth into the Waterfall Cavern, then the Deep Tunnels, then the Command Complex, then the Station Hall, the Holding room, Records, and the Walk-out. The route is laid out as rooms. Tunnel barracks sit above the high road, and holding cells sit above the holding floor. Past the mountain the route continues through the Tree Line, Woods Trail, Creek, Ranger Cabin, Logging Road, Timber Yard, Outskirts, City Street, Alley, Lobby, Offices, and Extract. Each crossing has an arch with the name of the next place. A line on screen names the place when you arrive. The small map in the top-right fills a room after you walk it. M hides or shows it. Hidden caches sit off the floor path above the tree line, the creek, the logging road, the timber yard, the street, the offices, and the extract.
 
 The cave floor is mossy stone, and the rock ridges rise out of that floor. Past the command arch the floor turns to steel. Past the SMG cache, a thick rock balcony continues above the path. An ammo crate sits at the end of it. The ground route underneath stays open. Past the mountain the floor turns to dirt and pine needles, then to city pavement, then to the building floor. Woods shelves are earth and stone, not floating boards. The lobby and offices are built rooms: doors stand taller than a soldier, and desks, chairs, and plants sit at the same scale as the people walking past them. The ground fills the bottom of the view, and each place dissolves into the next.
 
@@ -32,7 +32,7 @@ Riflemen, shield troops, sentry guns, and scout drones are all targets you can b
 
 Shots, hits, doors, and pickups make sound. The cave has a low rumble and drips. Past the command arch the station has a quieter steel hum. The woods have wind and birds. The city street has a low traffic bed. The building uses the indoor hum again.
 
-The rescue saves as you go, and again when you close the window. Open the game again and it continues from that save. R starts a new rescue at the cave mouth. On a controller, Back starts a new rescue. On a phone, the on-screen controls play the same rescue.
+The game opens on a title screen. Continue rescue picks up a saved run. New rescue starts at the cave mouth. The rescue also saves as you go, and again when you close the window. Escape or P pauses. On a controller, click the right stick to pause, and Back starts a new rescue. On a phone, Pause stops the run, and the on-screen controls play the same rescue.
 
 If you die, press R, Back on a controller, or New on a phone, and the rescue begins again at the cave mouth.
 
@@ -57,6 +57,7 @@ Keyboard and mouse:
 | Hide or show the map | M |
 | Show or hide the blue path | L |
 | Show or hide the small goal | G |
+| Pause | Escape or P |
 | New rescue | R |
 
 Controller:
@@ -75,11 +76,12 @@ Controller:
 | Hide or show the map | Start |
 | Show or hide the blue path | Y |
 | Show or hide the small goal | D-pad up |
+| Pause | Right stick click |
 | New rescue | Back |
 
 Phone:
 
-Hold the phone sideways. The left stick moves. Drag on the right side to aim. Jump climbs a ledge. Crouch drops from a ledge. The other buttons shoot, dash, knock out, switch guns, show the path, show the small goal, show the map, and start a new rescue.
+Hold the phone sideways. The left stick moves. Drag on the right side to aim. Jump climbs a ledge. Crouch drops from a ledge. The other buttons shoot, dash, knock out, switch guns, show the path, show the small goal, show the map, pause, and start a new rescue.
 
 A packaged phone app is not built on this computer yet. The same rescue can be played here in Godot with those on-screen controls.
 
@@ -91,7 +93,7 @@ A packaged phone app is not built on this computer yet. The same rescue can be p
 
 ## Run it on your computer
 
-Install [Godot 4.8](https://godotengine.org/download), open this folder, and press Play. On this machine the editor is at:
+Install [Godot 4.8](https://godotengine.org/download), open this folder, and press Play. The title screen starts a new rescue or continues a saved one. On this machine the editor is at:
 
 `C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64.exe`
 

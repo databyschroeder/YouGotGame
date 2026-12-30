@@ -24,6 +24,11 @@ func _run() -> void:
 		{"name": "graybox_holding", "pos": Vector2(6200, 1240)},
 		{"name": "graybox_cells", "pos": Vector2(6680, 1040)},
 		{"name": "graybox_walkout", "pos": Vector2(9800, 1240)},
+		{"name": "graybox_tree", "pos": Vector2(11000, 1240)},
+		{"name": "graybox_cabin", "pos": Vector2(14940, 940)},
+		{"name": "graybox_city", "pos": Vector2(21200, 1240)},
+		{"name": "graybox_lobby", "pos": Vector2(24600, 1240)},
+		{"name": "graybox_extract", "pos": Vector2(28800, 1240)},
 	]
 	for shot in shots:
 		player.global_position = shot["pos"]

@@ -63,7 +63,7 @@ func wants_touch_controls() -> bool:
 
 func hint_text() -> String:
 	if wants_touch_controls() and not using_controller:
-		return "Left stick: move    Right side: aim    Buttons: jump, shoot, dash, crouch, knock out, path, goal, map, new"
+		return "Left stick: move    Right side: aim    Buttons: jump, shoot, dash, crouch, knock out, path, goal, map, pause, new"
 	if using_controller:
-		return "Left stick: move    A: jump    B: dash    X: knock out    Y: path    Up: goal    RT: shoot    LB/RB: guns    Down: crouch    Start: map    Back: new"
-	return "A/D: move    Space: jump    Shift: dash    F: knock out    L: path    G: goal    Click: shoot    S: crouch    M: map    R: new rescue"
+		return "Left stick: move    A: jump    B: dash    X: knock out    Y: path    Up: goal    RT: shoot    LB/RB: guns    Down: crouch    Start: map    Stick click: pause    Back: new"
+	return "A/D: move    Space: jump    Shift: dash    F: knock out    L: path    G: goal    Click: shoot    S: crouch    M: map    Esc: pause    R: new rescue"

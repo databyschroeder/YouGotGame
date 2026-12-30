@@ -67,9 +67,12 @@ var save_timer := 0.0
 var continued := false
 var guide: Node2D
 var goal_shown := false
+var paused := false
+var pause_layer: CanvasLayer
 
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	remaining = enemies.get_child_count()
 	for enemy in enemies.get_children():
 		if enemy.has_signal("died"):
@@ -89,12 +92,18 @@ func _ready() -> void:
 	_apply_goal_visibility()
 	_setup_guide()
 	_setup_touch()
+	_setup_pause()
+	for child in get_children():
+		if child != pause_layer:
+			child.process_mode = Node.PROCESS_MODE_PAUSABLE
 	Sfx.set_place("Cave Mouth")
 	if not SaveGame.in_test() and SaveGame.has_save():
 		load_rescue()
 
 
 func _process(delta: float) -> void:
+	if paused:
+		return
 	hint_label.text = Controls.hint_text()
 	if Controls.wants_touch_controls():
 		message_label.offset_top = 430.0
@@ -128,6 +137,12 @@ func _notification(what: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		_toggle_pause()
+		get_viewport().set_input_as_handled()
+		return
+	if paused:
+		return
 	if event is InputEventJoypadButton and event.pressed:
 		if event.button_index == JOY_BUTTON_Y and guide:
 			guide.toggle()
@@ -150,8 +165,11 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if paused:
+		return
 	if event.is_action_pressed("restart"):
 		SaveGame.clear_save()
+		get_tree().paused = false
 		get_tree().reload_current_scene()
 
 
@@ -469,6 +487,71 @@ func _setup_touch() -> void:
 	touch.name = "TouchControls"
 	touch.set_script(load("res://scripts/touch_controls.gd"))
 	$HUD.add_child(touch)
+
+
+func _setup_pause() -> void:
+	pause_layer = CanvasLayer.new()
+	pause_layer.name = "PauseLayer"
+	pause_layer.layer = 20
+	pause_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	pause_layer.visible = false
+	add_child(pause_layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.04, 0.72)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pause_layer.add_child(dim)
+	var box := VBoxContainer.new()
+	box.position = Vector2(440, 220)
+	box.size = Vector2(400, 260)
+	box.add_theme_constant_override("separation", 12)
+	pause_layer.add_child(box)
+	var title := Label.new()
+	title.text = "PAUSED"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 32)
+	title.add_theme_color_override("font_color", Color(0.95, 0.9, 0.7))
+	box.add_child(title)
+	_add_pause_button(box, "Resume", _resume_rescue)
+	_add_pause_button(box, "Title", _return_to_title)
+	_add_pause_button(box, "New rescue", _new_rescue_from_pause)
+
+
+func _add_pause_button(box: VBoxContainer, caption: String, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(0, 44)
+	button.pressed.connect(callback)
+	box.add_child(button)
+
+
+func _toggle_pause() -> void:
+	if paused:
+		_resume_rescue()
+	else:
+		paused = true
+		get_tree().paused = true
+		if pause_layer:
+			pause_layer.visible = true
+		save_rescue()
+
+
+func _resume_rescue() -> void:
+	paused = false
+	get_tree().paused = false
+	if pause_layer:
+		pause_layer.visible = false
+
+
+func _return_to_title() -> void:
+	save_rescue()
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/title.tscn")
+
+
+func _new_rescue_from_pause() -> void:
+	SaveGame.clear_save()
+	get_tree().paused = false
+	get_tree().reload_current_scene()
 
 
 func _setup_guide() -> void:
@@ -810,6 +893,10 @@ func _saved_nodes() -> Array[String]:
 		"Pickups/GalleryAmmo",
 		"Pickups/RadioAmmo",
 		"Pickups/FilesAmmo",
+		"Pickups/TreeAmmo",
+		"Pickups/DeckAmmo",
+		"Pickups/RoofAmmo",
+		"Pickups/LoftAmmo",
 		"BarracksCharge",
 		"CellsCharge",
 		"SurveySeal",
@@ -828,6 +915,8 @@ func _saved_nodes() -> Array[String]:
 		"AlleyMedkit",
 		"OfficeMedkit",
 		"ExtractMedkit",
+		"TreeMedkit",
+		"RoofMedkit",
 		"CacheSeal",
 		"TunnelSeal",
 		"Door",

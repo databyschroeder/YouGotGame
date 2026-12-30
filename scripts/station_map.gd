@@ -26,12 +26,26 @@ const ROOMS := [
 	{"name": "Escape", "rect": Rect2(100, 80, 50, 13)},
 	{"name": "Lobby", "rect": Rect2(152, 80, 50, 13)},
 	{"name": "Office", "rect": Rect2(204, 80, 46, 13)},
-	{"name": "Extract", "rect": Rect2(76, 95, 102, 13)},
-	{"name": "Barracks", "rect": Rect2(4, 110, 70, 13)},
-	{"name": "Cells", "rect": Rect2(78, 110, 70, 13)},
+	{"name": "Extract", "rect": Rect2(4, 95, 46, 13)},
+	{"name": "Overlook", "rect": Rect2(52, 95, 46, 13)},
+	{"name": "Shed", "rect": Rect2(100, 95, 50, 13)},
+	{"name": "Roof", "rect": Rect2(152, 95, 50, 13)},
+	{"name": "Loft", "rect": Rect2(204, 95, 46, 13)},
+	{"name": "Barracks", "rect": Rect2(4, 110, 46, 13)},
+	{"name": "Cells", "rect": Rect2(52, 110, 46, 13)},
+	{"name": "Hide", "rect": Rect2(100, 110, 50, 13)},
+	{"name": "Deck", "rect": Rect2(152, 110, 50, 13)},
+	{"name": "Porch", "rect": Rect2(204, 110, 46, 13)},
 ]
 
 const WORLD := [
+	{"name": "Hide", "rect": Rect2(10540, 900, 280, 140)},
+	{"name": "Deck", "rect": Rect2(16280, 900, 280, 140)},
+	{"name": "Roof", "rect": Rect2(21780, 800, 280, 140)},
+	{"name": "Loft", "rect": Rect2(28680, 900, 280, 140)},
+	{"name": "Overlook", "rect": Rect2(13140, 740, 500, 180)},
+	{"name": "Shed", "rect": Rect2(18040, 740, 460, 180)},
+	{"name": "Porch", "rect": Rect2(14700, 820, 560, 200)},
 	{"name": "Barracks", "rect": Rect2(3040, 780, 480, 140)},
 	{"name": "Cells", "rect": Rect2(6440, 980, 520, 140)},
 	{"name": "Office", "rect": Rect2(24640, 820, 760, 220)},
@@ -110,11 +124,10 @@ func _draw() -> void:
 	for room in ROOMS:
 		var rect: Rect2 = room["rect"]
 		var name: String = room["name"]
-		var fill := Color(0.12, 0.14, 0.16, 0.72)
-		if visited.get(name, false):
-			fill = Color(0.22, 0.34, 0.30, 0.78)
-		if name == current:
-			fill = Color(0.42, 0.62, 0.48, 0.86)
-		draw_rect(rect, fill)
-		var ink := Color(0.55, 0.58, 0.60) if not visited.get(name, false) else Color(0.92, 0.94, 0.88)
-		draw_string(ThemeDB.fallback_font, rect.position + Vector2(3, 10), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, ink)
+		var seen: bool = visited.get(name, false)
+		if seen:
+			var fill := Color(0.42, 0.62, 0.48, 0.86) if name == current else Color(0.22, 0.34, 0.30, 0.78)
+			draw_rect(rect, fill)
+			draw_string(ThemeDB.fallback_font, rect.position + Vector2(3, 10), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 9, Color(0.92, 0.94, 0.88))
+		else:
+			draw_rect(rect, Color(0.10, 0.12, 0.14, 0.35), false, 1.0)

@@ -147,6 +147,26 @@ position = Vector2(8060, 864)
 weapon_id = "scatter"
 amount = 12
 
+[node name="TreeAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(10640, 944)
+weapon_id = "smg"
+amount = 40
+
+[node name="DeckAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(16380, 944)
+weapon_id = "scatter"
+amount = 12
+
+[node name="RoofAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(21920, 844)
+weapon_id = "smg"
+amount = 40
+
+[node name="LoftAmmo" parent="Pickups" instance=ExtResource("9_ammo")]
+position = Vector2(28780, 944)
+weapon_id = "scatter"
+amount = 12
+
 [node name="SMG" parent="Pickups" instance=ExtResource("5_pickup")]
 position = Vector2(1720, 1048)
 weapon_id = "smg"
@@ -214,6 +234,12 @@ position = Vector2(25040, 944)
 
 [node name="ExtractMedkit" parent="." instance=ExtResource("8_medkit")]
 position = Vector2(28240, 1236)
+
+[node name="TreeMedkit" parent="." instance=ExtResource("8_medkit")]
+position = Vector2(10720, 944)
+
+[node name="RoofMedkit" parent="." instance=ExtResource("8_medkit")]
+position = Vector2(21980, 844)
 
 [node name="Beacon" type="Node2D" parent="."]
 position = Vector2(1220, 1248)

@@ -15,6 +15,7 @@ func _run() -> void:
 		"restart": 6,
 		"toggle_map": 7,
 		"toggle_goal": 11,
+		"pause": 9,
 	}
 	for action in buttons.keys():
 		if not _has_joy_button(action, buttons[action]):

@@ -21,6 +21,7 @@ func _ready() -> void:
 	_add_button("Map", "toggle_map", Vector2(1160, 630), Vector2(100, 56))
 	_add_button("Gun", "weapon_next", Vector2(1040, 470), Vector2(110, 56))
 	_add_button("New", "restart", Vector2(800, 640), Vector2(100, 56))
+	_add_button("Pause", "pause", Vector2(800, 470), Vector2(100, 56))
 	visible = Controls.wants_touch_controls()
 
 
