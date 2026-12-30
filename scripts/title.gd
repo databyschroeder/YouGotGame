@@ -2,9 +2,11 @@ extends Control
 
 const MenuScript := preload("res://scripts/menu.gd")
 const Rooms := preload("res://scripts/rooms.gd")
+const GuideScript := preload("res://scripts/user_guide.gd")
 
 var menu: VBoxContainer
 var confirming := false
+var guide: Control
 
 
 func _ready() -> void:
@@ -43,8 +45,26 @@ func _show_main() -> void:
 		menu.add_title("Saved in %s" % room["name"], 17, Color(0.7, 0.86, 0.78))
 		menu.add_button("Continue rescue", _start, "Continue")
 	menu.add_button("New rescue", _ask_new, "New")
+	menu.add_button("How to play", _show_guide, "Guide")
 	if not OS.has_feature("mobile"):
 		menu.add_button("Quit", func(): get_tree().quit(), "Quit")
+
+
+func _show_guide() -> void:
+	menu.visible = false
+	guide = GuideScript.new()
+	guide.closed.connect(func():
+		guide = null
+		menu.visible = true)
+	add_child(guide)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and is_node_ready():
+		if guide:
+			guide.close()
+		else:
+			_on_back()
 
 
 func _ask_new() -> void:

@@ -2,6 +2,10 @@
 
 A side-scrolling rescue. The camera stays locked to the side, so the place does not spin around you. The Iron Guard took a civilian station in the mountain, locked every way out, and moved the crew off the radio. You go in after the distress call, open the route through the mountain, the woods, the city, and a building, and get the crew out.
 
+## How to play
+
+Choose **How to play** on the title screen or in the pause menu for a guide inside the game. It covers the controls, moving, fighting, supplies, locks, the grapple, and the map, and ends with a step-by-step walkthrough. The guide shows the buttons for whatever you are playing with. To see another set, press Y on a controller, Tab on the keyboard, or the Controls button at the bottom.
+
 ## The mission
 
 The Iron Guard has taken a civilian station inside the mountain. You start at the cave mouth with a pistol. The line at the bottom of the screen is the job, and it changes as you move through the mountain.
@@ -41,7 +45,7 @@ Shots, hits, doors, and pickups make sound. The cave has a low rumble and drips.
 
 The game opens on a title screen. Continue rescue picks up a saved run. New rescue starts at the cave mouth, and asks first if that would erase a save. The rescue saves as you go, and again when you close the window.
 
-Pause with Escape or P, Start on a controller, or Pause on a phone. From there you can resume, open the full map, start a new rescue, or go back to the title screen. In menus, use the arrow keys, D-pad, or left stick to choose, Enter or A to select, and Escape or B to go back.
+Pause with Escape or P, Start on a controller, or Pause on a phone. From there you can resume, open the full map, read the How to play guide, start a new rescue, or go back to the title screen. In menus, use the arrow keys, D-pad, or left stick to choose, Enter or A to select, and Escape or B to go back.
 
 If you are dropped, you can retry from your last checkpoint with full health. A checkpoint is set each time you enter a new area or take something that opens a lock.
 

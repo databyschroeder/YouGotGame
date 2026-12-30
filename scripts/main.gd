@@ -5,6 +5,7 @@ const Route := preload("res://scripts/route.gd")
 const Depths := preload("res://scripts/depths.gd")
 const DepthsMap := preload("res://scripts/depths_map.gd")
 const MenuScript := preload("res://scripts/menu.gd")
+const GuideScript := preload("res://scripts/user_guide.gd")
 const ArmorScript := preload("res://scripts/armor_pickup.gd")
 
 const PLACES := [
@@ -79,6 +80,7 @@ var pause_layer: CanvasLayer
 var menu: VBoxContainer
 var menu_page := ""
 var full_map: Control
+var user_guide: Control
 var locks := {}
 var spawned: Array[String] = []
 var checkpoint := {}
@@ -775,6 +777,7 @@ func _show_main_menu() -> void:
 		menu.add_title(location_label.text, 18, Color(0.7, 0.86, 0.78))
 		menu.add_button("Resume", _resume_rescue, "Resume")
 		menu.add_button("Map", _show_full_map, "Map")
+		menu.add_button("How to play", _show_user_guide, "Guide")
 	menu.add_button("New rescue", _show_confirm, "New")
 	menu.add_button("Title screen", _return_to_title, "Title")
 
@@ -814,8 +817,21 @@ func _show_full_map() -> void:
 	turn.custom_minimum_size.y = 44
 
 
+func _show_user_guide() -> void:
+	menu_page = "guide"
+	menu.visible = false
+	user_guide = GuideScript.new()
+	user_guide.closed.connect(func():
+		user_guide = null
+		menu.visible = true
+		menu_page = "main")
+	pause_layer.add_child(user_guide)
+
+
 func _menu_back() -> void:
-	if menu_page == "map" or (menu_page == "confirm" and player.dead):
+	if menu_page == "guide":
+		user_guide.close()
+	elif menu_page == "map" or (menu_page == "confirm" and player.dead):
 		_show_main_menu()
 	elif not player.dead:
 		_resume_rescue()

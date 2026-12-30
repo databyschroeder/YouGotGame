@@ -51,10 +51,11 @@ $godot = "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64_console
 & $godot --headless --path . -s res://tools/cache_test.gd
 & $godot --headless --path . -s res://tools/depths_test.gd
 & $godot --headless --path . -s res://tools/pickup_test.gd
+& $godot --headless --path . -s res://tools/user_guide_test.gd
 & $godot --headless --path . -s res://tools/route_playthrough_test.gd
 ```
 
-Each test prints a `*_PASS` line and exits 0. Any script run from `tools/` uses its own throwaway save file, so tests never touch the real rescue. `tools/route_capture.gd` (run without `--headless`) photographs the new rooms, joins, and menus. `tools/depths_capture.gd` does the same for the lower levels and the grapple. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
+Each test prints a `*_PASS` line and exits 0. Any script run from `tools/` uses its own throwaway save file, so tests never touch the real rescue. `tools/route_capture.gd` (run without `--headless`) photographs the new rooms, joins, and menus. `tools/depths_capture.gd` does the same for the lower levels and the grapple, and `tools/user_guide_capture.gd` for each page of the guide. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
 
 ## Where things live
 
@@ -66,6 +67,8 @@ Each test prints a `*_PASS` line and exits 0. Any script run from `tools/` uses 
 | `scenes/level.tscn` | Empty level node. Geometry is built in code |
 | `scripts/title.gd` | Title buttons and the jump into the run |
 | `scripts/menu.gd` | Shared menu buttons for keyboard, mouse, controller, and touch |
+| `scripts/user_guide.gd` | The How to play screen opened from the title and pause menus |
+| `scripts/user_guide_pages.gd` | Every page and control name in that guide |
 | `scripts/main.gd` | Mission text, location name, locks, checkpoints, pause, win and death |
 | `scripts/rooms.gd` | Table of every map room, and the three locks past the mountain with their guide paths |
 | `scripts/route.gd` | Builds the upper rooms past the mountain and the ranger cabin. `SPAWNS` and `GUARDS` list what is placed there |
@@ -343,7 +346,7 @@ Shield troops ignore shots that come from the direction they are facing. Rifleme
 
 Facing follows walking. The mouse turns him after it moves, and while he stands still the gun stays on that aim. Walking without a recent mouse move returns facing to the walk, so a parked cursor does not leave him facing left. Shooting with the mouse also aims at the mouse. On a controller or touch screen, shooting without the aim stick fires straight ahead. S or Down crouches on the ground and drops from a ledge while hanging. Crouch plus jump drops through a one-way deck. Crouch lowers the body to 48 pixels and the gun. Low cover is 52 pixels tall, in the `cover` group, and draws in front of the player. Sight rays aim at `player.sight_point()`, the head when standing and the crouched head when down, so low rock hides a crouch and not a stand. Tall outcrops hide either. `tools/cover_test.gd` checks both.
 
-The rescue saves to `user://rescue.save` when the place changes, when a soldier falls, when the blast door opens, every few seconds, when the app is suspended, and when the window closes. The title screen offers Continue rescue when that save exists, and New rescue always. Starting over asks before erasing a save. Escape, P, Start on a controller, the Android back button, or Pause on a phone stops the rescue and opens Resume, Map, New rescue, and Title screen. R opens the same confirmation. A checkpoint is kept in memory on entering a floor area and on each lock. After death, Retry from checkpoint reloads it with full health, and that checkpoint is also written to the save. Saves from before the new locks treat any gate already passed as open and keep every item in the new rooms. Headless tests do not load or write the real save. `tools/save_test.gd` writes a rescue and continues it. Controller bindings are checked by `tools/input_test.gd`. Phone buttons are checked by `tools/touch_test.gd`. Title and pause are checked by `tools/title_test.gd` and `tools/pause_test.gd`.
+The rescue saves to `user://rescue.save` when the place changes, when a soldier falls, when the blast door opens, every few seconds, when the app is suspended, and when the window closes. The title screen offers Continue rescue when that save exists, and New rescue always. Starting over asks before erasing a save. Escape, P, Start on a controller, the Android back button, or Pause on a phone stops the rescue and opens Resume, Map, How to play, New rescue, and Title screen. R opens the same confirmation. A checkpoint is kept in memory on entering a floor area and on each lock. After death, Retry from checkpoint reloads it with full health, and that checkpoint is also written to the save. Saves from before the new locks treat any gate already passed as open and keep every item in the new rooms. Headless tests do not load or write the real save. `tools/save_test.gd` writes a rescue and continues it. Controller bindings are checked by `tools/input_test.gd`. Phone buttons are checked by `tools/touch_test.gd`. Title and pause are checked by `tools/title_test.gd` and `tools/pause_test.gd`.
 
 Sound lives in `scripts/sfx.gd`. The pistol, SMG, Scatter Gun, and enemy rifles each have their own shot. A hit, a kill, and a player wound are separate. The blast door clangs, the cave seals crack, and the walk-out gate opens with a heavier metal sound. Pickups and medkits have short tones. The cave loops a low rumble with drips. Past the command arch the station loops a quieter steel hum. The woods loop wind and birds. The city loops a low traffic bed. The building uses the station hum again. `tools/prepare_sfx.py` writes those sounds. `tools/sound_test.gd` checks that they load and play.
 
@@ -430,6 +433,7 @@ Check a box only when that piece is in the running game. Take the next work from
 - [x] A packaged build a person can install and play without this project folder
 - [x] A title screen, pause, and a clear way to start a new rescue or continue one
 - [x] Retry from a checkpoint after being dropped
+- [x] A How to play guide inside the game, on the title screen and in the pause menu
 - [x] A full scripted playthrough of the route, from the cave mouth to calling the crew out of the building
 - [ ] A full playthrough by hand
 
@@ -450,12 +454,13 @@ For a phone build, install Java 17 and the Android SDK, set both in Godot under 
 1. Change the code or scene.
 2. Update the section of this file that describes it.
 3. Check the matching box in the build checklist only if that piece is in the running game. Leave the rest open.
-4. If a player would notice, update `README.md` too.
+4. If a player would notice, update `README.md` and the in-game guide in `scripts/user_guide_pages.gd` too.
 5. Run the headless tests that cover the change. `smoke_test.gd` covers movement, the beacon, the door, and the mission advancing. The climb tests teleport to the SMG rock and the Scatter Gun deck, so a moved platform can fail them even when the game still feels fine.
 6. Add a dated line to the log.
 
 ## Log
 
+- 2026-12-30: Added a How to play guide to the title screen and the pause menu. Ten pages cover the mission, controls, movement, fighting, supplies, locks, the grapple, finding your way, and a two-part walkthrough. It shows the buttons for the device in use and can switch between keyboard, controller, and touch.
 - 2026-12-30: Ammo crates are always picked up, including ammo for a gun not found yet, which is added when the gun is found. Crates name their gun, and pickups show what was gained. A medkit says when health is full and now heals a hit taken while standing on it.
 - 2026-12-30: Dug three levels under the mountain, with 20 rooms and 27 guards. The crew's engineer gives the hero a grapple, which works on keyboard, mouse, controller, and touch. The gate release moved from the armory to Gate Control, reached only by grappling up the spillway. Four high nooks over the old route and four new armor caches were added. The camera follows the hero below, the blue path routes through the shafts, and the full map pages by region.
 - 2026-12-30: Built upper rooms past the mountain in front of the painted backdrops, with three new locks: the winch handle, the checkpoint pass, and the security override. Six hidden caches hold armor. A new backdrop shader removes the hard cuts in floors, walls, and repeated paintings. Rebuilt the ranger cabin. The map now follows the layout of the world, with a full map in the pause menu. Fixed controller bindings that used old button numbers: Start pauses, Back toggles the map, LB and RB switch guns. Fixed breach seals that could not be reached and controller shots that aimed at the mouse. Added checkpoints, multitouch controls, a packaged Windows build, and a scripted full playthrough.

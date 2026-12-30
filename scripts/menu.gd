@@ -118,6 +118,8 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if Engine.get_process_frames() - _opened_frame < 2:
 		return
+	# This event stops here, so tell Controls which device sent it.
+	Controls.using_controller = not (event is InputEventKey)
 	if move != 0:
 		select(index + move)
 	elif accept:
