@@ -1,5 +1,6 @@
 extends Node2D
 
+const CulvertMap := preload("res://scripts/culvert_map.gd")
 const WORLD_WIDTH := 29440.0
 const WORLD_HEIGHT := 1440.0
 const COMMAND_X := 3840.0
@@ -93,13 +94,17 @@ func _build_complex() -> void:
 	depths.name = "Depths"
 	depths.set_script(load("res://scripts/depths.gd"))
 	geometry.add_child(depths)
+	var culvert := Node2D.new()
+	culvert.name = "Culvert"
+	culvert.set_script(load("res://scripts/culvert.gd"))
+	geometry.add_child(culvert)
 
 
 # The stretches of floor between x0 and x1, leaving out the hatches down to the lower levels.
 func _floor_pieces(x0: float, x1: float) -> Array[Vector2]:
 	var pieces: Array[Vector2] = []
 	var x := x0
-	for h in DepthsMap.HATCHES:
+	for h in DepthsMap.HATCHES + CulvertMap.HATCHES:
 		if h[1] <= x0 or h[0] >= x1:
 			continue
 		if h[0] > x:
@@ -409,7 +414,7 @@ func _add_woods() -> void:
 	_add_log_cover(Rect2(11980, 1228, 120, 52))
 	_add_log_cover(Rect2(13340, 1228, 120, 52))
 	_add_log_cover(Rect2(14100, 1228, 120, 52))
-	_add_log_cover(Rect2(16360, 1228, 120, 52))
+	_add_log_cover(Rect2(16640, 1228, 120, 52))
 	_add_log_cover(Rect2(17680, 1228, 120, 52))
 	_add_log_cover(Rect2(19140, 1228, 120, 52))
 

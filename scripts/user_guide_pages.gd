@@ -87,7 +87,7 @@ const PAGES := [
 		"intro": "Signs near a lock tell you what opens it.",
 		"entries": [
 			["rock", "Blast door and rock seals", "Shoot them with the Scatter Gun until they break."],
-			["key", "Keys and passes", "Picking one up opens its gate right away. Look above or behind the gate if the way ahead is shut."],
+			["key", "Keys and passes", "Picking one up opens its gate right away. Look above or behind the gate if the way ahead is shut. The sluice wheel in the culvert opens the timber yard."],
 			["charge", "Breach charges", "Stand beside a sealed door and press {use}. The line at the bottom tells you when you are close enough. Each charge opens one door. Sealed rooms hold extra supplies."],
 			["cache", "Hidden caches", "Look behind brush, tarps, odd wall panels, and cracked rock. The map counts how many you have found."],
 		],
@@ -145,7 +145,9 @@ const PAGES := [
 		"steps": [
 			"At the creek gate, climb the ladder and go left to the fire lookout for the winch handle.",
 			"Cross the creek and climb to the ranger cabin for the cabin key.",
-			"Follow the logging road and climb the sawmill.",
+			"On the logging road, go down the hatch into the culvert.",
+			"Follow the culvert right. Grapple across the gap, go down the shaft, and take the sluice wheel.",
+			"Climb back to the road. The timber yard is open. Climb the sawmill.",
 			"Cross right over the catwalk and climb to the signal cab for the checkpoint pass.",
 			"Go through the city and climb the fire escape in the alley for the building key.",
 			"Enter the lobby and take the stairs up to the briefing room.",

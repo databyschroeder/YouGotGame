@@ -50,6 +50,14 @@ func _run() -> void:
 	var p = bot.player
 	p.unlock_weapon("smg")
 	p.unlock_weapon("scatter")
+	# The cache walk crosses the catwalk past the chained yard gate.
+	main.locks["sluice"] = true
+	for gate_name in ["YardGate", "YardChain", "Level/Geometry/Route/YardWall"]:
+		var gate := main.get_node_or_null(gate_name)
+		if gate:
+			gate.queue_free()
+	await physics_frame
+	await physics_frame
 
 	if map.visited.get("Hide", false) or map.found_caches() != 0:
 		return _fail("A hidden cache was on the map before it was found")

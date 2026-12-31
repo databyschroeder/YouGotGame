@@ -84,7 +84,7 @@ func _ready() -> void:
 	_build_building()
 	for lock in Rooms.LOCKS:
 		var style := "wood" if lock["gate_x"] < 20000.0 else ("metal" if lock["gate_x"] < 24000.0 else "slab")
-		_gate_wall(lock["gate_x"], style)
+		_gate_wall(lock["gate_x"], style, str(lock.get("wall", "")))
 
 
 # ---------- Woods ----------
@@ -474,10 +474,23 @@ func _rack(x: float, y: float) -> void:
 		_fill(Rect2(x + 12, y - 137 + i * 17, 5, 5), Color(0.3, 0.95, 0.5) if _rng.randf() < 0.7 else Color(1.0, 0.6, 0.2), -5)
 
 
-func _gate_wall(x: float, style: String) -> void:
-	_body(Rect2(x, -400, 44, 1480), false)
-	_face(Rect2(x, -200, 44, 1280), style, 0)
-	_face(Rect2(x - 20, 1016, 84, 28), style, 0)
+func _gate_wall(x: float, style: String, wall_name: String = "") -> void:
+	var body := _body(Rect2(x, -400, 44, 1480), false)
+	if wall_name == "":
+		_face(Rect2(x, -200, 44, 1280), style, 0)
+		_face(Rect2(x - 20, 1016, 84, 28), style, 0)
+		return
+	# A wall that opens later keeps its picture on the body, so both leave together.
+	body.name = wall_name
+	var face := Rect2(0, 200, 44, 1280)
+	var timber := Polygon2D.new()
+	timber.polygon = PackedVector2Array([face.position, Vector2(face.end.x, face.position.y), face.end, Vector2(face.position.x, face.end.y)])
+	timber.color = Color(0.42, 0.30, 0.18)
+	body.add_child(timber)
+	var cap := Polygon2D.new()
+	cap.polygon = PackedVector2Array([Vector2(-20, 1416), Vector2(64, 1416), Vector2(64, 1444), Vector2(-20, 1444)])
+	cap.color = Color(0.36, 0.26, 0.16)
+	body.add_child(cap)
 
 
 func _cache(id: String, rect: Rect2, kind: String) -> void:

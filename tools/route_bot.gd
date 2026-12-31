@@ -219,7 +219,9 @@ func descend(x: float) -> bool:
 
 # Fire the grapple at a named ring, steering toward it like a player would.
 func grapple(id: String) -> bool:
-	var ring: Node2D = main.get_node("Level/Geometry/Depths/Ring" + id)
+	var ring: Node2D = main.get_node_or_null("Level/Geometry/Depths/Ring" + id)
+	if ring == null:
+		ring = main.get_node("Level/Geometry/Culvert/Ring" + id)
 	var g = player.grapple
 	if not g.hanging:
 		await settle()
@@ -244,6 +246,36 @@ func grapple(id: String) -> bool:
 	await settle()
 	if player.global_position.distance_to(ring.land) > 30.0:
 		return fail("Grapple did not land at " + id)
+	return true
+
+
+# Down the logging-road hatch, across the culvert, and back up with the sluice wheel.
+func culvert_route() -> bool:
+	if player.global_position.y < 1180.0:
+		if not await drop():
+			return false
+		if player.global_position.y < 1180.0 and not await drop():
+			return false
+	var steps := [
+		["descend", 16440.0], ["walk", 17420.0], ["grapple", "CulvE"],
+		["descend", 18600.0], ["walk", 18840.0], ["climb", 18600.0, 2040.0],
+		["walk", 17940.0], ["grapple", "CulvW"],
+		["walk", 17120.0], ["climb", 17120.0, 1280.0],
+	]
+	for s in steps:
+		var ok := false
+		match s[0]:
+			"descend":
+				ok = await descend(s[1])
+			"walk":
+				ok = await walk(s[1])
+			"grapple":
+				ok = await grapple(s[1])
+			"climb":
+				ok = await climb(s[1], s[2])
+		if not ok:
+			return false
+		print("  ok  culvert ", s[0], " ", s[1])
 	return true
 
 

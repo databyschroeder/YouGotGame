@@ -74,7 +74,9 @@ func _draw() -> void:
 	draw_string(font, Vector2(190, 16), _key_hint(), HORIZONTAL_ALIGNMENT_RIGHT, 56, 12, Color(0.7, 0.75, 0.75))
 	var left := clampf(hero.x - VIEW_SPAN * 0.5, 0.0, 29440.0 - VIEW_SPAN)
 	# Four rows show at a time. The view follows the hero down into the lower levels.
-	var first := clampi(Rooms.row(room) - 2, 0, 3) if hero.x < 10240.0 else 0
+	var first := 0
+	if hero.y > 1300.0:
+		first = clampi(Rooms.row(room) - 2, 0, 3)
 	_draw_rooms(self, Rect2(8, 24, SIZE.x - 16, 66), left, left + VIEW_SPAN, false, first, 4)
 	draw_string(font, Vector2(8, 105), "Hidden caches  %d / %d" % [found_caches(), total_caches()], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color(0.95, 0.78, 0.4))
 
@@ -90,7 +92,7 @@ func next_page() -> void:
 func draw_full(canvas: CanvasItem, area: Rect2) -> void:
 	var font := ThemeDB.fallback_font
 	var region: Dictionary = Rooms.REGIONS[page]
-	var rows := 7 if page == 0 else 4
+	var rows := 7 if page == 0 else (6 if page == 1 else 4)
 	var row_h := minf((area.size.y - 40.0) / rows, 64.0)
 	var top := area.position.y + (area.size.y - rows * row_h - 30.0) * 0.5
 	var title := "%s    (%d of %d)" % [str(region["name"]).to_upper(), page + 1, Rooms.REGIONS.size()]
@@ -198,7 +200,11 @@ func _next_to_seen(room: Dictionary) -> bool:
 
 
 func _shaft_joins(a: Vector2, b: Vector2, lower: int) -> bool:
-	var shafts := {4: [Rooms.Depths.ENTRY_X, Rooms.Depths.EXIT_X], 5: [Rooms.Depths.DRAIN_X, 9400.0], 6: [Rooms.Depths.PUMP_X, 7100.0]}
+	var shafts := {
+		4: [Rooms.Depths.ENTRY_X, Rooms.Depths.EXIT_X, Rooms.Culvert.ENTRY_X, Rooms.Culvert.EXIT_X],
+		5: [Rooms.Depths.DRAIN_X, 9400.0, Rooms.Culvert.SHAFT_X],
+		6: [Rooms.Depths.PUMP_X, 7100.0],
+	}
 	for x in shafts[lower]:
 		if x >= a.x and x < a.y and x >= b.x and x < b.y:
 			return true

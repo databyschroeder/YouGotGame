@@ -4,6 +4,7 @@ extends RefCounted
 # id stays stable for saves. rect is in world pixels. row is the map row: 0 top, 1 upper, 2 middle, 3 floor.
 
 const Depths := preload("res://scripts/depths_map.gd")
+const Culvert := preload("res://scripts/culvert_map.gd")
 
 const UPPER := [
 	# Mountain
@@ -99,6 +100,15 @@ const LOCKS := [
 		"path": [Vector2(16850, 1240), Vector2(16850, 560), Vector2(19390, 560), Vector2(19390, 320), Vector2(19660, 320)],
 	},
 	{
+		"id": "sluice", "step": 12, "gate": "YardGate", "high": "YardChain", "wall": "YardWall", "gate_x": 17600.0,
+		"pickup": "Sluice", "at": Vector2(18840, 2760), "caption": "SLUICE WHEEL",
+		"need": "Needs the sluice wheel.", "short": "sluice wheel",
+		"goal": "Get the sluice wheel in the culvert under the logging road",
+		"line": "The timber yard gate is chained. A hatch on the logging road drops into the culvert.",
+		"done": "Sluice wheel taken. The timber yard gate is open.",
+		"path": [Vector2(16440, 1240), Vector2(16440, 2000), Vector2(17420, 2000), Vector2(17940, 2000), Vector2(18600, 2000), Vector2(18600, 2760), Vector2(18840, 2760)],
+	},
+	{
 		"id": "override", "step": 10, "gate": "SecurityGate", "gate_x": 27740.0,
 		"pickup": "Override", "at": Vector2(25380, 304), "caption": "SECURITY OVERRIDE",
 		"need": "Needs the security override.", "short": "security override",
@@ -114,6 +124,9 @@ static func room_at(pos: Vector2) -> Dictionary:
 	for room in Depths.ROOMS:
 		if (room["rect"] as Rect2).has_point(pos):
 			return room
+	for room in Culvert.ROOMS:
+		if (room["rect"] as Rect2).has_point(pos):
+			return room
 	if Depths.below(pos):
 		return _nearest_below(pos)
 	for room in UPPER:
@@ -127,9 +140,10 @@ static func room_at(pos: Vector2) -> Dictionary:
 
 
 static func _nearest_below(pos: Vector2) -> Dictionary:
-	var best: Dictionary = Depths.ROOMS[0]
+	var best: Dictionary = Culvert.ROOMS[0] if pos.x >= 10240.0 else Depths.ROOMS[0]
 	var best_d := INF
-	for room in Depths.ROOMS:
+	var rooms: Array = Culvert.ROOMS if pos.x >= 10240.0 else Depths.ROOMS
+	for room in rooms:
 		if room["row"] < 4 or room.get("cache", false):
 			continue
 		var r: Rect2 = room["rect"]
@@ -141,7 +155,7 @@ static func _nearest_below(pos: Vector2) -> Dictionary:
 
 
 static func side_rooms() -> Array:
-	return UPPER + Depths.ROOMS
+	return UPPER + Depths.ROOMS + Culvert.ROOMS
 
 
 static func find(id: String) -> Dictionary:

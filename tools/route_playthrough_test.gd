@@ -110,7 +110,11 @@ func _play() -> bool:
 		return false
 	if not _check(main.key_taken, "Cabin key taken"):
 		return false
-	if not await _steps([["drop"], ["walk", 15300.0], ["settle"], ["climb", 16850.0, 600.0], ["climb", 19390.0, 360.0], ["walk", 19660.0]]):
+	if not await bot.culvert_route():
+		return false
+	if not _check(main.locks.get("sluice", false), "Sluice wheel taken"):
+		return false
+	if not await _steps([["walk", 17120.0], ["settle"], ["climb", 16850.0, 600.0], ["climb", 19390.0, 360.0], ["walk", 19660.0]]):
 		return false
 	if not _check(main.locks.get("checkpoint", false), "Checkpoint pass taken"):
 		return false
