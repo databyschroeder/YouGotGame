@@ -221,7 +221,11 @@ func descend(x: float) -> bool:
 func grapple(id: String) -> bool:
 	var ring: Node2D = main.get_node_or_null("Level/Geometry/Depths/Ring" + id)
 	if ring == null:
-		ring = main.get_node("Level/Geometry/Culvert/Ring" + id)
+		ring = main.get_node_or_null("Level/Geometry/Culvert/Ring" + id)
+	if ring == null:
+		ring = main.get_node_or_null("Level/Geometry/Drain/Ring" + id)
+	if ring == null:
+		ring = main.get_node("Level/Geometry/Basement/Ring" + id)
 	var g = player.grapple
 	if not g.hanging:
 		await settle()
@@ -276,6 +280,64 @@ func culvert_route() -> bool:
 		if not ok:
 			return false
 		print("  ok  culvert ", s[0], " ", s[1])
+	return true
+
+
+# Down the city-street hatch, across the storm drain, and up into the alley with the valve.
+func drain_route() -> bool:
+	if player.global_position.y < 1180.0:
+		if not await drop():
+			return false
+		if player.global_position.y < 1180.0 and not await drop():
+			return false
+	var steps := [
+		["descend", 20720.0], ["walk", 21580.0], ["grapple", "DrainE"],
+		["descend", 22680.0], ["walk", 23240.0], ["climb", 22680.0, 2040.0],
+		["walk", 23480.0], ["climb", 23480.0, 1280.0],
+	]
+	for s in steps:
+		var ok := false
+		match s[0]:
+			"descend":
+				ok = await descend(s[1])
+			"walk":
+				ok = await walk(s[1])
+			"grapple":
+				ok = await grapple(s[1])
+			"climb":
+				ok = await climb(s[1], s[2])
+		if not ok:
+			return false
+		print("  ok  drain ", s[0], " ", s[1])
+	return true
+
+
+# Down the lobby hatch, across the basement, and up into the offices with the breaker.
+func basement_route() -> bool:
+	if player.global_position.y < 1180.0:
+		if not await drop():
+			return false
+		if player.global_position.y < 1180.0 and not await drop():
+			return false
+	var steps := [
+		["descend", 24560.0], ["walk", 25260.0], ["grapple", "BaseE"],
+		["descend", 26420.0], ["walk", 27240.0], ["climb", 26420.0, 2040.0],
+		["walk", 27080.0], ["climb", 27080.0, 1280.0],
+	]
+	for s in steps:
+		var ok := false
+		match s[0]:
+			"descend":
+				ok = await descend(s[1])
+			"walk":
+				ok = await walk(s[1])
+			"grapple":
+				ok = await grapple(s[1])
+			"climb":
+				ok = await climb(s[1], s[2])
+		if not ok:
+			return false
+		print("  ok  basement ", s[0], " ", s[1])
 	return true
 
 

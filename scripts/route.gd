@@ -84,7 +84,10 @@ func _ready() -> void:
 	_build_building()
 	for lock in Rooms.LOCKS:
 		var style := "wood" if lock["gate_x"] < 20000.0 else ("metal" if lock["gate_x"] < 24000.0 else "slab")
-		_gate_wall(lock["gate_x"], style, str(lock.get("wall", "")))
+		if lock.get("low", false):
+			_gate_short(lock["gate_x"], style, str(lock.get("wall", "")))
+		else:
+			_gate_wall(lock["gate_x"], style, str(lock.get("wall", "")))
 
 
 # ---------- Woods ----------
@@ -472,6 +475,20 @@ func _rack(x: float, y: float) -> void:
 	for i in 8:
 		_fill(Rect2(x + 8, y - 140 + i * 17, 48, 11), Color(0.20, 0.22, 0.25), -5)
 		_fill(Rect2(x + 12, y - 137 + i * 17, 5, 5), Color(0.3, 0.95, 0.5) if _rng.randf() < 0.7 else Color(1.0, 0.6, 0.2), -5)
+
+
+# A wall that stops a jump on the floor and leaves the rooms above it open.
+func _gate_short(x: float, style: String, wall_name: String) -> void:
+	var body := _body(Rect2(x, 720, 44, 560), false)
+	body.name = wall_name
+	var face := Polygon2D.new()
+	face.polygon = PackedVector2Array([Vector2.ZERO, Vector2(44, 0), Vector2(44, 560), Vector2(0, 560)])
+	face.color = Color(0.34, 0.35, 0.37) if style != "wood" else Color(0.42, 0.30, 0.18)
+	body.add_child(face)
+	var cap := Polygon2D.new()
+	cap.polygon = PackedVector2Array([Vector2(-20, 296), Vector2(64, 296), Vector2(64, 324), Vector2(-20, 324)])
+	cap.color = Color(0.22, 0.23, 0.25)
+	body.add_child(cap)
 
 
 func _gate_wall(x: float, style: String, wall_name: String = "") -> void:

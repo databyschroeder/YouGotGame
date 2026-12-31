@@ -52,7 +52,9 @@ func _run() -> void:
 	p.unlock_weapon("scatter")
 	# The cache walk crosses the catwalk past the chained yard gate.
 	main.locks["sluice"] = true
-	for gate_name in ["YardGate", "YardChain", "Level/Geometry/Route/YardWall"]:
+	main.locks["valve"] = true
+	main.locks["breaker"] = true
+	for gate_name in ["YardGate", "YardChain", "Level/Geometry/Route/YardWall", "AlleyGate", "Level/Geometry/Route/AlleyWall", "StairGate", "Level/Geometry/Route/StairWall"]:
 		var gate := main.get_node_or_null(gate_name)
 		if gate:
 			gate.queue_free()

@@ -206,7 +206,9 @@ static func describe(n: int) -> Dictionary:
 		[key, "Get the ranger cabin key"],
 		[locks.get("sluice", false) or locks.get("checkpoint", false) or building, "Get the sluice wheel"],
 		[locks.get("checkpoint", false) or building, "Get the checkpoint pass"],
+		[locks.get("valve", false) or building, "Get the drain valve"],
 		[building, "Get the building key"],
+		[locks.get("breaker", false) or locks.get("override", false), "Get the plant breaker"],
 		[locks.get("override", false), "Get the security override"],
 		[won, "Call the crew out"],
 	]

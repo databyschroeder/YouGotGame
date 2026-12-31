@@ -1,6 +1,8 @@
 extends Node2D
 
 const CulvertMap := preload("res://scripts/culvert_map.gd")
+const DrainMap := preload("res://scripts/drain_map.gd")
+const BaseMap := preload("res://scripts/basement_map.gd")
 const WORLD_WIDTH := 29440.0
 const WORLD_HEIGHT := 1440.0
 const COMMAND_X := 3840.0
@@ -98,13 +100,21 @@ func _build_complex() -> void:
 	culvert.name = "Culvert"
 	culvert.set_script(load("res://scripts/culvert.gd"))
 	geometry.add_child(culvert)
+	var drain := Node2D.new()
+	drain.name = "Drain"
+	drain.set_script(load("res://scripts/drain.gd"))
+	geometry.add_child(drain)
+	var basement := Node2D.new()
+	basement.name = "Basement"
+	basement.set_script(load("res://scripts/basement.gd"))
+	geometry.add_child(basement)
 
 
 # The stretches of floor between x0 and x1, leaving out the hatches down to the lower levels.
 func _floor_pieces(x0: float, x1: float) -> Array[Vector2]:
 	var pieces: Array[Vector2] = []
 	var x := x0
-	for h in DepthsMap.HATCHES + CulvertMap.HATCHES:
+	for h in DepthsMap.HATCHES + CulvertMap.HATCHES + DrainMap.HATCHES + BaseMap.HATCHES:
 		if h[1] <= x0 or h[0] >= x1:
 			continue
 		if h[0] > x:

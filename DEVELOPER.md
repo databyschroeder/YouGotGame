@@ -6,9 +6,9 @@ Update this guide in the same change as the code. If a change moves a pickup, ad
 
 ## What this is right now
 
-A Godot 4.8 side-scroller. The camera stays locked to the side. One continuous route, 29440 by 1440 pixels, runs from the cave mouth through the mountain, the woods, the city, and an office building. The mountain is in graybox: plain rooms and door gaps, with tunnel barracks and holding cells. Three more levels run under it, down to y = 3760. Past the mountain, upper rooms, locks, and hidden caches stand in front of the painted backdrops. Two levels run under the logging road. The on-screen job is a rescue: reach the crew beacon, take the SMG, take the Scatter Gun, break the blast door, find the crew in the holding room, go down to the lower levels for the engineer's grapple, take the gate release in Gate Control, take the winch handle, take the ranger cabin key, take the sluice wheel, take the checkpoint pass, take the building key, take the security override, and reach the extract. The crew stays in holding until that route is clear.
+A Godot 4.8 side-scroller. The camera stays locked to the side. One continuous route, 29440 by 1440 pixels, runs from the cave mouth through the mountain, the woods, the city, and an office building. The mountain is in graybox: plain rooms and door gaps, with tunnel barracks and holding cells. Three more levels run under it, down to y = 3760. Past the mountain, upper rooms, locks, and hidden caches stand in front of the painted backdrops. Two levels run under the logging road, two more run under the city, and two more run under the building. The on-screen job is a rescue: reach the crew beacon, take the SMG, take the Scatter Gun, break the blast door, find the crew in the holding room, go down to the lower levels for the engineer's grapple, take the gate release in Gate Control, take the winch handle, take the ranger cabin key, take the sluice wheel, take the checkpoint pass, take the drain valve, take the building key, take the plant breaker, take the security override, and reach the extract. The crew stays in holding until that route is clear.
 
-There are no phase walls. Location names change as the player walks. The Scatter Gun opens the command blast door, the cave-mouth medkit, and the tunnel cache. The walk-out gate opens when the gate release is taken. Gate Control can only be reached with the grapple. The creek gate opens with the winch handle. The logging-road gate opens when the cabin key is taken. The timber yard stays chained until the sluice wheel is taken. The city checkpoint opens with the checkpoint pass. The lobby gate opens when the building key is taken. The extract security gate opens with the security override.
+There are no phase walls. Location names change as the player walks. The Scatter Gun opens the command blast door, the cave-mouth medkit, and the tunnel cache. The walk-out gate opens when the gate release is taken. Gate Control can only be reached with the grapple. The creek gate opens with the winch handle. The logging-road gate opens when the cabin key is taken. The timber yard stays chained until the sluice wheel is taken. The city checkpoint opens with the checkpoint pass. The alley gate stays chained until the drain valve is taken. The lobby gate opens when the building key is taken. The stair to the server room stays chained until the plant breaker is taken. The extract security gate opens with the security override.
 
 Godot is installed at `C:\Users\jacki\AppData\Local\Godot\4.8\`. The project uses the GL Compatibility renderer so it runs on the Intel graphics in this machine. The window is 1280 by 720.
 
@@ -52,12 +52,14 @@ $godot = "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64_console
 & $godot --headless --path . -s res://tools/cache_test.gd
 & $godot --headless --path . -s res://tools/depths_test.gd
 & $godot --headless --path . -s res://tools/culvert_test.gd
+& $godot --headless --path . -s res://tools/drain_test.gd
+& $godot --headless --path . -s res://tools/basement_test.gd
 & $godot --headless --path . -s res://tools/pickup_test.gd
 & $godot --headless --path . -s res://tools/user_guide_test.gd
 & $godot --headless --path . -s res://tools/route_playthrough_test.gd
 ```
 
-Each test prints a `*_PASS` line and exits 0. Any script run from `tools/` uses its own throwaway save file, so tests never touch the real rescue. `tools/route_capture.gd` (run without `--headless`) photographs the new rooms, joins, and menus. `tools/depths_capture.gd` does the same for the lower levels and the grapple, `tools/culvert_capture.gd` for the culvert, `tools/user_guide_capture.gd` for each page of the guide, `tools/save_slots_capture.gd` for the save slots, and `tools/seal_prompt_capture.gd` for the sealed-door prompt. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
+Each test prints a `*_PASS` line and exits 0. Any script run from `tools/` uses its own throwaway save file, so tests never touch the real rescue. `tools/route_capture.gd` (run without `--headless`) photographs the new rooms, joins, and menus. `tools/depths_capture.gd` does the same for the lower levels and the grapple, `tools/culvert_capture.gd` for the culvert, `tools/drain_capture.gd` for the storm drain, `tools/basement_capture.gd` for the basement, `tools/user_guide_capture.gd` for each page of the guide, `tools/save_slots_capture.gd` for the save slots, and `tools/seal_prompt_capture.gd` for the sealed-door prompt. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
 
 ## Where things live
 
@@ -78,6 +80,10 @@ Each test prints a `*_PASS` line and exits 0. Any script run from `tools/` uses 
 | `scripts/depths.gd` | Builds the lower levels, the grapple rings, and the high nooks. `DEEP_SPAWNS` and `DEEP_GUARDS` list what is placed there |
 | `scripts/culvert_map.gd` | Layout numbers, rooms, and the walking graph for the culvert under the logging road |
 | `scripts/culvert.gd` | Builds the culvert, the grapple gap, and the sluice room. `CULV_SPAWNS` and `CULV_GUARDS` list what is placed there |
+| `scripts/drain_map.gd` | Layout numbers, rooms, and the walking graph for the storm drain under the city |
+| `scripts/drain.gd` | Builds the storm drain, the grapple gap, and the valve room. `DRAIN_SPAWNS` and `DRAIN_GUARDS` list what is placed there |
+| `scripts/basement_map.gd` | Layout numbers, rooms, and the walking graph for the basement under the building |
+| `scripts/basement.gd` | Builds the basement, the grapple gap, and the breaker room. `BASE_SPAWNS` and `BASE_GUARDS` list what is placed there |
 | `scripts/grapple.gd` | Picks a ring, pulls the hero to it, and draws the line. A child of the player |
 | `scripts/grapple_anchor.gd` | One grapple ring |
 | `scripts/grapple_pickup.gd` | The grapple in the engineer's den |
@@ -134,12 +140,14 @@ Each test prints a `*_PASS` line and exits 0. Any script run from `tools/` uses 
 | 6 | Gate release taken | The mountain is open. The crew stays in holding. The woods are beyond the gate |
 | 7 | Release taken and player past the mountain | Logging road is blocked. The ranger cabin key is above the creek |
 | 8 | Cabin key taken and sluice wheel taken | Road is open. The city is past the timber yard |
-| 9 | Cabin key taken and player in the city | Building is locked. The building key is up the alley fire escape |
-| 10 | Building key taken | Reach the extract. The crew comes out once the route is clear |
+| 9 | Cabin key taken, drain valve taken, and player in the city | Building is locked. The building key is up the alley fire escape |
+| 10 | Building key taken and plant breaker taken | Reach the extract. The crew comes out once the route is clear |
 | 11 | Player enters the extract zone with the crew found, the release, the cabin key, and the building key | Route clear. Crew is out |
 | 12 | Cabin key taken and sluice wheel still shut | The timber yard gate is chained. A hatch on the logging road drops into the culvert |
+| 13 | Player in the city and drain valve still shut | The alley gate is chained. A hatch on the city street drops into the storm drain |
+| 14 | Building key taken and plant breaker still shut | The stair to the server room is chained. A hatch in the lobby drops into the basement |
 
-Four locks sit inside those steps. While a lock in `LOCKS` (`scripts/rooms.gd`) is shut and its `step` is current, its line, small goal, and guide path replace the ones above: the winch handle in step 7, the sluice wheel in step 12, the checkpoint pass in step 8, and the security override in step 10. Step 12 keeps the older step numbers in place.
+Six locks sit inside those steps. While a lock in `LOCKS` (`scripts/rooms.gd`) is shut and its `step` is current, its line, small goal, and guide path replace the ones above: the winch handle in step 7, the sluice wheel in step 12, the checkpoint pass in step 8, the drain valve in step 13, the plant breaker in step 14, and the security override in step 10. Steps 12, 13, and 14 keep the older step numbers in place.
 
 The beacon itself is the `Beacon` node in `scenes/main.tscn`, labeled `CREW BEACON`, sitting on the ground before the waterfall climb. That label draws above the soldiers so the words stay readable. The cave-mouth seal and the tunnel cache are labeled `LOCKED MEDKIT`. Three painted crew members stand in the holding room, labeled `STATION CREW`, using `assets/crew_0.png` through `crew_2.png` and a walk frame for each. They face the door until the player reaches the holding room, then the label reads `CREW HOLDING HERE`. They stay in that room. They are not soldiers, and they do not walk through the firefight. The extract zone is `ExitZone` in the building, labeled `CALL THEM OUT`. The exit stays shut until the crew has been found, the release has been taken, the cabin key has been taken, and the building key has been taken. `tools/prepare_crew.py` keys those crew paintings. The compact map in the top-right shows the 6400 pixels around the hero, laid out in four rows that scroll down when the hero goes below. A room fills in after it is walked. Unvisited rooms beside a visited one show as faint outlines. Hidden caches appear only once found. M on the keyboard, Back on a controller, or Map on a phone, hides and shows it. The pause menu opens the full map one region at a time, and Next area turns the page. The HUD keeps the main goal on screen: get the station crew out. The current small goal, such as get the Scatter Gun, stays hidden until the player brings it up. G, D-pad up on a controller, or Goal on a phone, shows that small goal and the remaining small goals. The same control hides them again. A blue path line can run from the hero to that goal. The line stays hidden until the player brings it up. L, Y on a controller, or Path on a phone, shows the line, and the same control hides it again. `scripts/guide_line.gd` draws it. On a phone held sideways, `scripts/touch_controls.gd` draws the stick and buttons. The overlay stays off on this computer unless a touch is used, because this machine also reports a touch screen. Touch buttons track each finger separately, and the overlay anchors to the screen edges. A packaged Android build still needs the Android SDK, Java, and the Android export templates.
 
@@ -168,9 +176,13 @@ Middle: [Blind  ] [Trail  ] [Overlook] [Porch] [Hold] [Shed] [Escape] [Mezzanine
 Floor:  [Tree] [Woods] [Creek] [Cabin] [Road] [Yard] [Edge] [Street] [Alley] [Lobby] [Offices] [Extract]
 Culvert:[Drain] [Culvert] [Approach]
 Under:  [Root cellar] [Sluice room]
+City:   [Street drain] [Storm tunnel] [Alley run]
+Sump:   [Flood sump] [Valve room]
+Base:   [Boiler hall] [Cable run] [Plant floor]
+Vault:  [Cable vault] [Breaker room]
 ```
 
-Built now: Cave, Falls, Tunnels, Barracks, Command, Station Hall, Stores, Holding, Cells, Records, Armory, Walk-out, Service Passage, Return Passage, the four sealed mountain rooms, and every room listed in `scripts/rooms.gd`, `scripts/depths_map.gd`, and `scripts/culvert_map.gd`.
+Built now: Cave, Falls, Tunnels, Barracks, Command, Station Hall, Stores, Holding, Cells, Records, Armory, Walk-out, Service Passage, Return Passage, the four sealed mountain rooms, and every room listed in `scripts/rooms.gd`, `scripts/depths_map.gd`, `scripts/culvert_map.gd`, `scripts/drain_map.gd`, and `scripts/basement_map.gd`.
 
 ### Lower levels and the grapple
 
@@ -207,6 +219,22 @@ Main path: down the grate at x = 16440, east through the Road Drain and the Culv
 
 The yard gate at x = 17600 sits in a full-height wall, and a chain on the catwalk closes the same gap. Both stay shut until the wheel is taken. The sawmill climb at 16850 stays reachable before that. Saves already past x = 17600, or already holding the checkpoint pass, treat the wheel as taken. The blue path below the woods follows `NODES` and `EDGES` in `culvert_map.gd`. The gap edge requires `grapple`.
 
+### Storm drain under the city
+
+`scripts/drain.gd` builds two levels under the city, from x = 20600 to x = 23800. It uses the same floor heights as the culvert. `level.gd` cuts the surface floor at the hatches in `drain_map.gd`. The entry hatch is at x = 20720, west of the street climb at 20940.
+
+Main path: down the grate at x = 20720, east through the Street Drain, grapple from the west lip to ring `DrainE`, east to the shaft at 22680, down, and take the drain valve at `(23240, 2760)`. The exit ladder is at 23480, already past the gap, and comes up in the alley. The flood sump is west of the shaft on the lower level and holds armor.
+
+The alley gate at x = 22480 stays shut until the valve is taken. The rooftop deck ends at 22400, so the gate wall does not cut that roof. Saves already past x = 22480, or already holding the building key, treat the valve as taken. The blue path below the city follows `NODES` and `EDGES` in `drain_map.gd`.
+
+### Basement under the building
+
+`scripts/basement.gd` builds two levels under the building, from x = 24160 to x = 27620. It uses the same floor heights as the culvert. `level.gd` cuts the surface floor at the hatches in `basement_map.gd`. The entry hatch is at x = 24560, east of the lobby arch and west of the lobby climb at 24640.
+
+Main path: down the grate at x = 24560, east through the Boiler Hall, grapple from the west lip to ring `BaseE`, east to the shaft at 26420, down, and take the plant breaker at `(27240, 2760)`. The exit ladder is at 27080, already past the gap, and comes up in the offices. The cable vault is west of the shaft on the lower level and holds armor.
+
+The server stair at x = 25440 stays shut until the breaker is taken. The wall there starts at y = 720, so it blocks a jump on the floor and leaves the briefing room and the server room open. The lobby mezzanine ends at 25380, west of that wall. Saves already past x = 25440, or already holding the security override, treat the breaker as taken. The blue path below the building follows `NODES` and `EDGES` in `basement_map.gd`.
+
 ### Rooms past the mountain
 
 `scripts/route.gd` builds these. The upper floor is y = 600. The lookout and signal cab are at y = 360, and the server room is at y = 340. Climbs are columns of one-way rungs at most 120 pixels apart, so jumping straight up at the column's x climbs them. Crouch plus jump drops through any one-way deck.
@@ -216,6 +244,8 @@ The yard gate at x = 17600 sits in a full-height wall, and a chain on the catwal
 | Winch handle | 12740 | `(10960, 324)` | Climb at 12530, west along the Canopy Walk, climb at 11330 to the Fire Lookout |
 | Sluice wheel | 17600 | `(18840, 2760)` | Hatch at 16440, east through the culvert, grapple the gap, down the shaft at 18600 |
 | Checkpoint pass | 20340 | `(19660, 324)` | Climb at 16850, east over the Sawmill Catwalk, Mill Loft, and Signal Gantry, climb at 19390 |
+| Drain valve | 22480 | `(23240, 2760)` | Hatch at 20720, east through the storm drain, grapple the gap, down the shaft at 22680 |
+| Plant breaker | 25440 | `(27240, 2760)` | Hatch at 24560, east through the basement, grapple the gap, down the shaft at 26420 |
 | Security override | 27740 | `(25380, 304)` | Climb at 25590 to the Briefing Room, climb at 26230, west through the Server Room |
 
 The Ridge Walk, the Rooftops, the Security Office, and the Records Vault are optional.
@@ -229,10 +259,12 @@ The Ridge Walk, the Rooftops, the Security Office, and the Records Vault are opt
 | Rooftop Stash | x 23400 to 23800, y 640 | Ladder at 23300. Sealed. Charge on the Rooftops |
 | Supply Closet | x 26960 to 27360, y 340 | Ladder at 27060 in the Records Vault |
 | Root Cellar | x 15600 to 17600, y 2800 | Down the culvert shaft at 18600, then west |
+| Flood Sump | x 20600 to 22200, y 2800 | Down the storm-drain shaft at 22680, then west |
+| Cable Vault | x 24160 to 25840, y 2800 | Down the basement shaft at 26420, then west |
 
 Each cache holds armor worth 4 maximum health. Guards spawned by `route.gd` have `keep_ledge` set so they stay on their deck.
 
-Locks on the grid: cave-mouth Scatter cache, SMG on the falls, Scatter Gun in Command, blast door, grapple, gate release, walk-out gate, winch handle, creek gate, cabin key, road gate, sluice wheel, timber yard gate, checkpoint pass, checkpoint gate, building key, lobby gate, security override, security gate, extract.
+Locks on the grid: cave-mouth Scatter cache, SMG on the falls, Scatter Gun in Command, blast door, grapple, gate release, walk-out gate, winch handle, creek gate, cabin key, road gate, sluice wheel, timber yard gate, checkpoint pass, checkpoint gate, drain valve, alley gate, building key, lobby gate, plant breaker, server stair, security override, security gate, extract.
 
 Places, from `PLACES` in `scripts/main.gd`:
 
@@ -272,6 +304,7 @@ Places, from `PLACES` in `scripts/main.gd`:
 | New upper rooms | Named by `scripts/rooms.gd` |
 | Lower levels and high nooks | Named by `scripts/depths_map.gd` |
 | Culvert under the logging road | Named by `scripts/culvert_map.gd` |
+| Storm drain under the city | Named by `scripts/drain_map.gd` |
 | Fire escape, y below 1020, x 22520 to 23140 | Fire Escape |
 | Office floor, y below 1020, x 24640 to 25400 | Mezzanine |
 
@@ -335,11 +368,13 @@ Important scene positions in `scenes/main.tscn`:
 | ArmoryAmmo | `(8520, 944)` | SMG ammo in the armory |
 | Release | `(8980, 2004)` | In Gate Control. Opens the walk-out gate |
 | WalkGate | `(9480, 1080)` | Sealed until the release is taken |
-| New caches, locks, guards | See `SPAWNS` and `GUARDS` in `scripts/route.gd`, `DEEP_SPAWNS` and `DEEP_GUARDS` in `scripts/depths.gd`, `CULV_SPAWNS` and `CULV_GUARDS` in `scripts/culvert.gd`, and `LOCKS` in `scripts/rooms.gd` | Spawned by `main._spawn_route()` and saved automatically |
+| New caches, locks, guards | See `SPAWNS` and `GUARDS` in `scripts/route.gd`, `DEEP_SPAWNS` and `DEEP_GUARDS` in `scripts/depths.gd`, `CULV_SPAWNS` and `CULV_GUARDS` in `scripts/culvert.gd`, `DRAIN_SPAWNS` and `DRAIN_GUARDS` in `scripts/drain.gd`, and `LOCKS` in `scripts/rooms.gd` | Spawned by `main._spawn_route()` and saved automatically |
 | Sluice | `(18840, 2760)` | Opens the timber yard gate and the chain on the catwalk |
 | YardGate | `(17600, 1080)` | Floor gate, shut until the sluice wheel is taken |
 | YardChain | `(17600, 400)` | Catwalk gate, shut until the sluice wheel is taken |
 | YardWall | x 17600, full height | Wall through the catwalk, removed with the sluice wheel |
+| Valve | `(23240, 2760)` | Opens the alley gate |
+| AlleyGate | `(22480, 1080)` | Shut until the drain valve is taken |
 | Key | `(14980, 944)` | Opens the road gate |
 | RoadGate | `(15720, 1080)` | Sealed until the cabin key is taken |
 | Pass | `(22940, 944)` | Opens the lobby gate |
@@ -379,7 +414,7 @@ The player starts with 20 health. Each armor pickup adds 4 to `max_health`. Enem
 
 ## Art
 
-The cave background is one repeating rock wall until the command arch, then steel. The cave floor is `assets/tile_cave_ground.png`, with a mossy ridge along the walk line. Rock rises and shelves use the cave wall for the mass and `assets/ledge_ridge.png` for the uneven top, and the rises meet the floor. The station floor is `assets/tile_metal_floor.png`. Past the mountain the woods use `assets/bg_exit.png`, `bg_woods.png`, `bg_creek_bank.png`, `bg_creek.png`, and `bg_road.png`, drawn 1000 pixels tall at their own aspect, with `tile_woods_ground.png` underfoot. Woods and creek shelves are earth banks with a moss cap. The ranger cabin is built by `route._build_cabin()`: 42-pixel timber landings on braced posts, a stone footing and log undercroft beneath the porch, a log back wall, and a pitched roof. The city uses `bg_outskirts.png`, `bg_city.png`, and `bg_alley.png`, with `tile_city_walk.png`. The building uses `tile_office_wall.png` with a darker lower wall, a concrete front around the lobby gate, interior floor slabs, and props `prop_door.png`, `prop_window.png`, `prop_desk.png`, `prop_office_desk.png`, `prop_chair.png`, and `prop_plant.png`, with `tile_building_floor.png`. A soldier is 100 pixels tall. A door is 148. A desk is about 50. Gameplay sits on the floor at y = 1280. Ground fills run to the bottom of the camera. `_add_backgrounds()` and `_add_ground()` in `scripts/level.gd` list each stretch. `shaders/backdrop.gdshader` samples in world space, crossfades one repeat into the next so no painting shows a seam, continues the top of a painting softly above it, and dissolves each stretch over the one behind across about 800 pixels. The floor collision runs under all of it, broken only at the mountain hatches and the two culvert hatches. The lower levels use tinted rock and steel tiles with shapes drawn in `depths.gd`.
+The cave background is one repeating rock wall until the command arch, then steel. The cave floor is `assets/tile_cave_ground.png`, with a mossy ridge along the walk line. Rock rises and shelves use the cave wall for the mass and `assets/ledge_ridge.png` for the uneven top, and the rises meet the floor. The station floor is `assets/tile_metal_floor.png`. Past the mountain the woods use `assets/bg_exit.png`, `bg_woods.png`, `bg_creek_bank.png`, `bg_creek.png`, and `bg_road.png`, drawn 1000 pixels tall at their own aspect, with `tile_woods_ground.png` underfoot. Woods and creek shelves are earth banks with a moss cap. The ranger cabin is built by `route._build_cabin()`: 42-pixel timber landings on braced posts, a stone footing and log undercroft beneath the porch, a log back wall, and a pitched roof. The city uses `bg_outskirts.png`, `bg_city.png`, and `bg_alley.png`, with `tile_city_walk.png`. The building uses `tile_office_wall.png` with a darker lower wall, a concrete front around the lobby gate, interior floor slabs, and props `prop_door.png`, `prop_window.png`, `prop_desk.png`, `prop_office_desk.png`, `prop_chair.png`, and `prop_plant.png`, with `tile_building_floor.png`. A soldier is 100 pixels tall. A door is 148. A desk is about 50. Gameplay sits on the floor at y = 1280. Ground fills run to the bottom of the camera. `_add_backgrounds()` and `_add_ground()` in `scripts/level.gd` list each stretch. `shaders/backdrop.gdshader` samples in world space, crossfades one repeat into the next so no painting shows a seam, continues the top of a painting softly above it, and dissolves each stretch over the one behind across about 800 pixels. The floor collision runs under all of it, broken only at the mountain hatches, the culvert hatches, and the storm-drain hatches. The lower levels use tinted rock and steel tiles with shapes drawn in `depths.gd`.
 
 Generated character and weapon art is chroma-keyed by `tools/prepare_art.py`. Source images live outside the repo. The game reads the PNGs in `assets/` through the `Art` autoload, which also loads a PNG directly if Godot has no import for it yet.
 
@@ -449,7 +484,7 @@ Check a box only when that piece is in the running game. Take the next work from
 - [x] Three levels under the mountain, with the gate release moved to Gate Control
 - [x] A grapple that opens the way out of the lower levels and high nooks over the old route
 - [ ] More deep areas and movement tools past the mountain
-- [ ] Enough rooms and locks for a rescue that lasts for hours. A scripted run of the main path takes about four minutes
+- [ ] Enough rooms and locks for a rescue that lasts for hours. A scripted run of the main path takes about five minutes
 - [x] A later tool reopens rooms already walked, besides the Scatter Gun, the release, and the two keys
 - [x] The map fills by room, and hidden caches sit off the critical path
 
@@ -486,6 +521,8 @@ For a phone build, install Java 17 and the Android SDK, set both in Godot under 
 
 ## Log
 
+- 2026-12-31: Dug a basement under the building. The stair to the server room stays chained until the plant breaker is taken from the lower room. The gap in the basement needs the grapple, and the exit ladder comes up in the offices. A cable vault off that lower room holds armor. The stair wall starts below the upper rooms, so it blocks the floor without cutting the briefing room. Saves already past the stair, or already holding the security override, treat the breaker as taken. A scripted run of the main path now takes about five minutes.
+- 2026-12-31: Dug a storm drain under the city. The alley gate stays chained until the drain valve is taken from the lower room. The gap in the drain needs the grapple, and the exit ladder comes up in the alley. A flood sump off that lower room holds armor. Saves already past the alley gate, or already holding the building key, treat the valve as taken. The walkthrough past the mountain was shortened so that page fits on screen. A scripted run of the main path now takes about four minutes.
 - 2026-12-31: Dug a culvert under the logging road. The timber yard is chained on the road and on the catwalk until the sluice wheel is taken from the lower room. The gap in the culvert needs the grapple. A root cellar off that lower room holds armor. Saves already past the yard, or already holding the checkpoint pass, treat the wheel as taken. A scripted run of the main path now takes about four minutes.
 - 2026-12-31: Renamed the game to Distress Call. The title screen, window, and Windows build use the new name. Saves made under You Got Game are copied into the new save folder the first time the game opens.
 - 2026-12-31: Standing beside a sealed door now says to use a breach charge, and names F, X, or Knock. Without a charge it says the door needs one.

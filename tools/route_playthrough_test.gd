@@ -118,11 +118,19 @@ func _play() -> bool:
 		return false
 	if not _check(main.locks.get("checkpoint", false), "Checkpoint pass taken"):
 		return false
-	if not await _steps([["drop"], ["drop"], ["walk", 22480.0], ["hop", 22600.0, 1180.0], ["walk", 22670.0], ["hop", 22800.0, 1080.0], ["hop", 22800.0, 980.0], ["walk", 22950.0]]):
+	if not await bot.drain_route():
+		return false
+	if not _check(main.locks.get("valve", false), "Drain valve taken"):
+		return false
+	if not await _steps([["walk", 22480.0], ["hop", 22600.0, 1180.0], ["walk", 22670.0], ["hop", 22800.0, 1080.0], ["hop", 22800.0, 980.0], ["walk", 22950.0]]):
 		return false
 	if not _check(main.pass_taken, "Building key taken"):
 		return false
-	if not await _steps([["drop"], ["climb", 25590.0, 600.0], ["climb", 26230.0, 340.0], ["walk", 25380.0]]):
+	if not await bot.basement_route():
+		return false
+	if not _check(main.locks.get("breaker", false), "Plant breaker taken"):
+		return false
+	if not await _steps([["walk", 25590.0], ["climb", 25590.0, 600.0], ["climb", 26230.0, 340.0], ["walk", 25380.0]]):
 		return false
 	if not _check(main.locks.get("override", false), "Security override taken"):
 		return false

@@ -6,6 +6,10 @@ const Depths := preload("res://scripts/depths.gd")
 const DepthsMap := preload("res://scripts/depths_map.gd")
 const CulvertMap := preload("res://scripts/culvert_map.gd")
 const Culvert := preload("res://scripts/culvert.gd")
+const DrainMap := preload("res://scripts/drain_map.gd")
+const Drain := preload("res://scripts/drain.gd")
+const BaseMap := preload("res://scripts/basement_map.gd")
+const Basement := preload("res://scripts/basement.gd")
 const MenuScript := preload("res://scripts/menu.gd")
 const GuideScript := preload("res://scripts/user_guide.gd")
 const SlotsScript := preload("res://scripts/save_slots.gd")
@@ -48,6 +52,8 @@ const MISSION := [
 	"Building key taken. Reach the extract. The crew comes out once the route is clear.",
 	"The route is clear. The crew is out.",
 	"The timber yard gate is chained. A hatch on the logging road drops into the culvert.",
+	"The alley gate is chained. A hatch on the city street drops into the storm drain.",
+	"The stair to the server room is chained. A hatch in the lobby drops into the basement.",
 ]
 
 @onready var player: CharacterBody2D = $Player
@@ -160,7 +166,7 @@ func _spawn_route() -> void:
 		item.caption = lock["caption"]
 		item.position = lock["at"]
 		pickups.add_child(item)
-	for entry in Route.SPAWNS + Depths.DEEP_SPAWNS + Culvert.CULV_SPAWNS:
+	for entry in Route.SPAWNS + Depths.DEEP_SPAWNS + Culvert.CULV_SPAWNS + Drain.DRAIN_SPAWNS + Basement.BASE_SPAWNS:
 		var kind: String = entry[1]
 		var node: Node2D
 		var parent: Node = self
@@ -187,7 +193,7 @@ func _spawn_route() -> void:
 		node.position = Vector2(entry[2], entry[3] - lift)
 		parent.add_child(node)
 		spawned.append(("Pickups/" if parent == pickups else "") + entry[0])
-	for entry in Route.GUARDS + Depths.DEEP_GUARDS + Culvert.CULV_GUARDS:
+	for entry in Route.GUARDS + Depths.DEEP_GUARDS + Culvert.CULV_GUARDS + Drain.DRAIN_GUARDS + Basement.BASE_GUARDS:
 		var guard: Node2D = load("res://scenes/enemy.tscn").instantiate()
 		guard.name = entry[0]
 		guard.kind = entry[1]
@@ -486,8 +492,12 @@ func _give_grapple() -> void:
 func _mission_step() -> int:
 	if won:
 		return 11
+	if pass_taken and not locks.get("breaker", false):
+		return 14
 	if pass_taken:
 		return 10
+	if key_taken and player.global_position.x > 20480.0 and not locks.get("valve", false):
+		return 13
 	if key_taken and player.global_position.x > 20480.0:
 		return 9
 	if key_taken and not locks.get("sluice", false):
@@ -959,7 +969,8 @@ func _mark_checkpoint() -> void:
 	var here: Vector2 = player.global_position
 	if DepthsMap.below(here) and not player.is_on_floor():
 		# A checkpoint taken in midair below ground restarts on solid floor.
-		var spot: Vector2 = CulvertMap.NODES[CulvertMap.nearest(here)] if here.x >= 10240.0 else DepthsMap.NODES[DepthsMap.nearest(here)]
+		var chart = _under(here)
+		var spot: Vector2 = chart.NODES[chart.nearest(here)]
 		if spot.y != 2700.0:
 			checkpoint["x"] = spot.x
 			checkpoint["y"] = spot.y
@@ -1011,6 +1022,10 @@ func _deep_have() -> Dictionary:
 
 
 func _under(here: Vector2) -> Object:
+	if here.x >= 24064.0:
+		return BaseMap
+	if here.x >= 20480.0:
+		return DrainMap
 	return CulvertMap if here.x >= 10240.0 else DepthsMap
 
 
@@ -1099,6 +1114,10 @@ func _guide_target() -> Vector2:
 			return Vector2(15840, 1200)
 		12:
 			return CulvertMap.SLUICE_AT
+		13:
+			return DrainMap.VALVE_AT
+		14:
+			return BaseMap.BREAKER_AT
 		9:
 			return Vector2(22940, 944)
 		_:
@@ -1182,8 +1201,12 @@ func _refresh_goal() -> void:
 		needed.append("sluice wheel")
 	if not locks.get("checkpoint", false) and not pass_taken:
 		needed.append("checkpoint pass")
+	if not locks.get("valve", false) and not pass_taken:
+		needed.append("drain valve")
 	if not pass_taken:
 		needed.append("building key")
+	if not locks.get("breaker", false) and not locks.get("override", false):
+		needed.append("plant breaker")
 	if not locks.get("override", false):
 		needed.append("override")
 	needed.append("extract")
@@ -1275,7 +1298,7 @@ func _refresh_status() -> void:
 		gate = "Walk-out sealed"
 	var lock := _active_lock()
 	if not lock.is_empty():
-		gate = {"winch": "Creek gate shut", "sluice": "Yard gate chained", "checkpoint": "Checkpoint shut", "override": "Extract locked"}[lock["id"]]
+		gate = {"winch": "Creek gate shut", "sluice": "Yard gate chained", "checkpoint": "Checkpoint shut", "valve": "Alley gate chained", "breaker": "Server stair chained", "override": "Extract locked"}[lock["id"]]
 	status_label.text = "Iron Guard ahead: %d    %s" % [remaining, gate]
 	if player.charges > 0:
 		status_label.text += "    Charges: %d" % player.charges
@@ -1416,7 +1439,7 @@ func load_rescue(data: Dictionary = {}) -> void:
 	pass_taken = bool(data.get("pass_taken", false))
 	for lock in Rooms.LOCKS:
 		# A save from before these locks existed keeps every gate it already passed.
-		if player.global_position.x > lock["gate_x"] or (lock["id"] == "winch" and key_taken) or (lock["id"] == "checkpoint" and pass_taken) or (lock["id"] == "sluice" and (pass_taken or locks.get("checkpoint", false))):
+		if player.global_position.x > lock["gate_x"] or (lock["id"] == "winch" and key_taken) or (lock["id"] == "checkpoint" and pass_taken) or (lock["id"] == "sluice" and (pass_taken or locks.get("checkpoint", false))) or (lock["id"] == "valve" and pass_taken) or (lock["id"] == "breaker" and locks.get("override", false)):
 			locks[lock["id"]] = true
 		if locks.get(lock["id"], false):
 			for path in [lock["gate"], lock.get("high", ""), lock.get("wall", ""), "Pickups/" + lock["pickup"]]:

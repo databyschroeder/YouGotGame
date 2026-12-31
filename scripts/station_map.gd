@@ -92,7 +92,7 @@ func next_page() -> void:
 func draw_full(canvas: CanvasItem, area: Rect2) -> void:
 	var font := ThemeDB.fallback_font
 	var region: Dictionary = Rooms.REGIONS[page]
-	var rows := 7 if page == 0 else (6 if page == 1 else 4)
+	var rows := 7 if page == 0 else 6
 	var row_h := minf((area.size.y - 40.0) / rows, 64.0)
 	var top := area.position.y + (area.size.y - rows * row_h - 30.0) * 0.5
 	var title := "%s    (%d of %d)" % [str(region["name"]).to_upper(), page + 1, Rooms.REGIONS.size()]
@@ -201,8 +201,8 @@ func _next_to_seen(room: Dictionary) -> bool:
 
 func _shaft_joins(a: Vector2, b: Vector2, lower: int) -> bool:
 	var shafts := {
-		4: [Rooms.Depths.ENTRY_X, Rooms.Depths.EXIT_X, Rooms.Culvert.ENTRY_X, Rooms.Culvert.EXIT_X],
-		5: [Rooms.Depths.DRAIN_X, 9400.0, Rooms.Culvert.SHAFT_X],
+		4: [Rooms.Depths.ENTRY_X, Rooms.Depths.EXIT_X, Rooms.Culvert.ENTRY_X, Rooms.Culvert.EXIT_X, Rooms.Drain.ENTRY_X, Rooms.Drain.EXIT_X, Rooms.Basement.ENTRY_X, Rooms.Basement.EXIT_X],
+		5: [Rooms.Depths.DRAIN_X, 9400.0, Rooms.Culvert.SHAFT_X, Rooms.Drain.SHAFT_X, Rooms.Basement.SHAFT_X],
 		6: [Rooms.Depths.PUMP_X, 7100.0],
 	}
 	for x in shafts[lower]:
