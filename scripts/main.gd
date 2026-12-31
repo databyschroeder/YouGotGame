@@ -1181,6 +1181,19 @@ func _prompt_actions() -> void:
 		prompting = true
 		message_label.text = "A steel ring hangs up there. Some kind of grapple could reach it."
 		return
+	var seal: Node2D = player.near_seal()
+	if player.takedown_target == null and seal:
+		prompting = true
+		if player.charges > 0:
+			if touch:
+				message_label.text = "Sealed door. Tap Knock to use a breach charge."
+			elif Controls.using_controller:
+				message_label.text = "Sealed door. Press X to use a breach charge."
+			else:
+				message_label.text = "Sealed door. Press F to use a breach charge."
+		else:
+			message_label.text = "Sealed door. It needs a breach charge."
+		return
 	if prompting and player.takedown_target == null:
 		prompting = false
 		message_label.text = shown_line

@@ -35,7 +35,7 @@ func _ready() -> void:
 
 func _show_main(focus: String = "") -> void:
 	menu.clear()
-	menu.add_title("YOU GOT GAME", 64)
+	menu.add_title("DISTRESS CALL", 64)
 	menu.add_title("The Iron Guard holds the station crew. Get them out.", 20, Color(0.85, 0.9, 0.92))
 	var data := SaveGame.read_save()
 	if data.is_empty():

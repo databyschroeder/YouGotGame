@@ -31,20 +31,20 @@ $options
 }
 
 if (-not (Test-Path $presets)) {
-    $win = Preset 0 'Windows Desktop' 'Windows Desktop' 'export/windows/YouGotGame.exe' @'
+    $win = Preset 0 'Windows Desktop' 'Windows Desktop' 'export/windows/DistressCall.exe' @'
 binary_format/embed_pck=true
 binary_format/architecture="x86_64"
 texture_format/s3tc_bptc=true
 texture_format/etc2_astc=false
 application/modify_resources=false
-application/product_name="You Got Game"
+application/product_name="Distress Call"
 codesign/enable=false
 '@
-    $droid = Preset 1 'Android' 'Android' 'export/android/YouGotGame.apk' @'
+    $droid = Preset 1 'Android' 'Android' 'export/android/DistressCall.apk' @'
 gradle_build/use_gradle_build=false
 architectures/arm64-v8a=true
 package/unique_name="com.yougotgame.rescue"
-package/name="You Got Game"
+package/name="Distress Call"
 screen/immersive_mode=true
 '@
     [IO.File]::WriteAllText($presets, $win + $droid)
@@ -52,11 +52,11 @@ screen/immersive_mode=true
 
 if ($Android) {
     $dir = Join-Path $root 'export\android'
-    $out = Join-Path $dir 'YouGotGame.apk'
+    $out = Join-Path $dir 'DistressCall.apk'
     $args2 = @('--headless', '--path', $root, '--export-debug', 'Android', $out)
 } else {
     $dir = Join-Path $root 'export\windows'
-    $out = Join-Path $dir 'YouGotGame.exe'
+    $out = Join-Path $dir 'DistressCall.exe'
     $args2 = @('--headless', '--path', $root, '--export-release', 'Windows Desktop', $out)
 }
 New-Item -ItemType Directory -Force $dir | Out-Null
@@ -68,6 +68,8 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path $out)) { throw "Export failed." }
 $ErrorActionPreference = 'Stop'
 if (-not $Android) {
     Copy-Item (Join-Path $root 'README.md') (Join-Path $dir 'How to play.md') -Force
-    Compress-Archive -Path "$dir\*" -DestinationPath (Join-Path $root 'export\YouGotGame-windows.zip') -Force
+    Remove-Item (Join-Path $dir 'YouGotGame.exe') -ErrorAction SilentlyContinue
+    Remove-Item (Join-Path $root 'export\YouGotGame-windows.zip') -ErrorAction SilentlyContinue
+    Compress-Archive -Path "$dir\*" -DestinationPath (Join-Path $root 'export\DistressCall-windows.zip') -Force
 }
 Write-Output "Built $out"

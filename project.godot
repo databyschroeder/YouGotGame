@@ -10,8 +10,8 @@ config_version=5
 
 [application]
 
-config/name="You Got Game"
-config/description="A side-scrolling action game with a steady camera, controller support, and weapon pickups."
+config/name="Distress Call"
+config/description="A side-scrolling rescue. Answer the distress call, open the locked route, and get the crew out."
 run/main_scene="res://scenes/title.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
 config/quit_on_go_back=false

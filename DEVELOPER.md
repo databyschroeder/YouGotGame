@@ -1,6 +1,6 @@
 # Developer guide
 
-This is the living guide for building You Got Game. `README.md` is for someone playing the game. This file is for changing it.
+This is the living guide for building Distress Call. `README.md` is for someone playing the game. This file is for changing it.
 
 Update this guide in the same change as the code. If a change moves a pickup, adds a room, changes a control, or replaces a system, edit the matching section below, check or leave the matching box in the build checklist, and add a line to the log at the bottom.
 
@@ -20,7 +20,7 @@ Open the folder in Godot and press Play, or from PowerShell:
 & "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64.exe" --path "C:\Users\jacki\code\YouGotGame"
 ```
 
-Play opens the title screen. There are ten save slots. Continue rescue loads the latest one, Load game opens any of them, and New rescue starts at the cave mouth in the slot you choose. Slot 1 is `user://rescue.save` and slots 2 to 10 are `user://rescue_2.save` through `user://rescue_10.save`.
+Play opens the title screen. There are ten save slots. Continue rescue loads the latest one, Load game opens any of them, and New rescue starts at the cave mouth in the slot you choose. Slot 1 is `user://rescue.save` and slots 2 to 10 are `user://rescue_2.save` through `user://rescue_10.save`. Those files live in `%APPDATA%\Godot\app_userdata\Distress Call`. On the first launch, saves from the old `You Got Game` folder are copied there.
 
 Run every headless test at once with `powershell -ExecutionPolicy Bypass -File tools\run_tests.ps1`. Logs go to `%TEMP%\yougotgame_tests`. Single checks, from the project folder:
 
@@ -56,7 +56,7 @@ $godot = "C:\Users\jacki\AppData\Local\Godot\4.8\Godot_v4.8-stable_win64_console
 & $godot --headless --path . -s res://tools/route_playthrough_test.gd
 ```
 
-Each test prints a `*_PASS` line and exits 0. Any script run from `tools/` uses its own throwaway save file, so tests never touch the real rescue. `tools/route_capture.gd` (run without `--headless`) photographs the new rooms, joins, and menus. `tools/depths_capture.gd` does the same for the lower levels and the grapple, `tools/user_guide_capture.gd` for each page of the guide, and `tools/save_slots_capture.gd` for the save slots. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
+Each test prints a `*_PASS` line and exits 0. Any script run from `tools/` uses its own throwaway save file, so tests never touch the real rescue. `tools/route_capture.gd` (run without `--headless`) photographs the new rooms, joins, and menus. `tools/depths_capture.gd` does the same for the lower levels and the grapple, `tools/user_guide_capture.gd` for each page of the guide, `tools/save_slots_capture.gd` for the save slots, and `tools/seal_prompt_capture.gd` for the sealed-door prompt. A connected controller can play the window by itself while you are trying to look at it. The headless tests do not use that controller.
 
 ## Where things live
 
@@ -93,7 +93,7 @@ Each test prints a `*_PASS` line and exits 0. Any script run from `tools/` uses 
 | `scripts/save_slots.gd` | The slot screen for saving, loading, starting, and deleting. `describe()` works out what each card shows |
 | `scripts/gun_visual.gd` | Held pistol, SMG, and scatter gun |
 | `scripts/enemy.gd` | Riflemen and shield troops. They see forward. A hero behind them can knock them out with F, X, or Knock |
-| `scripts/breach_seal.gd` | Sealed side room. Opens with a breach charge |
+| `scripts/breach_seal.gd` | Sealed side room. Opens with a breach charge. Standing beside one shows how to open it |
 | `scripts/charge_pickup.gd` | Breach charge pickup |
 | `scripts/door.gd` | Blast door. Ignores every gun except the Scatter Gun |
 | `scripts/rubble.gd` | Cave-mouth cache seal and tunnel cache seal. Same gun rule, four hits |
@@ -366,7 +366,7 @@ New level art should be a mass that meets the floor or a wall. A thin rectangle 
 
 ## Goal
 
-You Got Game is a side-scrolling rescue. The Iron Guard took the station, locked the mountain, the road, and the building, and held the crew where they could not walk out under fire. The player goes in after a distress call, learns the place by walking it, finds the gun or key each lock asks for, and clears the route so the crew can come out. The camera stays on the side. One mission line stays on screen. Each stretch should feel like a real place. A full rescue should last for hours because the rooms connect, lock, hide caches off the floor path, and reopen.
+Distress Call is a side-scrolling rescue. The Iron Guard took the station, locked the mountain, the road, and the building, and held the crew where they could not walk out under fire. The player goes in after a distress call, learns the place by walking it, finds the gun or key each lock asks for, and clears the route so the crew can come out. The camera stays on the side. One mission line stays on screen. Each stretch should feel like a real place. A full rescue should last for hours because the rooms connect, lock, hide caches off the floor path, and reopen.
 
 The chosen build path is 2D Godot, rebuilt as connected rooms. Shadow Complex used a 3D world with a locked side camera. This game keeps the side camera, the rescue, and the realistic military site, and gets its length from a mapped complex. Design the whole route on a screen grid first. Graybox each room with plain masses that meet the floor. Dress a room only after the jumps and the fight feel right. A later gun, key, or tool should reopen rooms already walked.
 
@@ -450,7 +450,7 @@ Keep the side-on camera. Keep one mission line on screen. Add length by opening 
 powershell -ExecutionPolicy Bypass -File tools\build.ps1
 ```
 
-This writes `export/windows/YouGotGame.exe`, a single file with the game inside, and `export/YouGotGame-windows.zip`. It creates `export_presets.cfg` if that file is missing and leaves `tools/` out of the build. The Windows release template is in `%APPDATA%\Godot\export_templates\4.8.stable`. The build is not code-signed.
+This writes `export/windows/DistressCall.exe`, a single file with the game inside, and `export/DistressCall-windows.zip`. It creates `export_presets.cfg` if that file is missing and leaves `tools/` out of the build. The Windows release template is in `%APPDATA%\Godot\export_templates\4.8.stable`. The build is not code-signed.
 
 For a phone build, install Java 17 and the Android SDK, set both in Godot under Editor Settings, Export, Android, install the Android export templates, and run `tools\build.ps1 -Android`.
 
@@ -465,6 +465,8 @@ For a phone build, install Java 17 and the Android SDK, set both in Godot under 
 
 ## Log
 
+- 2026-12-31: Renamed the game to Distress Call. The title screen, window, and Windows build use the new name. Saves made under You Got Game are copied into the new save folder the first time the game opens.
+- 2026-12-31: Standing beside a sealed door now says to use a breach charge, and names F, X, or Knock. Without a charge it says the door needs one.
 - 2026-12-30: Added ten save slots. New rescue picks a slot and leaves the others alone. Save game and Load game are in the pause menu, and Load game is on the title screen. Each slot shows its place, next goal, progress, health, play time, and date. An existing save appears in slot 1. Finished rescues are kept, and the guide has a Saving and loading page.
 - 2026-12-30: Added a How to play guide to the title screen and the pause menu. Ten pages cover the mission, controls, movement, fighting, supplies, locks, the grapple, finding your way, and a two-part walkthrough. It shows the buttons for the device in use and can switch between keyboard, controller, and touch.
 - 2026-12-30: Ammo crates are always picked up, including ammo for a gun not found yet, which is added when the gun is found. Crates name their gun, and pickups show what was gained. A medkit says when health is full and now heals a hit taken while standing on it.

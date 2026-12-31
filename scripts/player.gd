@@ -384,14 +384,20 @@ func _update_takedown() -> void:
 			return
 
 
-func _try_breach() -> bool:
+# The sealed door close enough to open, or null. The seal's origin is its top-left corner.
+func near_seal() -> Node2D:
 	for seal in get_tree().get_nodes_in_group("breach_seal"):
-		if not is_instance_valid(seal):
+		if not is_instance_valid(seal) or seal.is_queued_for_deletion():
 			continue
-		# Seal origin is its top-left corner. Measure from the middle of the door.
 		var offset: Vector2 = global_position - (seal.global_position + Vector2(22, 80))
-		if absf(offset.x) > 90.0 or absf(offset.y) > 90.0:
-			continue
+		if absf(offset.x) <= 90.0 and absf(offset.y) <= 90.0:
+			return seal
+	return null
+
+
+func _try_breach() -> bool:
+	var seal := near_seal()
+	if seal:
 		if seal.has_method("try_open"):
 			if seal.try_open(self):
 				var host := get_tree().current_scene

@@ -34,6 +34,8 @@ func _run() -> void:
 	var save := root.get_node("SaveGame")
 	save.clear_save()
 	var title := await _open()
+	if title.menu.get_child(0).text != "DISTRESS CALL":
+		return _fail("Title screen does not say Distress Call")
 	if title.menu.get_node_or_null("Continue") != null:
 		return _fail("Continue showed with no save")
 	await _joy(JOY_BUTTON_A)

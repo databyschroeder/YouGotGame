@@ -67,6 +67,17 @@ func _run() -> void:
 	if not _gone(kit) or p.health != p.max_health:
 		return _fail("Medkit did not heal a hit taken while standing on it")
 
+	# A sealed door tells you how to open it once you are close enough.
+	await _stand(Vector2(1602, 860))
+	main.arrival_timer = 0.0
+	main._prompt_actions()
+	if not main.message_label.text.contains("breach charge"):
+		return _fail("No prompt beside the gallery seal: " + main.message_label.text)
+	p.charges = 1
+	main._prompt_actions()
+	if not main.message_label.text.contains("Press F"):
+		return _fail("Seal prompt did not say how to use the charge: " + main.message_label.text)
+
 	# Every pickup in the world.
 	var items := []
 	for n in main.get_children() + main.get_node("Pickups").get_children():

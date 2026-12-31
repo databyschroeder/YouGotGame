@@ -1,4 +1,4 @@
-# You Got Game
+# Distress Call
 
 A side-scrolling rescue. The camera stays locked to the side, so the place does not spin around you. The Iron Guard took a civilian station in the mountain, locked every way out, and moved the crew off the radio. You go in after the distress call, open the route through the mountain, the woods, the city, and a building, and get the crew out.
 
@@ -37,7 +37,7 @@ Floor grates with yellow stripes lead down. Stand on one and press F, X on a con
 
 The grapple pulls you to steel rings. A ring in reach glows green. Press C or right click, the left trigger on a controller, or Grapple on a phone. Most rings set you down on a ledge. Rings with a dot in the middle leave you hanging, and pressing grapple again carries you on to the next ring. Hold a direction to choose which way to go. Jump lets go of a ring. Once you have the grapple, go back through the mountain and look for rings hanging over places you have already been.
 
-Breach charges open sealed rooms, including rooms you already walked past. Charges are in the tunnel barracks, the holding cells, the lower archive, the mill loft, and on the city rooftops. Sealed rooms are the cave survey, the falls gallery, the command radio room, the records file room, the deep cache under the mountain, and two of the hidden caches past the mountain.
+Breach charges open sealed rooms, including rooms you already walked past. Stand next to a sealed door and press F, X on a controller, or Knock on a phone. The line at the bottom of the screen tells you when you are close enough. Each charge opens one door. Charges are in the tunnel barracks, the holding cells, the lower archive, the mill loft, and on the city rooftops. Sealed rooms are the cave survey, the falls gallery, the command radio room, the records file room, the deep cache under the mountain, and two of the hidden caches past the mountain.
 
 Riflemen, shield troops, sentry guns, and scout drones are all targets you can bring down. A shield in front of you soaks shots, but it still breaks if you keep firing. Getting beside it, or using the Scatter Gun, is faster. Sentries and drones fall to any gun. The hero and the riflemen take steps when they walk: the rear boot lifts, the feet pass, the front boot reaches forward, and the next step leads with the other boot. The gun stays in the hero's hands, large enough to read as a pistol, and turns with the aim, including up toward a drone. A shot kicks him back. Soldiers on the path can be jumped. Low rocks are cover: crouch behind one and the soldiers lose sight of you. Stand up and you can shoot over it. Tall rock hides you even while standing.
 
@@ -133,6 +133,6 @@ Each ammo crate is marked for the SMG or the Scatter Gun, and the amount you pic
 
 ## Run it on your computer
 
-Unzip `YouGotGame-windows.zip` and open `YouGotGame.exe`. You do not need to install anything else. Windows may warn that the app is unrecognized. Choose More info, then Run anyway.
+Unzip `DistressCall-windows.zip` and open `DistressCall.exe`. You do not need to install anything else. Windows may warn that the app is unrecognized. Choose More info, then Run anyway.
 
 This is a single-player game. You do not need a server to test it.

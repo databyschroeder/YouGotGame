@@ -21,7 +21,25 @@ var _last_stamp := 0.0
 
 
 func _ready() -> void:
+	_bring_old_saves()
 	slot = maxi(latest_slot(), 1)
+
+
+# The game used to be called You Got Game. Copy those saves once, and leave the old files where they are.
+func _bring_old_saves() -> void:
+	if in_test():
+		return
+	var now := OS.get_user_data_dir()
+	var old := now.get_base_dir().path_join("You Got Game")
+	if old == now or not DirAccess.dir_exists_absolute(old):
+		return
+	for n in range(1, SLOTS + 1):
+		var name := "rescue.save" if n == 1 else "rescue_%d.save" % n
+		var dest := now.path_join(name)
+		var src := old.path_join(name)
+		if FileAccess.file_exists(dest) or not FileAccess.file_exists(src):
+			continue
+		DirAccess.copy_absolute(src, dest)
 
 
 func in_test() -> bool:

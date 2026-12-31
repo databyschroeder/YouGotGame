@@ -88,7 +88,7 @@ const PAGES := [
 		"entries": [
 			["rock", "Blast door and rock seals", "Shoot them with the Scatter Gun until they break."],
 			["key", "Keys and passes", "Picking one up opens its gate right away. Look above or behind the gate if the way ahead is shut."],
-			["charge", "Breach charges", "Carry one to a sealed door and press {use}. Each charge opens one door. Sealed rooms hold extra supplies."],
+			["charge", "Breach charges", "Stand beside a sealed door and press {use}. The line at the bottom tells you when you are close enough. Each charge opens one door. Sealed rooms hold extra supplies."],
 			["cache", "Hidden caches", "Look behind brush, tarps, odd wall panels, and cracked rock. The map counts how many you have found."],
 		],
 	},
